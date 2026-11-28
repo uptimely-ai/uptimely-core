@@ -8,13 +8,19 @@ import types
 import typing
 
 type ReturnRole = typing.Literal["dataframe", "none", "any"]
-RETURN_ROLES: typing.Final = frozenset({"dataframe", "none", "any"})
+RETURN_DATAFRAME: typing.Final[typing.Literal["dataframe"]] = "dataframe"
+RETURN_NONE: typing.Final[typing.Literal["none"]] = "none"
+RETURN_ANY: typing.Final[typing.Literal["any"]] = "any"
+RETURN_ROLES: typing.Final[frozenset[ReturnRole]] = frozenset(
+    {RETURN_DATAFRAME, RETURN_NONE, RETURN_ANY}
+)
 type FrameSignature = tuple[int | None, int | None]
-_FRAME_NAMES = frozenset({"DataFrame", "LazyFrame"})
+FRAME_ANNOTATION_NAMES: typing.Final = frozenset({"DataFrame", "LazyFrame"})
+NONE_ANNOTATION_NAME: typing.Final = "None"
 _OPAQUE_NAMES = frozenset({"Any", "object"})
-_KNOWN_NAMES = _FRAME_NAMES | frozenset(
+KNOWN_ANNOTATION_NAMES: typing.Final = FRAME_ANNOTATION_NAMES | frozenset(
     {
-        "None",
+        NONE_ANNOTATION_NAME,
         "bool",
         "bytes",
         "dict",
@@ -32,7 +38,7 @@ def _names(node: ast.expr) -> set[str] | None:
     """Resolve annotation leaves without evaluating annotations or importing code."""
     if isinstance(node, ast.Constant):
         if node.value is None:
-            return {"None"}
+            return {NONE_ANNOTATION_NAME}
         if isinstance(node.value, str):
             return annotation_names(node.value)
     if isinstance(node, ast.Name):
@@ -53,7 +59,7 @@ def _names(node: ast.expr) -> set[str] | None:
             if any(member is None for member in members):
                 return None
             result = set().union(*(member for member in members if member is not None))
-            return result | {"None"} if name == {"Optional"} else result
+            return result | {NONE_ANNOTATION_NAME} if name == {"Optional"} else result
         return name
     return None
 
@@ -63,7 +69,7 @@ def annotation_names(annotation: object) -> set[str] | None:
     if annotation is inspect.Signature.empty:
         return None
     if annotation is None or annotation is type(None):
-        return {"None"}
+        return {NONE_ANNOTATION_NAME}
     if isinstance(annotation, typing.ForwardRef):
         annotation = annotation.__forward_arg__
     if not isinstance(annotation, str):
@@ -85,10 +91,10 @@ def annotation_names(annotation: object) -> set[str] | None:
 def return_role(annotation: object) -> ReturnRole | None:
     """Infer a dataframe or no-result role only from an unambiguous annotation."""
     names = annotation_names(annotation)
-    if names and names <= _FRAME_NAMES:
-        return "dataframe"
-    if names == {"None"}:
-        return "none"
+    if names and names <= FRAME_ANNOTATION_NAMES:
+        return RETURN_DATAFRAME
+    if names == {NONE_ANNOTATION_NAME}:
+        return RETURN_NONE
     return None
 
 
@@ -99,10 +105,12 @@ def check_return_annotation(role: ReturnRole, annotation: object) -> None:
     describe either result role and therefore need explicit metadata.
     """
     names = annotation_names(annotation)
-    if role == "any" or names is None:
+    if role == RETURN_ANY or names is None:
         return
-    allowed = _FRAME_NAMES if role == "dataframe" else frozenset({"None"})
-    if (names & _KNOWN_NAMES) - allowed - _OPAQUE_NAMES:
+    allowed = (
+        FRAME_ANNOTATION_NAMES if role == RETURN_DATAFRAME else frozenset({NONE_ANNOTATION_NAME})
+    )
+    if (names & KNOWN_ANNOTATION_NAMES) - allowed - _OPAQUE_NAMES:
         raise ValueError(f"Declared returns={role} contradicts return annotation {annotation}")
 
 

@@ -3,6 +3,11 @@
 These modules provide shared types used when describing and checking a Spec.
 Most projects use the Python helpers in [Python authoring](../guides/python-authoring.md) instead.
 
+## Function returns
+
+`ReturnRole` describes function return contracts. `RETURN_DATAFRAME`,
+`RETURN_NONE`, and `RETURN_ANY` provide their corresponding values.
+
 ## Operator bindings
 
 `OPERATOR_BINDINGS` describes the required `compute` binding and the optional
