@@ -1,8 +1,10 @@
+import datetime
 import json
 import os
 import pathlib
 import re
 import sys
+import typing
 
 import polars as pl
 import pytest
@@ -417,6 +419,269 @@ def test_case_call_marks_each_dataframe_with_its_argument_name(
     assert result.call is not None
     assert result.call.arguments == {"left": "$left", "right": "$right"}
     assert result.call.dataframe_inputs == {"/left": "left", "/right": "right"}
+
+
+@pytest.mark.parametrize(
+    ("annotation", "expected_type"),
+    [
+        (pl.DataFrame, pl.DataFrame),
+        (pl.LazyFrame, pl.LazyFrame),
+        ("pl.DataFrame | None", pl.DataFrame),
+        ("typing.Annotated[pl.LazyFrame, 'metadata'] | None", pl.LazyFrame),
+        (pl.LazyFrame | pl.DataFrame, pl.DataFrame),
+        (object, pl.DataFrame),
+        (typing.Any, pl.DataFrame),
+        (None, pl.DataFrame),
+    ],
+)
+def test_case_constructs_input_from_annotation(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    annotation: object,
+    expected_type: type,
+) -> None:
+    invocation = plan.Invocation(
+        id="calculate",
+        entrypoint="test:calculate",
+        arguments={"dataset": "$datasets.pump.read"},
+        returns=None,
+    )
+    case = models.Case.model_validate(
+        {"inputs": {"dataset": [{"x": 1}]}, "expected": {"return": [{"x": 1}]}}
+    )
+
+    def calculate(dataset: object) -> object:
+        assert isinstance(dataset, expected_type)
+        return dataset
+
+    if annotation is None:
+        del calculate.__annotations__["dataset"]
+    else:
+        calculate.__annotations__["dataset"] = annotation
+    monkeypatch.delitem(sys.modules, "pyarrow", raising=False)
+    monkeypatch.setattr(entrypoint.Entrypoint, "load", lambda self: calculate)
+    result, _ = runner.TestRunner(application.Uptimely(tmp_path))._run_case(
+        "pump",
+        "calculate",
+        "basic",
+        invocation,
+        case,
+        {"test:calculate": entrypoint.Entrypoint("test:calculate")},
+    )
+
+    assert result.status == "passed", result.message
+    assert result.actual == [{"x": 1}]
+
+
+def test_case_reports_unsupported_dataframe_class(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "uptimely.toml").write_text(
+        '[code.dataframes]\neager = ["polars.Series"]\n', encoding="utf-8"
+    )
+    invocation = plan.Invocation(
+        id="calculate",
+        entrypoint="test:calculate",
+        arguments={"dataset": "$datasets.pump.read"},
+        returns=None,
+    )
+    case = models.Case.model_validate(
+        {"inputs": {"dataset": [{"x": 1}]}, "expected": {"return": [{"x": 1}]}}
+    )
+
+    def calculate(dataset: object) -> object:
+        pytest.fail("Unsupported input must not reach the function")
+
+    calculate.__annotations__["dataset"] = pl.Series
+    monkeypatch.setattr(entrypoint.Entrypoint, "load", lambda self: calculate)
+    result, _ = runner.TestRunner(application.Uptimely(tmp_path))._run_case(
+        "pump",
+        "calculate",
+        "basic",
+        invocation,
+        case,
+        {"test:calculate": entrypoint.Entrypoint("test:calculate")},
+    )
+
+    assert result.status == "error"
+    assert "Cannot construct dataframe input for annotation" in result.message
+
+
+def test_case_constructs_each_input_from_its_own_annotation(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    invocation = plan.Invocation(
+        id="calculate",
+        entrypoint="test:calculate",
+        arguments={"left": "$datasets.a.read", "right": "$datasets.b.read"},
+        returns=None,
+    )
+    case = models.Case.model_validate(
+        {
+            "inputs": {"left": [{"x": 1}], "right": [{"x": 2}]},
+            "expected": {"return": [{"x": 1}, {"x": 2}]},
+        }
+    )
+
+    def calculate(left: pl.DataFrame, right: pl.LazyFrame) -> pl.DataFrame:
+        assert isinstance(left, pl.DataFrame)
+        assert isinstance(right, pl.LazyFrame)
+        return pl.concat([left, right.collect()])
+
+    monkeypatch.setattr(entrypoint.Entrypoint, "load", lambda self: calculate)
+    result, _ = runner.TestRunner(application.Uptimely(tmp_path))._run_case(
+        "p",
+        "calculate",
+        "basic",
+        invocation,
+        case,
+        {"test:calculate": entrypoint.Entrypoint("test:calculate")},
+    )
+
+    assert result.status == "passed", result.message
+    assert result.call is not None
+    assert result.call.dataframe_inputs == {"/left": "left", "/right": "right"}
+
+
+@pytest.mark.parametrize(
+    "location",
+    [
+        "polars.dataframe.frame:DataFrame.with_columns",
+        "polars.lazyframe.frame:LazyFrame.with_columns",
+    ],
+)
+def test_case_constructs_unannotated_method_receiver(tmp_path: pathlib.Path, location: str) -> None:
+    invocation = plan.Invocation(
+        id="calculate",
+        entrypoint=location,
+        arguments={"self": "$datasets.pump.read", "copy": "x"},
+        returns=None,
+    )
+    case = models.Case.model_validate(
+        {"inputs": {"self": [{"x": 1}]}, "expected": {"return": [{"x": 1, "copy": 1}]}}
+    )
+    result, _ = runner.TestRunner(application.Uptimely(tmp_path))._run_case(
+        "pump",
+        "calculate",
+        "basic",
+        invocation,
+        case,
+        {location: entrypoint.Entrypoint(location)},
+    )
+
+    assert result.status == "passed", result.message
+    assert result.actual == [{"x": 1, "copy": 1}]
+
+
+def test_case_chooses_arrow_type_from_arrow_only_union(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    arrow = pytest.importorskip("pyarrow")
+    invocation = plan.Invocation(
+        id="calculate",
+        entrypoint="test:calculate",
+        arguments={"dataset": "$datasets.pump.read"},
+        returns=None,
+    )
+    case = models.Case.model_validate(
+        {"inputs": {"dataset": [{"x": 1}]}, "expected": {"return": [{"x": 1}]}}
+    )
+
+    def calculate(dataset: object) -> object:
+        assert isinstance(dataset, arrow.RecordBatch)
+        return dataset
+
+    calculate.__annotations__["dataset"] = arrow.RecordBatch | arrow.Table
+    monkeypatch.setattr(entrypoint.Entrypoint, "load", lambda self: calculate)
+    result, _ = runner.TestRunner(application.Uptimely(tmp_path))._run_case(
+        "pump",
+        "calculate",
+        "basic",
+        invocation,
+        case,
+        {"test:calculate": entrypoint.Entrypoint("test:calculate")},
+    )
+    assert result.status == "passed", result.message
+
+
+@pytest.mark.parametrize("expected", [1, 2])
+@pytest.mark.parametrize("kind", ["Table", "RecordBatch"])
+def test_case_supplies_and_compares_arrow_frames(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch, kind: str, expected: int
+) -> None:
+    arrow = pytest.importorskip("pyarrow")
+    frame_type = getattr(arrow, kind)
+    invocation = plan.Invocation(
+        id="calculate",
+        entrypoint="test:calculate",
+        arguments={"dataset": "$datasets.pump.read"},
+        returns=None,
+    )
+    case = models.Case.model_validate(
+        {"inputs": {"dataset": [{"x": 1}]}, "expected": {"return": [{"x": expected}]}}
+    )
+
+    def calculate(dataset: object) -> object:
+        assert isinstance(dataset, frame_type)
+        return dataset
+
+    monkeypatch.setitem(calculate.__globals__, "pyarrow", arrow)
+    calculate.__annotations__["dataset"] = f"pyarrow.{kind} | None"
+    calculate.__annotations__["return"] = "UnresolvedReturnAnnotation"
+    monkeypatch.setattr(entrypoint.Entrypoint, "load", lambda self: calculate)
+    result, _ = runner.TestRunner(application.Uptimely(tmp_path))._run_case(
+        "pump",
+        "calculate",
+        "basic",
+        invocation,
+        case,
+        {"test:calculate": entrypoint.Entrypoint("test:calculate")},
+    )
+    assert result.status == ("passed" if expected == 1 else "failed"), result.message
+    assert result.actual == [{"x": 1}]
+    assert result.call is not None
+    assert result.call.dataframe_inputs == {"/dataset": "dataset"}
+
+
+@pytest.mark.parametrize(("expected_value", "status"), [(1.0, "passed"), (2.0, "failed")])
+@pytest.mark.parametrize("lazy", [False, True])
+def test_case_compares_serialized_rows_with_tolerance(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    expected_value: float,
+    status: str,
+    lazy: bool,
+) -> None:
+    invocation = plan.Invocation(
+        id="calculate",
+        entrypoint="test:calculate",
+        arguments={"dataset": "$datasets.pump.read"},
+        returns=None,
+    )
+    case = models.Case.model_validate(
+        {
+            "inputs": {"dataset": [{"x": 1}]},
+            "expected": {"return": [{"value": expected_value, "date": "2026-01-02"}]},
+        }
+    )
+
+    def calculate(dataset: pl.DataFrame) -> object:
+        frame = pl.DataFrame({"date": [datetime.date(2026, 1, 2)], "value": [1.0000001]})
+        return frame.lazy() if lazy else frame
+
+    monkeypatch.setattr(entrypoint.Entrypoint, "load", lambda self: calculate)
+    result, mismatch = runner.TestRunner(application.Uptimely(tmp_path))._run_case(
+        "pump",
+        "calculate",
+        "basic",
+        invocation,
+        case,
+        {"test:calculate": entrypoint.Entrypoint("test:calculate")},
+    )
+
+    assert result.status == status, result.message
+    assert result.actual == [{"date": "2026-01-02", "value": 1.0000001}]
+    assert (mismatch is not None) == (status == "failed")
 
 
 @pytest.mark.parametrize("value", [object(), float("nan")])

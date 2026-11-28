@@ -50,8 +50,8 @@ binding receives relation keys in its explicit arguments.
 
 The plan declares the backend it requires, and the Engine checks compatibility
 before execution. The built-in Engine supports the `polars` backend. Named
-returns can hold any value, but saved dataframe previews require Polars
-`DataFrame` or `LazyFrame` values.
+returns can hold any value, but saved dataframe previews require supported
+Polars or PyArrow frames. See [Dataframe](codebase-dataframe.md).
 
 ## Engine configuration
 

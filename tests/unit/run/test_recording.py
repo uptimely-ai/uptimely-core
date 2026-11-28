@@ -13,10 +13,10 @@ import polars as pl
 import pytest
 from support import execution as execution_support
 
-from uptimely import engine
+from uptimely import dataframes, engine
 from uptimely import plan as execution_plan
 from uptimely.project import paths
-from uptimely.run import models, store
+from uptimely.run import models, preview, store
 
 PLAN_PATH = pathlib.Path(__file__).parents[2] / "fixtures/plans/simple_engine.json"
 
@@ -36,6 +36,16 @@ def _result(frame: object | None = None) -> engine.ExecutionResult:
         failures={},
         plan_version=execution_plan.PLAN_VERSION,
     )
+
+
+@pytest.mark.parametrize("wrapped", [False, True])
+def test_collect_preview_accepts_raw_and_wrapped_frames(wrapped: bool) -> None:
+    frame = pl.DataFrame({"value": [1, 2, 3]})
+    value = dataframes.StandardFrame(frame) if wrapped else frame
+    sample, collected = preview.collect_preview("telemetry", value, 2)
+
+    assert sample.rows == [[1], [2]]
+    assert collected.equals(frame.head(2))
 
 
 @pytest.mark.parametrize("lazy", [False, True])
@@ -76,6 +86,30 @@ def test_run_persists_bounded_schema_and_reuses_preview(
     assert "secret" not in manifest.model_dump_json()
     assert "format_version" not in manifest.model_dump()
     assert "run_version" not in manifest.model_dump()
+
+
+@pytest.mark.parametrize("kind", ["Table", "RecordBatch"])
+def test_arrow_preview_is_bounded_before_conversion(
+    runtime: engine.Engine, monkeypatch: pytest.MonkeyPatch, kind: str
+) -> None:
+    arrow = pytest.importorskip("pyarrow")
+    frame = getattr(arrow, kind).from_pydict({"value": list(range(10))})
+    monkeypatch.setattr(runtime, "_execute", lambda **kwargs: _result(frame))
+    original = pl.from_arrow
+    sizes: list[int] = []
+
+    def convert(value: object, *args: object, **kwargs: object) -> object:
+        sizes.append(value.num_rows)
+        return original(value, *args, **kwargs)
+
+    monkeypatch.setattr(pl, "from_arrow", convert)
+    result = runtime.run(preview_rows=2)
+    saved = store.RunStore(runtime.bundle.project_root)
+    manifest = saved.read_manifest()
+    assert sizes == [2]
+    assert manifest.profiles["telemetry"].row_count == 10
+    assert saved.read_preview("telemetry").rows == [[0], [1]]
+    assert result.datasets["telemetry"] is frame
 
 
 def test_latest_run_completely_replaces_previous_profiles(
@@ -177,6 +211,31 @@ def test_preview_failure_is_explicit_and_does_not_change_execution_status(
     assert saved.read_preview("telemetry").status == "failed"
     assert saved.read_preview("telemetry").rows == []
     assert manifest.profiles["telemetry"].preview_error
+    assert any(entry.profile_id == "telemetry" and entry.exception for entry in saved.read_logs())
+
+
+@pytest.mark.parametrize("unsupported_frame", [False, True])
+def test_preview_failure_preserves_available_row_count(
+    runtime: engine.Engine, monkeypatch: pytest.MonkeyPatch, unsupported_frame: bool
+) -> None:
+    frame = (
+        object()
+        if unsupported_frame
+        else pl.DataFrame({"value": [object()]}, schema={"value": pl.Object})
+    )
+    monkeypatch.setattr(runtime, "_execute", lambda **kwargs: _result(frame))
+
+    result = runtime.run()
+    saved = store.RunStore(runtime.bundle.project_root)
+    manifest = saved.read_manifest()
+    summary = manifest.profiles["telemetry"]
+
+    assert manifest.status == "succeeded"
+    assert result.failures == {}
+    assert summary.row_count == (None if unsupported_frame else 1)
+    assert summary.preview_status == "failed"
+    assert "telemetry" in result.preview_failures
+    assert saved.read_preview("telemetry").status == "failed"
     assert any(entry.profile_id == "telemetry" and entry.exception for entry in saved.read_logs())
 
 

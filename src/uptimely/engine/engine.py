@@ -9,12 +9,12 @@ from uptimely.application import config as project_config
 from uptimely.build import models as build_models
 from uptimely.codebase.python import codebase, entrypoint, packaging
 from uptimely.codebase.python import runtime as python_runtime
+from uptimely.dataframes import backend
 from uptimely.project import config as code_config
 from uptimely.project import python_imports
 from uptimely.run import recording
 
 from . import config as config_module
-from .dataframe import backend
 from .runtime import execution, result, validation
 from .runtime import state as state_module
 
@@ -45,7 +45,7 @@ class Engine:
         ).root
         self.paths = project_config.Paths.model_validate({} if paths is None else dict(paths)).root
         self.code_settings = code_config.CodeSettings() if code_settings is None else code_settings
-        self.backend = backend.create_backend(self.config.backend)
+        self.backend = backend.create_backend(self.config.backend.dataframe)
         self.check_plan_backend()
 
     def check_plan_backend(self) -> None:

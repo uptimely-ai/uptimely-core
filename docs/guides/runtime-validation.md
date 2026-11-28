@@ -21,7 +21,7 @@ invocation's analytical semantics:
 | When | Validation |
 | --- | --- |
 | Before every call | The invocation has analytical semantics. |
-| Before every call | Each supplied argument declared as a dataframe is a Polars dataframe or lazy dataframe. An optional dataframe may be `None`. Arguments not supplied are not checked. |
+| Before every call | Each supplied argument declared as a dataframe is a Polars dataframe, lazy dataframe, PyArrow table, or record batch. An optional dataframe may be `None`. Arguments not supplied are not checked. |
 | Before a call with declared dataframe arguments | Declared input features appear across the supplied dataframes. |
 | Before a call with target or foreign dataframe scope | Exactly one supplied dataframe is a named plan result. Target scope requires a dataset or merge result for the target profile. Foreign scope requires a different result reference. |
 | Before a call with target dataframe scope | The target satisfies the dataframe checks below. Declared output columns do not already exist in it. |
@@ -49,6 +49,7 @@ identifiers, and types, but does not compare the merged values with the inputs.
 
 Validation does not modify the arguments or results of calls. On a failure, the
 Engine stops before later calls and does not publish the failing result.
+PyArrow frames are converted to Polars for validation only.
 Validation cannot undo mutations or external side effects already performed by
 a function. Checks on lazy dataframes can execute upstream queries multiple
 times, so their inputs should be stable across evaluations.

@@ -4,7 +4,7 @@ import dataclasses
 from collections import abc
 
 from uptimely import plan
-from uptimely.engine.dataframe import backend as backend_module
+from uptimely.dataframes import backend as backend_module
 from uptimely.spec import arg_types
 from uptimely.spec.model import profile as profile_module
 
@@ -53,7 +53,7 @@ class InvocationValidator:
                 raise ValueError(
                     f"Argument {name} of invocation {invocation.id} must be a dataframe"
                 )
-            frames[name] = value
+            frames[name] = self.backend.to_frame(value)
 
         if semantics.input_features and dataframe_names:
             available = {
@@ -122,8 +122,10 @@ class InvocationValidator:
             raise ValueError(f"Merge dataset of invocation {invocation.id} must be a dataframe")
         if not self.backend.is_frame(fragment):
             raise ValueError(f"Merge fragment of invocation {invocation.id} must be a dataframe")
-        target_snapshot = self.backend.snapshot(target) if target is not None else None
-        fragment_snapshot = self.backend.snapshot(fragment)
+        target_snapshot = (
+            self.backend.snapshot(self.backend.to_frame(target)) if target is not None else None
+        )
+        fragment_snapshot = self.backend.snapshot(self.backend.to_frame(fragment))
         columns = set(self.backend.column_names(fragment_snapshot))
         keys = [
             name
@@ -166,12 +168,16 @@ class InvocationValidator:
         semantics = invocation.semantics
         assert semantics is not None
         if context.merge_fragment is not None:
+            if not self.backend.is_frame(value):
+                raise ValueError(f"Merge result of invocation {invocation.id} must be a dataframe")
+            value = self.backend.to_frame(value)
             self._validate_merge_result(invocation, value, context)
             return
         if semantics.result == plan.InvocationResultKind.NONE:
             return
         if not self.backend.is_frame(value):
             raise ValueError(f"Result of invocation {invocation.id} must be a dataframe")
+        value = self.backend.to_frame(value)
         comparison = context.comparison
         if comparison is not None:
             comparison, value = self.backend.collect_pair(comparison, value)
