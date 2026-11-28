@@ -154,11 +154,11 @@ def test_project_build_selects_requirements_file(
     )
     runtime = tmp_path / "worker-env"
     runtime.mkdir()
-    (runtime / "dependencies.toml").write_bytes(b'[project]\ndependencies = ["polars>=1,<2"]\n')
+    (runtime / "dependencies.toml").write_bytes(b'[project]\ndependencies = ["polars>=2.0,<3.0"]\n')
     alternate = tmp_path / "alternate"
     alternate.mkdir()
     alternate_file = alternate / "pyproject.toml"
-    alternate_file.write_bytes(b'[project]\ndependencies = ["polars==1.0.0"]\n')
+    alternate_file.write_bytes(b'[project]\ndependencies = ["polars==2.0.0"]\n')
 
     if configured_app:
         build = application.Uptimely(tmp_path).build(
