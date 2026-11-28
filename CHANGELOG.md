@@ -8,6 +8,10 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 ## [Unreleased]
 
+### Breaking
+
+- Require Polars 2.0 or newer and exclude Polars 3 until it is validated.
+
 ## [0.13.0] - 2026-11-26
 
 ### Breaking
