@@ -8,6 +8,8 @@ import math
 import polars as pl
 import pydantic
 
+from uptimely import dataframes
+
 from . import models
 
 MAX_SAFE_JSON_INTEGER = 2**53 - 1
@@ -49,7 +51,7 @@ def collect_preview(
 
     Args:
         profile_id: Profile owning the final frame.
-        frame: Eager or lazy Polars frame.
+        frame: A Polars or PyArrow frame, optionally wrapped in StandardFrame.
         rows: Positive maximum sample size.
 
     Returns:
@@ -59,11 +61,10 @@ def collect_preview(
         TypeError: The frame or a cell value cannot be serialized.
         polars.exceptions.PolarsError: The bounded query cannot be collected.
     """
-    if not isinstance(frame, (pl.DataFrame, pl.LazyFrame)):
-        raise TypeError(f"Unsupported preview frame type: {type(frame).__name__}")
-    sample = frame.head(rows)
-    if isinstance(sample, pl.LazyFrame):
-        sample = sample.collect()
+    if not isinstance(frame, dataframes.StandardFrame):
+        frame = dataframes.StandardFrame(frame)
+    sample = frame.head(rows).collect().to_engineframe()
+    assert isinstance(sample, pl.DataFrame)
     artifact = models.ProfilePreview(
         profile_id=profile_id,
         status="succeeded",

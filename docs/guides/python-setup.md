@@ -19,3 +19,13 @@ uv add uptimely-core
 
 Run the CLI with `uv run uptimely <command>`. Install any project code
 dependencies needed by the workflow into this environment.
+
+If project functions use PyArrow dataframes, install PyArrow as a project
+dependency:
+
+```sh
+uv add pyarrow
+```
+
+Register the PyArrow classes in
+[project configuration](configuration.md#code-settings) before building.

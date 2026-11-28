@@ -7,7 +7,7 @@ from support import execution as execution_support
 
 from uptimely import engine, plan, spec
 from uptimely.codebase.python import entrypoint as entrypoint_module
-from uptimely.engine.dataframe import backend
+from uptimely.dataframes import backend
 from uptimely.engine.runtime import validation
 
 
@@ -125,6 +125,55 @@ def test_validation_keeps_calls_and_results_unchanged(
         record.message for record in caplog.records if record.name == "uptimely.engine.engine"
     ]
     assert records == (["Analytical runtime validation enabled"] if validate else [])
+
+
+@pytest.mark.parametrize("validate", [False, True])
+@pytest.mark.parametrize("kind", ["Table", "RecordBatch"])
+def test_arrow_handoffs_and_validation(
+    monkeypatch: pytest.MonkeyPatch,
+    bundle_for_plan: execution_support.BundleFactory,
+    validate: bool,
+    kind: str,
+) -> None:
+    arrow = pytest.importorskip("pyarrow")
+    frame_type = getattr(arrow, kind)
+    source = frame_type.from_pydict({"id": ["a", "b"], "input": [1, 2]})
+    output = frame_type.from_pydict({"id": ["a", "b"], "input": [1, 2], "output": [2, 4]})
+
+    def calculate(dataset: object) -> object:
+        assert dataset is source
+        return output
+
+    def write(dataset: object) -> None:
+        assert dataset is output
+
+    _patch_entrypoints(
+        monkeypatch, {"test:read": lambda: source, "test:calculate": calculate, "test:write": write}
+    )
+    result = engine.Engine(bundle_for_plan(_plan(), spec_definition=spec.Spec())).run(
+        validate=validate
+    )
+    assert not result.failures
+    assert result.datasets["pump"] is output
+    assert result.preview_frames["pump"].to_dicts() == output.to_pylist()
+
+
+@pytest.mark.parametrize("kind", ["Table", "RecordBatch"])
+def test_arrow_validation_rejects_duplicate_identifiers(
+    monkeypatch: pytest.MonkeyPatch,
+    bundle_for_plan: execution_support.BundleFactory,
+    kind: str,
+) -> None:
+    arrow = pytest.importorskip("pyarrow")
+    frame_type = getattr(arrow, kind)
+    source = frame_type.from_pydict({"id": ["a", "b"], "input": [1, 2]})
+    output = frame_type.from_pydict({"id": ["a", "a"], "input": [1, 2], "output": [2, 4]})
+    _patch_entrypoints(
+        monkeypatch,
+        {"test:read": lambda: source, "test:calculate": lambda dataset: output},
+    )
+    result = engine.Engine(bundle_for_plan(_plan(), spec_definition=spec.Spec())).run(validate=True)
+    assert "duplicate identifiers" in result.failures["calculate"]
 
 
 @pytest.mark.parametrize("validate", [False, True])

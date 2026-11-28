@@ -93,6 +93,8 @@ nav:
       - Architecture:
           - Application: concepts/application.md
           - Project: concepts/project.md
+      - Codebase:
+          - Dataframe: concepts/codebase-dataframe.md
       - Spec:
         - Spec: concepts/spec.md
         - Grain: concepts/grain.md
@@ -126,6 +128,7 @@ nav:
           - Compile in Python: guides/python-compilation.md
           - Execute in Python: guides/python-execution.md
           - Validate execution: guides/runtime-validation.md
+          - Arrow interoperability: guides/arrow-interoperability.md
           - Preview results: guides/preview.md
           - Diagnostics: guides/logging.md
           - Browse explorer: guides/explorer.md

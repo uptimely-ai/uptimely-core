@@ -99,8 +99,20 @@ classes. Missing or generic annotations and functions with signature inspection
 disabled cannot be verified. YAML function inference also uses the configured
 classes. Python-authored functions with additional dataframe classes need an
 explicit `returns="dataframe"` contract when the return cannot be inferred.
-Registering a class does not add backend support or check values at runtime.
-The built-in execution backend supports Polars only.
+Registering a class does not itself add runtime evaluation support. The
+built-in backend evaluates Polars dataframes and PyArrow tables and record
+batches. To use PyArrow annotations, install `pyarrow` in the project
+environment and add:
+
+```toml
+[code.dataframes]
+eager = ["pyarrow.Table", "pyarrow.RecordBatch"]
+```
+
+Polars classes remain recognized without being listed. Arrow values pass
+unchanged between user functions, while validation, previews, operator tests,
+and the built-in merge use Polars for evaluation. The built-in merge returns
+Polars frames. See [Dataframe](../concepts/codebase-dataframe.md).
 
 The project root is not configured in `uptimely.toml`. The CLI's positional
 project directory or `--project-root` selects it. If neither is given,

@@ -16,14 +16,9 @@ Snowflake, BigQuery and Databricks (Spark) provide dataframe implementations tha
 
 The downside could be that the backend infra and dataframe implementation are coupled. It might be more difficult or impossible to debug the workflow locally.
 
-Currently Uptimely requires that the logical operators are bound to functions that receive and return Polars dataframes. But inside the function, it is possible to do heavy lifting with other tooling than Polars.
-
-!!! info "Planned dataframe interoperability"
-
-    Uptimely has plans to support other user-configured dataframe
-    implementations. Because users's define the calculation logic inside functions, Uptimely only needs to know which Python classes represent dataframes to validate function signatures.
-
-    Engine just executes functions in the plan, and it only needs to understand which objects are Dataframes. According to roadmap, only required Dataframe specific operation would be conversion to Arrow format to standardize the result validation.
+Functions can exchange Polars or PyArrow dataframes and use other tools inside
+their implementations. For runtime evaluation and built-in merge behavior,
+see [Dataframe](../concepts/codebase-dataframe.md).
 
 ## Parallel engines
 

@@ -12,10 +12,19 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 - Configure additional eager and lazy Python dataframe classes for function
   inspection and YAML contract inference.
+- Support optional PyArrow tables and record batches in validation, previews,
+  operator tests, and built-in Polars merges.
+- Expose dataframe class and evaluation metadata through `StandardFrame`.
+- Limit rows of Polars and PyArrow dataframes through `StandardFrame.head()`.
+- Inspect eager dataframe row counts through `StandardFrame.row_count`.
+- Provide dataframe backends in the shared `uptimely.dataframes` package.
 
 ### Breaking
 
 - Require Polars 2.0 or newer and exclude Polars 3 until it is validated.
+- Move dataframe backends to `uptimely.dataframes.backend`.
+- Operator tests construct dataframe inputs from parameter annotations.
+  Missing and generic annotations now default to Polars `DataFrame`.
 
 ## [0.13.0] - 2026-11-26
 

@@ -101,8 +101,16 @@ come from the saved plan and selected project configuration.
 ```
 
 Inputs must have at least one row and the same columns in each row. Dataframe
-types are inferred from JSON. Output rows are compared in order, ignoring
-column order and dataframe types, with Polars' default floating-point tolerance.
+column types are inferred from JSON. Each input uses its parameter's annotated
+dataframe class: Polars `DataFrame` or `LazyFrame`, or PyArrow `Table` or
+`RecordBatch`. Missing, `object`, and `Any` annotations use Polars `DataFrame`.
+PyArrow inputs require PyArrow to be installed in the project environment.
+An unannotated receiver of an instance method uses the method's owning class.
+For unions, Polars `DataFrame` is preferred when allowed, then Polars
+`LazyFrame`, otherwise the first supported Arrow class. Unsupported concrete
+classes produce a case error, including registered classes without an input
+conversion. Output rows are compared in order, ignoring column order and
+dataframe types, with Polars' default floating-point tolerance.
 An empty expected array checks for no rows, not column names or types.
 
 Only compute bindings returning dataframes are supported. Reader, writer, and

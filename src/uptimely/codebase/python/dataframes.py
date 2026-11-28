@@ -9,6 +9,8 @@ import typing
 
 import pydantic
 
+from uptimely.dataframes import types as frame_types
+
 DEFAULT_EAGER_CLASSES = ("polars.DataFrame",)
 DEFAULT_LAZY_CLASSES = ("polars.LazyFrame",)
 
@@ -33,10 +35,14 @@ class DataFrameClasses(pydantic.BaseModel):
 
     def resolve(self) -> tuple[type[object], ...]:
         """Import configured classes and reject conflicting classifications."""
-        categories: dict[type[object], str] = {}
+        return tuple(self.classifications())
+
+    def classifications(self) -> dict[type[object], tuple[str, frame_types.Evaluation]]:
+        """Resolve class paths and their eager or lazy classifications."""
+        categories: dict[type[object], tuple[str, frame_types.Evaluation]] = {}
         for category, paths in (
-            ("eager", (*DEFAULT_EAGER_CLASSES, *self.eager)),
-            ("lazy", (*DEFAULT_LAZY_CLASSES, *self.lazy)),
+            (frame_types.EAGER, (*DEFAULT_EAGER_CLASSES, *self.eager)),
+            (frame_types.LAZY, (*DEFAULT_LAZY_CLASSES, *self.lazy)),
         ):
             for path in paths:
                 module, _, name = path.rpartition(".")
@@ -46,10 +52,11 @@ class DataFrameClasses(pydantic.BaseModel):
                     raise ValueError(f"Cannot import dataframe class {path!r}: {error}") from error
                 if not isinstance(value, type):
                     raise ValueError(f"Dataframe class {path!r} is not a class")
-                if value in categories and categories[value] != category:
+                if value in categories and categories[value][1] != category:
                     raise ValueError(f"Dataframe class {path!r} is both eager and lazy")
-                categories[value] = category
-        return tuple(categories)
+                if value not in categories:
+                    categories[value] = (path, category)
+        return categories
 
 
 def accepts_frame_annotation(

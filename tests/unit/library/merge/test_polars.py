@@ -4,6 +4,37 @@ import pytest
 from uptimely.library.merge import polars as merge
 
 
+@pytest.mark.parametrize("kind", ["Table", "RecordBatch"])
+def test_merge_converts_arrow_frames(kind: str) -> None:
+    arrow = pytest.importorskip("pyarrow")
+    frame_type = getattr(arrow, kind)
+    target = frame_type.from_pydict({"id": [1], "value": [10]})
+    fragment = frame_type.from_pydict({"id": [1], "new": [20]})
+    result = merge.merge_by_grain(target, fragment, ["id"])
+    assert isinstance(result, pl.DataFrame)
+    assert result.to_dicts() == [{"id": 1, "value": 10, "new": 20}]
+    initial = merge.merge_by_grain(None, fragment, ["id"])
+    assert isinstance(initial, pl.DataFrame)
+    assert initial.to_dicts() == [{"id": 1, "new": 20}]
+    mixed = merge.full_join(pl.DataFrame({"id": [1]}).lazy(), fragment, ["id"])
+    assert mixed.collect().to_dicts() == [{"id": 1, "new": 20}]
+
+
+@pytest.mark.parametrize("left_lazy", [False, True])
+def test_merge_by_grain_keeps_mixed_frames_lazy(left_lazy: bool) -> None:
+    target = pl.DataFrame({"id": [1], "value": [10]})
+    fragment = pl.DataFrame({"id": [1], "new": [20]})
+    if left_lazy:
+        target = target.lazy()
+    else:
+        fragment = fragment.lazy()
+
+    result = merge.merge_by_grain(target, fragment, ["id"])
+
+    assert isinstance(result, pl.LazyFrame)
+    assert result.collect().to_dicts() == [{"id": 1, "value": 10, "new": 20}]
+
+
 @pytest.mark.parametrize("lazy", [False, True])
 def test_merge_by_grain_full_join_matches_null_keys(lazy: bool) -> None:
     target = pl.DataFrame({"id": [None, 1], "value": [10, 20]})

@@ -1,5 +1,11 @@
 # Dataframes and merge functions
 
+## StandardFrame
+
+::: uptimely.dataframes.StandardFrame
+    options:
+      heading_level: 3
+
 ## Dataframes and merge functions
 
 `merge_by_grain` is the built-in Polars merge function. Provide a custom merge

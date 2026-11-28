@@ -7,6 +7,8 @@ import logging
 
 import polars as pl
 
+from uptimely import dataframes
+
 DataFrame = pl.DataFrame | pl.LazyFrame
 
 logger = logging.getLogger(__name__)
@@ -33,6 +35,9 @@ def full_join(
     Returns:
         The full-joined dataframe.
     """
+    left, right = dataframes.StandardFrame(left).to_engineframe_pair(
+        dataframes.StandardFrame(right)
+    )
     if not keys:
         key = "__join_key"
         columns = set(_column_names(left)) | set(_column_names(right))
@@ -77,6 +82,9 @@ def left_join(
     Returns:
         The left-joined dataframe.
     """
+    left, right = dataframes.StandardFrame(left).to_engineframe_pair(
+        dataframes.StandardFrame(right)
+    )
     return left.join(
         right,
         on=list(keys),
@@ -97,6 +105,9 @@ def cross_join(left: DataFrame, right: DataFrame) -> DataFrame:
     Returns:
         The Cartesian product.
     """
+    left, right = dataframes.StandardFrame(left).to_engineframe_pair(
+        dataframes.StandardFrame(right)
+    )
     return left.join(right, how="cross")
 
 
@@ -135,6 +146,11 @@ def merge_by_grain(
     Raises:
         ValueError: Fragment keys are incompatible or broadcasting has no dataset.
     """
+    fragment = dataframes.StandardFrame(fragment).to_engineframe()
+    if dataset is not None:
+        dataset, fragment = dataframes.StandardFrame(dataset).to_engineframe_pair(
+            dataframes.StandardFrame(fragment)
+        )
     allowed_keys = list(dict.fromkeys([*dataset_identifiers, *key_columns]))
     if fragment_keys is None:
         fragment_columns = set(_column_names(fragment))
@@ -152,9 +168,6 @@ def merge_by_grain(
             )
         logger.debug("Initialize from fragment (no join)")
         return fragment
-
-    if type(dataset) is not type(fragment):
-        dataset, fragment = dataset.lazy(), fragment.lazy()
 
     if same_grain:
         logger.debug(

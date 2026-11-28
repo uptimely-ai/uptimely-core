@@ -16,6 +16,7 @@ import uuid
 
 import polars as pl
 
+from uptimely import dataframes
 from uptimely.build import models as build_models
 from uptimely.engine import config
 from uptimely.engine.runtime import result as result_module
@@ -141,8 +142,11 @@ class RunRecorder:
         if self.result is None:
             return profiles
         for profile_id, frame in self.result.datasets.items():
+            row_count: int | None = None
             try:
-                sample, collected = preview.collect_preview(profile_id, frame, self._preview_rows)
+                wrapped = dataframes.StandardFrame(frame)
+                row_count = wrapped.row_count
+                sample, collected = preview.collect_preview(profile_id, wrapped, self._preview_rows)
                 self._preview_frames[profile_id] = collected
             except (
                 pl.exceptions.PolarsError,
@@ -173,7 +177,7 @@ class RunRecorder:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(sample.model_dump_json(indent=2), encoding="utf-8")
             profiles[profile_id] = models.ProfileSummary(
-                row_count=frame.height if isinstance(frame, pl.DataFrame) else None,
+                row_count=row_count,
                 column_count=len(sample.columns) if sample.status == "succeeded" else None,
                 preview_path=relative_path,
                 preview_status=sample.status,

@@ -1,9 +1,12 @@
 """Run isolated dataframe cases against an existing project build."""
 
 import datetime
+import inspect
 import json
 import math
 import pathlib
+import sys
+import types
 import typing
 from collections import abc
 
@@ -11,8 +14,9 @@ import polars as pl
 import polars.testing as pl_testing
 import pydantic
 
-from uptimely import application, plan
+from uptimely import application, dataframes, plan
 from uptimely.codebase.python import codebase, entrypoint, imports, runtime
+from uptimely.dataframes import backend
 from uptimely.engine.runtime import execution, state
 from uptimely.project import paths
 from uptimely.run import models as run_models
@@ -31,6 +35,7 @@ class TestRunner:
     def __init__(self, app: application.Uptimely) -> None:
         """Bind the runner to a configured project."""
         self.app = app
+        self._backend = backend.PolarsBackend()
 
     def run(
         self,
@@ -215,14 +220,55 @@ class TestRunner:
                 project_root=self.app.root,
             )
             arguments = executor.resolve_arguments(invocation)
+            self._resolved_call(invocation.entrypoint, arguments, frames)
+            function = entries[invocation.entrypoint].load()
+            parameters = inspect.signature(function).parameters
+            prepared = state.RuntimeState()
+            for name, reference in dataframe_args.items():
+                parameter = parameters.get(name)
+                annotation = (
+                    parameter.annotation if parameter is not None else inspect.Parameter.empty
+                )
+                if (
+                    annotation is inspect.Parameter.empty
+                    and parameter is not None
+                    and parameter.name == next(iter(parameters), None)
+                ):
+                    reference_function = entries[invocation.entrypoint].function
+                    owner_name, separator, method_name = reference_function.name.rpartition(".")
+                    if separator:
+                        owner = entrypoint.Function(reference_function.module, owner_name).resolve()
+                        if isinstance(owner, type) and not isinstance(
+                            inspect.getattr_static(owner, method_name), (staticmethod, classmethod)
+                        ):
+                            annotation = owner
+                if annotation is not inspect.Parameter.empty:
+                    source = types.SimpleNamespace(__annotations__={"input": annotation})
+                    unwrapped = inspect.unwrap(function)
+                    hints = typing.get_type_hints(
+                        source,
+                        globalns=getattr(unwrapped, "__globals__", {}),
+                        include_extras=True,
+                    )
+                    annotation = hints["input"]
+                frame = self._input_frame(case.inputs[name], annotation)
+                frames[id(frame)] = name
+                prepared.store(reference, frame)
+            executor = execution.InvocationExecutor(
+                entries,
+                self.app.config.params.root,
+                prepared,
+                paths={},
+                project_root=self.app.root,
+            )
+            arguments = executor.resolve_arguments(invocation)
             result.call = self._resolved_call(invocation.entrypoint, arguments, frames)
             actual = executor.execute(invocation, arguments)
-            if not isinstance(actual, (pl.LazyFrame, pl.DataFrame)):
-                raise TypeError("Compute binding did not return a dataframe")
-            frame = actual.collect() if isinstance(actual, pl.LazyFrame) else actual
+            frame = dataframes.StandardFrame(actual).collect().to_engineframe()
+            assert isinstance(frame, pl.DataFrame)
             result.actual = self._frame_rows(frame)
             try:
-                self._compare(frame, case.expected.return_)
+                self._compare(frame, case.expected.return_, actual_rows=result.actual)
             except AssertionError:
                 result.status = "failed"
                 result.message = "Returned dataframe does not match expected rows"
@@ -233,17 +279,50 @@ class TestRunner:
         return result, mismatch
 
     @staticmethod
+    def _input_frame(rows: list[dict[str, pydantic.JsonValue]], annotation: object) -> object:
+        def choices(value: object) -> tuple[object, ...]:
+            origin = typing.get_origin(value)
+            if origin is typing.Annotated:
+                return choices(typing.get_args(value)[0])
+            if origin in (typing.Union, types.UnionType):
+                return tuple(
+                    choice
+                    for member in typing.get_args(value)
+                    for choice in choices(member)
+                    if choice is not type(None)
+                )
+            return (value,)
+
+        candidates = choices(annotation)
+        frame = pl.DataFrame(rows)
+        defaults = (pl.DataFrame, object, typing.Any, inspect.Parameter.empty)
+        if any(value is default for value in candidates for default in defaults):
+            return frame
+        if any(value is pl.LazyFrame for value in candidates):
+            return frame.lazy()
+        arrow = sys.modules.get("pyarrow")
+        if arrow is not None:
+            for candidate in candidates:
+                if candidate is arrow.Table:
+                    return frame.to_arrow()
+                if candidate is arrow.RecordBatch:
+                    batches = frame.to_arrow().to_batches()
+                    if not batches:
+                        raise ValueError("Cannot construct an Arrow record batch from empty rows")
+                    return batches[0]
+        raise TypeError(f"Cannot construct dataframe input for annotation {annotation}")
+
     def _resolved_call(
-        function: str, arguments: dict[str, object], frames: dict[int, str]
+        self, function: str, arguments: dict[str, object], frames: dict[int, str]
     ) -> models.ResolvedCall:
         dataframe_inputs: dict[str, str] = {}
 
         def encode(value: object, pointer: str) -> pydantic.JsonValue:
-            if isinstance(value, (pl.LazyFrame, pl.DataFrame)):
-                if id(value) not in frames:
-                    raise ValueError(f"Resolved dataframe at {pointer} is not a case input")
+            if id(value) in frames:
                 dataframe_inputs[pointer] = frames[id(value)]
                 return f"{CASE_INPUT_PREFIX}{frames[id(value)]}"
+            if self._backend.is_frame(value):
+                raise ValueError(f"Resolved dataframe at {pointer} is not a case input")
             if isinstance(value, list):
                 return [encode(item, f"{pointer}/{index}") for index, item in enumerate(value)]
             if isinstance(value, dict):
@@ -268,7 +347,12 @@ class TestRunner:
         )
 
     @staticmethod
-    def _compare(actual: pl.DataFrame, expected: list[dict[str, pydantic.JsonValue]]) -> None:
+    def _compare(
+        actual: pl.DataFrame,
+        expected: list[dict[str, pydantic.JsonValue]],
+        *,
+        actual_rows: list[dict[str, pydantic.JsonValue]] | None = None,
+    ) -> None:
         if not expected:
             if actual.height:
                 raise AssertionError("Expected no rows")
@@ -276,7 +360,7 @@ class TestRunner:
         if any(set(row) != set(expected[0]) for row in expected):
             raise ValueError("Expected rows must have matching columns")
 
-        rows = TestRunner._frame_rows(actual)
+        rows = actual_rows if actual_rows is not None else TestRunner._frame_rows(actual)
         pl_testing.assert_frame_equal(
             pl.DataFrame(rows), pl.DataFrame(expected), check_dtypes=False, check_column_order=False
         )

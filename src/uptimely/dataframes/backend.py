@@ -1,4 +1,4 @@
-"""Backend and runtime protocols used by the execution engine."""
+"""Dataframe backends shared by runtime components."""
 
 from __future__ import annotations
 
@@ -9,15 +9,18 @@ import polars as pl
 
 from uptimely.spec import feature_types
 
-from .. import config as config_module
+from . import standardization
+from . import types as frame_types
 
 
 class DataFrameBackend(typing.Protocol):
-    """Operations required by the engine from a dataframe backend."""
+    """Operations supported by a dataframe backend."""
 
     name: str
 
     def is_frame(self, value: object) -> bool: ...
+
+    def to_frame(self, value: object) -> object: ...
 
     def column_names(self, frame: object) -> list[str]: ...
 
@@ -46,12 +49,15 @@ class DataFrameBackend(typing.Protocol):
 
 
 class PolarsBackend:
-    """Polars implementation of the engine dataframe contract."""
+    """Polars implementation of the dataframe backend contract."""
 
     name = "polars"
 
     def is_frame(self, value: object) -> bool:
-        return isinstance(value, (pl.DataFrame, pl.LazyFrame))
+        return standardization.StandardFrame.supports_engineframe(value)
+
+    def to_frame(self, value: object) -> frame_types.PolarsFrame:
+        return standardization.StandardFrame(value).to_engineframe()
 
     def column_names(self, frame: object) -> list[str]:
         if isinstance(frame, pl.LazyFrame):
@@ -148,10 +154,20 @@ class PolarsBackend:
 DATAFRAME_BACKENDS: dict[str, type[DataFrameBackend]] = {"polars": PolarsBackend}
 
 
-def create_backend(config: config_module.EngineBackendConfig) -> DataFrameBackend:
-    """Create the configured dataframe backend."""
+def create_backend(name: str) -> DataFrameBackend:
+    """Create a dataframe backend by name.
+
+    Args:
+        name: Case-insensitive backend name.
+
+    Returns:
+        A new dataframe backend.
+
+    Raises:
+        ValueError: The backend name is not supported.
+    """
     try:
-        backend_class = DATAFRAME_BACKENDS[config.dataframe.lower()]
+        backend_class = DATAFRAME_BACKENDS[name.lower()]
     except KeyError as error:
-        raise ValueError(f"Unsupported dataframe backend: {config.dataframe}") from error
+        raise ValueError(f"Unsupported dataframe backend: {name}") from error
     return backend_class()
