@@ -14,7 +14,7 @@ import pydantic
 
 from uptimely import compiler, spec
 from uptimely.codebase import packaging
-from uptimely.codebase.python import entrypoint
+from uptimely.codebase.python import dataframes, entrypoint
 from uptimely.codebase.python import packaging as python_packaging
 from uptimely.explorer import presentation
 from uptimely.inspector import BindingInspection
@@ -110,12 +110,18 @@ class ProjectBuilder:
             python_imports.expose(self.root, src_path=src_path),
         ):
             try:
-                spec_definition = project_spec_source.load_spec_source(spec_source, validate=False)
+                spec_definition = project_spec_source.load_spec_source(
+                    spec_source,
+                    validate=False,
+                    dataframe_classes=code.dataframes if code is not None else None,
+                )
             except _SPEC_PROCESSING_ERRORS as error:
                 raise errors.ProjectBuildError("source loading", str(error)) from error
             staging_root = self._create_staging_root()
             try:
-                signatures = self._inspect_bindings(spec_definition)
+                signatures = self._inspect_bindings(
+                    spec_definition, code.dataframes if code is not None else None
+                )
                 execution_plan = self._compile_plan(
                     spec_definition,
                     selected_features,
@@ -193,11 +199,14 @@ class ProjectBuilder:
     @staticmethod
     def _inspect_bindings(
         spec_definition: spec.Spec,
+        dataframe_classes: dataframes.DataFrameClasses | None = None,
     ) -> dict[str, entrypoint.Signature]:
         """Validate the Spec and inspect its implementation bindings before compilation."""
         try:
             spec_validation.validate_spec(spec_definition)
-            return BindingInspection.inspect_spec(spec_definition)
+            return BindingInspection.inspect_spec(
+                spec_definition, dataframe_classes=dataframe_classes
+            )
         except _SPEC_PROCESSING_ERRORS as error:
             raise errors.ProjectBuildError("inspection", str(error)) from error
 

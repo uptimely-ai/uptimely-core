@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import typing
 
+from uptimely.codebase.python import dataframes
 from uptimely.spec import model
 from uptimely.spec.python import ref
 
@@ -25,12 +26,14 @@ def _resolution(value: typing.Any, *, order: bool = False) -> typing.Any:
 class _DocumentAuthoring:
     """Translate a composed YAML document into the shared Spec representation."""
 
-    def __init__(self, source: dict[str, typing.Any]) -> None:
+    def __init__(
+        self, source: dict[str, typing.Any], dataframe_classes: dataframes.DataFrameClasses | None
+    ) -> None:
         self.result = dict(source)
         explicit = model.Spec.model_validate(
             {"functions": self.result.get("functions", {})}, context={"log_structure": False}
         ).functions
-        self.operator_authoring = yaml_model._OperatorBuilder(explicit)
+        self.operator_authoring = yaml_model._OperatorBuilder(explicit, dataframe_classes)
         self.inferred_dataframes: dict[model.OperatorKey, str] = {}
 
     def to_document(self) -> dict[str, typing.Any]:
@@ -137,11 +140,14 @@ class _DocumentAuthoring:
             ] = selector
 
 
-def to_document(source: dict[str, typing.Any]) -> dict[str, typing.Any]:
+def to_document(
+    source: dict[str, typing.Any], *, dataframe_classes: dataframes.DataFrameClasses | None = None
+) -> dict[str, typing.Any]:
     """Translate concise YAML declarations into the shared Spec representation.
 
     Args:
         source: Composed YAML document.
+        dataframe_classes: Additional Python dataframe classes used for inference.
 
     Returns:
         A Spec document with inferred operator interfaces and function contracts.
@@ -149,4 +155,4 @@ def to_document(source: dict[str, typing.Any]) -> dict[str, typing.Any]:
     Raises:
         ValueError: A declaration, function reference, or inferred contract is invalid.
     """
-    return _DocumentAuthoring(source).to_document()
+    return _DocumentAuthoring(source, dataframe_classes).to_document()

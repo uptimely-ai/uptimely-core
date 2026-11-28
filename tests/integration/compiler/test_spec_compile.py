@@ -597,7 +597,7 @@ def test_unknown_result_annotations_do_not_constrain_compilation(
 def test_controlled_function_return_annotations_remain_validated() -> None:
     function = spec.load_spec(SPEC_PATH).functions["ratio"]
 
-    with pytest.raises(ValueError, match="expected DataFrame or LazyFrame"):
+    with pytest.raises(ValueError, match="expected a registered dataframe class"):
         inspector.BindingInspection(
             function,
             entrypoint.Signature(

@@ -149,6 +149,7 @@ class Uptimely:
                     str(requirements_file) if requirements_file is not None else code.requirements
                 ),
                 src=str(src_path) if src_path is not None else code.src,
+                dataframes=code.dataframes,
             )
         return builder.ProjectBuilder(self.root).build(
             python_spec=python_spec,

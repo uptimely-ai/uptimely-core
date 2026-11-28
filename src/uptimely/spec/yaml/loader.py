@@ -8,6 +8,7 @@ import typing
 
 from ruamel import yaml
 
+from uptimely.codebase.python import dataframes
 from uptimely.spec import model, validation
 
 from . import authoring
@@ -147,7 +148,11 @@ def load_document(path: str | pathlib.Path) -> dict[str, typing.Any]:
 
 
 def load_spec(
-    path: str | pathlib.Path, *, validate: bool = True, log_structure: bool = True
+    path: str | pathlib.Path,
+    *,
+    validate: bool = True,
+    log_structure: bool = True,
+    dataframe_classes: dataframes.DataFrameClasses | None = None,
 ) -> model.Spec:
     """Load YAML into the shared Spec model and optionally validate semantics.
 
@@ -155,6 +160,7 @@ def load_spec(
         path: YAML file or directory of fragments.
         validate: Run Spec semantic validation after structural parsing.
         log_structure: Emit structural validation debug messages.
+        dataframe_classes: Additional Python dataframe classes used for inference.
 
     Returns:
         The parsed Spec document.
@@ -164,7 +170,8 @@ def load_spec(
         ValueError: A source or Spec declaration is invalid.
     """
     document = model.Spec.model_validate(
-        authoring.to_document(load_document(path)), context={"log_structure": log_structure}
+        authoring.to_document(load_document(path), dataframe_classes=dataframe_classes),
+        context={"log_structure": log_structure},
     )
     if validate:
         validation.validate_spec(document)

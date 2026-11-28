@@ -2,7 +2,42 @@ import pathlib
 
 import pytest
 
+from uptimely.codebase.python import dataframes
 from uptimely.spec import yaml as yaml_spec
+
+
+class CustomFrame:
+    pass
+
+
+def custom_frame_transform(dataset: CustomFrame) -> CustomFrame:
+    return dataset
+
+
+def test_concise_operator_infers_registered_dataframe_class(tmp_path: pathlib.Path) -> None:
+    source = tmp_path / "spec.yaml"
+    source.write_text(
+        f"""
+profiles:
+  summary:
+    assembly:
+      calculate:
+        function: {__name__}:custom_frame_transform
+        input: readings
+""",
+        encoding="utf-8",
+    )
+    classes = dataframes.DataFrameClasses(eager=[f"{__name__}.CustomFrame"])
+
+    document = yaml_spec.load_spec(source, validate=False, dataframe_classes=classes)
+
+    function = document.functions["custom_frame_transform"]
+    assert function.returns == "dataframe"
+    assert function.args["dataset"].type == "dataframe"
+    assert (
+        document.profiles["summary"].assembly["calculate"].compute.args["dataset"].root
+        == "$profiles.readings.dataset"
+    )
 
 
 def test_directory_paths_and_indexes_compose_spec(tmp_path: pathlib.Path) -> None:
