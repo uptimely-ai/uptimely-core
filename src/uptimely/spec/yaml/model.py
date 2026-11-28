@@ -7,7 +7,7 @@ import typing
 import pydantic
 
 from uptimely.codebase.python import dataframes, entrypoint, inspection
-from uptimely.spec import arg_types
+from uptimely.spec import arg_types, function_contracts
 from uptimely.spec import model as spec_model
 from uptimely.spec import row_context as row_context_module
 from uptimely.spec.python import assembly, feature, merge, ref
@@ -201,7 +201,9 @@ class _FunctionBinding:
         if reference.returns is None and reference.validate_signature:
             signature = entrypoint.Signature.from_callable(implementation)
             if inspection.DataFrameInspection(signature, self.dataframe_classes).returns_dataframe:
-                reference = ref.function(implementation, returns="dataframe")
+                reference = ref.function(
+                    implementation, returns=function_contracts.RETURN_DATAFRAME
+                )
         return reference
 
     def _dataframe_arguments(self, reference: ref.FunctionReference) -> list[str]:
