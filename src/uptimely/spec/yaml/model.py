@@ -6,8 +6,8 @@ import typing
 
 import pydantic
 
-from uptimely.codebase.python import entrypoint
-from uptimely.spec import arg_types, function_contracts
+from uptimely.codebase.python import dataframes, entrypoint, inspection
+from uptimely.spec import arg_types
 from uptimely.spec import model as spec_model
 from uptimely.spec import row_context as row_context_module
 from uptimely.spec.python import assembly, feature, merge, ref
@@ -152,9 +152,12 @@ class _Argument:
 class _FunctionBinding:
     """Resolve function declarations and bind explicit or inferred datasets."""
 
-    def __init__(self, functions: spec_model.FunctionCatalog) -> None:
+    def __init__(
+        self, functions: spec_model.FunctionCatalog, dataframe_classes: dataframes.DataFrameClasses
+    ) -> None:
         self.functions = functions
         self.arguments = _Argument()
+        self.dataframe_classes = dataframe_classes.resolve()
 
     def bind(
         self,
@@ -193,24 +196,26 @@ class _FunctionBinding:
                 validate_signature=declared.validate_signature,
                 description=declared.description,
             )
-        return ref.function(entrypoint.Entrypoint(name).load())
+        implementation = entrypoint.Entrypoint(name).load()
+        reference = ref.function(implementation)
+        if reference.returns is None and reference.validate_signature:
+            signature = entrypoint.Signature.from_callable(implementation)
+            if inspection.DataFrameInspection(signature, self.dataframe_classes).returns_dataframe:
+                reference = ref.function(implementation, returns="dataframe")
+        return reference
 
-    @staticmethod
-    def _dataframe_arguments(reference: ref.FunctionReference) -> list[str]:
+    def _dataframe_arguments(self, reference: ref.FunctionReference) -> list[str]:
         if reference.args is not None:
             return [name for name, kind in reference.args.items() if arg_types.is_dataframe(kind)]
         if reference.signature is not None:
-            candidates = []
-            for name, parameter in reference.signature.parameters.items():
-                names = function_contracts.annotation_names(parameter.annotation)
-                if names and names <= {"DataFrame", "LazyFrame", "None"} and names != {"None"}:
-                    candidates.append(name)
-            return candidates
+            signature = entrypoint.Entrypoint(reference.entrypoint).read_signature()
+            return inspection.DataFrameInspection(
+                signature, self.dataframe_classes
+            ).dataframe_arguments
         return []
 
-    @classmethod
-    def _dataframe_argument(cls, reference: ref.FunctionReference) -> str:
-        candidates = cls._dataframe_arguments(reference)
+    def _dataframe_argument(self, reference: ref.FunctionReference) -> str:
+        candidates = self._dataframe_arguments(reference)
         if len(candidates) != 1:
             raise ValueError(
                 f"Cannot determine the single dataframe argument for {reference.entrypoint!r}. "
@@ -222,10 +227,16 @@ class _FunctionBinding:
 class _OperatorBuilder:
     """Build operators and register their inferred function contracts."""
 
-    def __init__(self, explicit_functions: spec_model.FunctionCatalog) -> None:
+    def __init__(
+        self,
+        explicit_functions: spec_model.FunctionCatalog,
+        dataframe_classes: dataframes.DataFrameClasses | None = None,
+    ) -> None:
         self.explicit_functions = explicit_functions
         self.functions = explicit_functions
-        self.bindings = _FunctionBinding(explicit_functions)
+        self.bindings = _FunctionBinding(
+            explicit_functions, dataframe_classes or dataframes.DataFrameClasses()
+        )
 
     def author(
         self, identifier: str, declaration: dict[str, typing.Any]

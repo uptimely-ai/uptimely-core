@@ -186,6 +186,38 @@ def test_project_build_uses_configured_source_and_cli_overrides(
     assert app.config.engine.preview_rows == 11
 
 
+def test_project_build_uses_configured_dataframe_classes(
+    tmp_path: pathlib.Path, example_project_factory: example_support.ProjectFactory
+) -> None:
+    root = example_project_factory(tmp_path / "example")
+    source = root / "code" / "src"
+    (source / "custom_frames.py").write_text(
+        "import polars as pl\nclass CustomFrame(pl.LazyFrame):\n    pass\n", encoding="utf-8"
+    )
+    io_file = source / "pump_io.py"
+    original = io_file.read_text(encoding="utf-8")
+    updated = original.replace("import polars as pl", "import polars as pl\nimport custom_frames")
+    io_file.write_text(
+        updated.replace(") -> pl.LazyFrame:", ") -> custom_frames.CustomFrame:"),
+        encoding="utf-8",
+    )
+    with pytest.raises(application_module.ProjectBuildError, match="Explicit returns metadata"):
+        application_module.Uptimely(root).build()
+
+    config = root / "uptimely.toml"
+    config.write_text(
+        config.read_text(encoding="utf-8").replace(
+            'lazy = ["polars.LazyFrame"]',
+            'lazy = ["polars.LazyFrame", "custom_frames.CustomFrame"]',
+        ),
+        encoding="utf-8",
+    )
+    app = application_module.Uptimely(root)
+    build = app.build(src_path=pathlib.Path("code/src"))
+
+    assert build.spec_definition.functions["read_file"].returns == "dataframe"
+
+
 def test_project_config_rejects_multiple_spec_sources_and_invalid_preview_rows(
     tmp_path: pathlib.Path,
 ) -> None:

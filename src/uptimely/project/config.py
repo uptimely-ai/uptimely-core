@@ -2,6 +2,8 @@
 
 import pydantic
 
+from uptimely.codebase.python import dataframes as dataframe_config
+
 
 class CodeSettings(pydantic.BaseModel):
     """Project code language, runtime definition location, and source directory."""
@@ -11,6 +13,9 @@ class CodeSettings(pydantic.BaseModel):
     language: str = pydantic.Field(default="python", min_length=1)
     requirements: str | None = pydantic.Field(default=None, min_length=1)
     src: str | None = pydantic.Field(default=None, min_length=1)
+    dataframes: dataframe_config.DataFrameClasses = pydantic.Field(
+        default_factory=dataframe_config.DataFrameClasses
+    )
 
     @pydantic.field_validator("language")
     @classmethod

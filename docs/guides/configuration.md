@@ -43,6 +43,10 @@ language = "python"
 requirements = "pyproject.toml"
 src = "src"
 
+[code.dataframes]
+eager = ["polars.DataFrame"]
+lazy = ["polars.LazyFrame"]
+
 [test]
 path = "tests"
 
@@ -85,6 +89,18 @@ root unless absolute. If omitted, it defaults to `src`. CLI values for the
 specification source and source path override the corresponding settings. A
 CLI specification source overrides the configured source. Explicit
 Python method arguments also override the corresponding project settings.
+
+`code.dataframes.eager` and `code.dataframes.lazy` list importable Python class
+paths recognized during function inspection. Polars `DataFrame` and `LazyFrame`
+are built in, and configured lists add to those defaults. Classes must be
+importable during a build and cannot be registered in both categories.
+The Inspector checks annotated dataframe arguments and results against these
+classes. Missing or generic annotations and functions with signature inspection
+disabled cannot be verified. YAML function inference also uses the configured
+classes. Python-authored functions with additional dataframe classes need an
+explicit `returns="dataframe"` contract when the return cannot be inferred.
+Registering a class does not add backend support or check values at runtime.
+The built-in execution backend supports Polars only.
 
 The project root is not configured in `uptimely.toml`. The CLI's positional
 project directory or `--project-root` selects it. If neither is given,

@@ -6,6 +6,10 @@ language = "python"
 requirements = "code/pyproject.toml"
 src = "code/src"
 
+[code.dataframes]
+eager = ["polars.DataFrame"]
+lazy = ["polars.LazyFrame"]
+
 [engine]
 preview_rows = 5
 

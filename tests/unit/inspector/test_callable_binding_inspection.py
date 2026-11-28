@@ -4,20 +4,36 @@ import functools
 import inspect
 import logging
 
+import polars as pl
 import pytest
 
-from uptimely.codebase.python import entrypoint
+from uptimely.codebase.python import dataframes, entrypoint
 from uptimely.inspector import bindings as inspector
 from uptimely.spec import model as spec_model
 from uptimely.spec.validation import errors
 
+DataFrame = pl.DataFrame
+LazyFrame = pl.LazyFrame
 
-class DataFrame:
-    """Test stand-in for a supported dataframe annotation."""
+
+class ExtraFrame:
+    """Dataframe class explicitly recognized by a project."""
 
 
-class LazyFrame:
-    """Test stand-in for a supported lazy dataframe annotation."""
+class UnregisteredFrame:
+    """Class with no registered dataframe contract."""
+
+
+def extra_dataframe(frame: ExtraFrame) -> ExtraFrame:
+    return frame
+
+
+def unregistered_dataframe(frame: UnregisteredFrame) -> UnregisteredFrame:
+    return frame
+
+
+def nullable_return(frame: DataFrame) -> DataFrame | None:
+    return frame
 
 
 def typed_dataframe(frame: DataFrame | LazyFrame) -> DataFrame | LazyFrame:
@@ -323,9 +339,75 @@ def test_supported_argument_annotation_must_match_declared_type() -> None:
 
 def test_missing_return_annotation_is_permitted_but_none_contradicts_dataframe() -> None:
     inspector.BindingInspection(_function_template(), _signature("untyped_dataframe")).inspect()
-    with pytest.raises(errors.SpecError, match="expected DataFrame or LazyFrame") as error:
+    with pytest.raises(errors.SpecError, match="expected a registered dataframe class") as error:
         inspector.BindingInspection(
             _function_template(), _signature("wrong_return_annotation")
         ).inspect()
 
     assert error.value.path == ("functions", "calculate", "returns")
+
+
+def test_registered_classes_are_checked_for_inputs_and_returns() -> None:
+    function = _function_template()
+    extra = _signature("extra_dataframe")
+    classes = dataframes.DataFrameClasses(eager=[f"{__name__}.ExtraFrame"]).resolve()
+
+    with pytest.raises(errors.SpecError, match="declares argument type dataframe"):
+        inspector.BindingInspection(function, extra).inspect()
+    inspector.BindingInspection(function, extra, classes).inspect()
+
+    wrong_return = entrypoint.Signature(
+        parameters=extra.parameters, return_annotation=UnregisteredFrame
+    )
+    with pytest.raises(errors.SpecError, match="expected a registered dataframe class"):
+        inspector.BindingInspection(function, wrong_return, classes).inspect()
+    with pytest.raises(errors.SpecError, match="declares argument type dataframe"):
+        inspector.BindingInspection(
+            function, _signature("unregistered_dataframe"), classes
+        ).inspect()
+
+
+def test_dataframe_return_cannot_include_none() -> None:
+    with pytest.raises(errors.SpecError, match="expected a registered dataframe class"):
+        inspector.BindingInspection(_function_template(), _signature("nullable_return")).inspect()
+
+
+def test_nested_dataframe_annotations_use_registered_classes() -> None:
+    function = _function_template(arguments={"frames": "array[dataframe]"})
+    signature = entrypoint.Signature(
+        parameters={
+            "frames": inspect.Parameter(
+                "frames", inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=list[ExtraFrame]
+            )
+        },
+        return_annotation=DataFrame,
+    )
+    classes = dataframes.DataFrameClasses(eager=[f"{__name__}.ExtraFrame"]).resolve()
+
+    with pytest.raises(errors.SpecError, match="declares argument type"):
+        inspector.BindingInspection(function, signature).inspect()
+    inspector.BindingInspection(function, signature, classes).inspect()
+
+
+def test_unregistered_class_with_same_name_is_not_a_polars_frame() -> None:
+    other_dataframe = type("DataFrame", (), {})
+    signature = entrypoint.Signature(
+        parameters={
+            "frame": inspect.Parameter(
+                "frame", inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=other_dataframe
+            )
+        },
+        return_annotation=other_dataframe,
+    )
+
+    with pytest.raises(errors.SpecError, match="declares argument type dataframe"):
+        inspector.BindingInspection(_function_template(), signature).inspect()
+
+
+def test_class_registry_reports_invalid_and_conflicting_entries() -> None:
+    with pytest.raises(ValueError, match="not a class"):
+        dataframes.DataFrameClasses(eager=["builtins.len"]).resolve()
+    with pytest.raises(ValueError, match="Cannot import dataframe class"):
+        dataframes.DataFrameClasses(eager=["polars.DoesNotExist"]).resolve()
+    with pytest.raises(ValueError, match="both eager and lazy"):
+        dataframes.DataFrameClasses(lazy=["polars.DataFrame"]).resolve()

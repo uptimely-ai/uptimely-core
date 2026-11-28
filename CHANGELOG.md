@@ -8,6 +8,11 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 ## [Unreleased]
 
+### Added
+
+- Configure additional eager and lazy Python dataframe classes for function
+  inspection and YAML contract inference.
+
 ### Breaking
 
 - Require Polars 2.0 or newer and exclude Polars 3 until it is validated.

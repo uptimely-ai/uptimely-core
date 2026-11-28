@@ -9,7 +9,7 @@ import logging
 import types
 import typing
 
-from uptimely.codebase.python import codebase, entrypoint
+from uptimely.codebase.python import codebase, dataframes, entrypoint, inspection
 from uptimely.spec import arg_types, operator_bindings
 from uptimely.spec import model as spec_model
 from uptimely.spec.validation import errors
@@ -50,15 +50,25 @@ class BindingInspection:
         self,
         function: spec_model.FunctionTemplate,
         signature: entrypoint.Signature,
+        dataframe_classes: tuple[type[object], ...] | None = None,
     ) -> None:
         """Initialize binding inspection with its complete semantic inputs.
 
         Args:
             function: The declared function contract.
             signature: The inspected implementation signature.
+            dataframe_classes: Resolved classes accepted as dataframe annotations.
         """
         self.function = function
         self.signature = signature
+        self.dataframe_classes = (
+            dataframes.DataFrameClasses().resolve()
+            if dataframe_classes is None
+            else dataframe_classes
+        )
+        self.dataframe_inspection = inspection.DataFrameInspection(
+            signature, self.dataframe_classes
+        )
 
     @classmethod
     def inspect_spec(
@@ -66,6 +76,8 @@ class BindingInspection:
         spec_definition: spec_model.Spec
         | collections.abc.Mapping[str, spec_model.FunctionTemplate],
         entrypoints: collections.abc.Mapping[str, entrypoint.Entrypoint] | None = None,
+        *,
+        dataframe_classes: dataframes.DataFrameClasses | None = None,
     ) -> dict[str, entrypoint.Signature]:
         """Inspect every enabled function bound by the Spec."""
         if isinstance(spec_definition, collections.abc.Mapping):
@@ -100,6 +112,7 @@ class BindingInspection:
             disabled_count,
         )
 
+        classes = (dataframe_classes or dataframes.DataFrameClasses()).resolve()
         signatures: dict[str, entrypoint.Signature] = {}
         inspected: dict[str, entrypoint.Signature] = {}
         for function_id, function in selected_functions.items():
@@ -109,7 +122,7 @@ class BindingInspection:
             if signature is None:
                 signature = entrypoints[function.entrypoint].read_signature()
                 inspected[function.entrypoint] = signature
-            cls(function, signature).inspect()
+            cls(function, signature, classes).inspect()
             signatures[function_id] = signature
         return signatures
 
@@ -121,8 +134,8 @@ class BindingInspection:
             graphlib.CycleError: Inspection dependencies contain a cycle.
         """
         ordered = tuple(graphlib.TopologicalSorter(self.INSPECTION_DEPENDENCIES).static_order())
-        for inspection in ordered:
-            getattr(self, inspection)()
+        for inspection_name in ordered:
+            getattr(self, inspection_name)()
 
     def inspect_declared_arguments(self) -> None:
         """Require each declared argument to be accepted by the implementation."""
@@ -167,7 +180,13 @@ class BindingInspection:
                 continue
             if parameter.annotation is inspect.Parameter.empty:
                 continue
-            if not _supports_argument_type(parameter.annotation, argument.type):
+            supported = (
+                arg_types.is_dataframe(argument.type)
+                or not self.dataframe_inspection.recognizes(parameter.annotation, allow_none=True)
+            ) and _supports_argument_type(
+                parameter.annotation, argument.type, self.dataframe_inspection
+            )
+            if not supported:
                 raise errors.SpecError(
                     f"Implementation parameter {argument_name!r} is annotated as "
                     f"{entrypoint.TypeAnnotation.name(parameter.annotation)}, but the function "
@@ -210,6 +229,25 @@ class BindingInspection:
         if annotation is inspect.Signature.empty:
             return
 
+        if returns == "dataframe":
+            if not self.dataframe_inspection.accepts(annotation):
+                raise errors.SpecError(
+                    f"Function {function.id} declares returns={returns}, but its Python "
+                    f"return annotation is {entrypoint.TypeAnnotation.name(annotation)}; "
+                    "expected a registered dataframe class",
+                    code="invalid_implementation_signature",
+                    path=("functions", function.id, "returns"),
+                )
+            return
+
+        if returns == "none" and self.dataframe_inspection.recognizes(annotation, allow_none=True):
+            raise errors.SpecError(
+                f"Function {function.id} declares returns=none, but its Python "
+                f"return annotation is {entrypoint.TypeAnnotation.name(annotation)}; expected None",
+                code="invalid_implementation_signature",
+                path=("functions", function.id, "returns"),
+            )
+
         members = _annotation_names(annotation)
         contradictory = (
             members & (_KNOWN_ANNOTATION_NAMES - {"None"})
@@ -247,35 +285,30 @@ def _annotation_names(annotation: object) -> set[str]:
     return {entrypoint.TypeAnnotation.name(annotation).rsplit(".", 1)[-1]}
 
 
-def _supports_argument_type(annotation: object, declared_type: str) -> bool:
+def _supports_argument_type(
+    annotation: object, declared_type: str, dataframe_inspection: inspection.DataFrameInspection
+) -> bool:
     """Return whether a supported annotation accepts the declared argument type."""
     if annotation in (typing.Any, object):
         return True
-    if declared_type in {arg_types.DATAFRAME, arg_types.OPTIONAL_DATAFRAME}:
-        names = _annotation_names(annotation)
-        dataframe_names = {"DataFrame", "LazyFrame"}
-        accepts_dataframe = bool(names & dataframe_names) or not names & _KNOWN_ANNOTATION_NAMES
-        accepts_none = bool(names & {"None", "NoneType"})
-        return accepts_dataframe and (declared_type == arg_types.DATAFRAME or accepts_none)
+    if arg_types.is_dataframe(declared_type):
+        return dataframe_inspection.accepts(
+            annotation, nullable=declared_type == arg_types.OPTIONAL_DATAFRAME, allow_none=True
+        )
     origin = typing.get_origin(annotation)
     if origin is typing.Annotated:
-        return _supports_argument_type(typing.get_args(annotation)[0], declared_type)
+        return _supports_argument_type(
+            typing.get_args(annotation)[0], declared_type, dataframe_inspection
+        )
     if origin in (typing.Union, types.UnionType):
         return all(
-            _supports_argument_type(member, declared_type) for member in typing.get_args(annotation)
+            _supports_argument_type(member, declared_type, dataframe_inspection)
+            for member in typing.get_args(annotation)
         )
     if origin is typing.Literal:
         return all(
-            _supports_argument_type(type(type_member), declared_type)
+            _supports_argument_type(type(type_member), declared_type, dataframe_inspection)
             for type_member in typing.get_args(annotation)
-        )
-
-    if declared_type == arg_types.DATAFRAME:
-        return entrypoint.TypeAnnotation.name(annotation).rsplit(".", 1)[-1] in {
-            "DataFrame",
-            "LazyFrame",
-        } or entrypoint.TypeAnnotation.name(annotation).rsplit(".", 1)[-1] not in (
-            _KNOWN_ANNOTATION_NAMES
         )
 
     atomic_types: dict[str, type[object]] = {
@@ -304,7 +337,9 @@ def _supports_argument_type(annotation: object, declared_type: str) -> bool:
             return name not in _KNOWN_ANNOTATION_NAMES
         arguments = typing.get_args(annotation)
         members = [member for member in arguments if member is not Ellipsis]
-        return not members or all(_supports_argument_type(member, array_item) for member in members)
+        return not members or all(
+            _supports_argument_type(member, array_item, dataframe_inspection) for member in members
+        )
 
     object_value = arg_types.object_value_type(declared_type)
     if object_value is not None:
@@ -319,7 +354,7 @@ def _supports_argument_type(annotation: object, declared_type: str) -> bool:
         return (
             len(arguments) == 2
             and arguments[0] is str
-            and _supports_argument_type(arguments[1], object_value)
+            and _supports_argument_type(arguments[1], object_value, dataframe_inspection)
         )
 
     return True
