@@ -7,7 +7,7 @@ This is a planned release grouping, not a published software version. Work packa
 Define a language-neutral worker interface separating tabular exchange from
 execution control.
 
-**Prerequisites:** Arrow conversion and assembly, Destination bundle preparation.
+**Prerequisites:** Destination bundle preparation.
 
 | title | breaking | description |
 |---|---|---|
@@ -78,8 +78,7 @@ Launcher equivalence and documentation.
 Schedule compiler-identified segments across workers without duplicating
 planning in deployment adapters.
 
-**Prerequisites:** Sequential cross-runtime graph execution;
-Plan optimization and bounded concurrency.
+**Prerequisites:** Sequential cross-runtime graph execution.
 
 | title | breaking | description |
 |---|---|---|

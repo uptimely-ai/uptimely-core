@@ -237,8 +237,6 @@ nav:
       - Backlog:
           - Planned releases: project/backlog.md
           - Release 1 - Explorer navigation: project/release-01-explorer.md
-          - Release 2 - Data foundations: project/release-02-data-foundations.md
-          - Release 3 - Dataframe support: project/release-03-dataframe-support.md
           - Release 4 - Specification authoring: project/release-04-specification-authoring.md
           - Release 5 - Freshness scheduling: project/release-05-freshness-scheduling.md
           - Release 6 - Signal processing: project/release-06-signal-processing.md
