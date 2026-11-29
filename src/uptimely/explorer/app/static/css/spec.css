@@ -3,6 +3,7 @@
 
 .catalog-charts { display: grid; gap: 24px; margin-top: 24px; }
 .catalog-charts > * { margin-top: 0; }
+.function-overview-charts { grid-template-columns: minmax(0, 1fr); }
 
 .function-detail { container-type: inline-size; }
 .function-origin-grid, .function-metadata-grid { display: grid; gap: 12px; margin-top: 24px; }
@@ -49,6 +50,8 @@
 .function-description p { margin: 0; font-size: 15px; line-height: 1.75; }
 .function-description p + p { margin-top: 12px; }
 .function-usage { margin-top: 32px; }
+.function-arguments-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.function-arguments-heading .ui-badge { margin-left: auto; }
 .function-usage-list, .function-usage-item > ul { margin: 12px 0 0; padding: 0; list-style: none; }
 .function-usage-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; }
 .function-usage-item { min-width: 0; padding: 12px; }

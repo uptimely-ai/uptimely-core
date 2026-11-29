@@ -1,12 +1,17 @@
 import pathlib
 from collections import abc
 
+import polars as pl
 import pytest
 
 from uptimely.codebase.python import entrypoint as shared_entrypoint
-from uptimely.codebase.python import inspection
+from uptimely.codebase.python import inspection, signatures
 
 pytestmark = pytest.mark.usefixtures("example_projects")
+
+
+class ProjectFrame:
+    pass
 
 
 @pytest.fixture(autouse=True)
@@ -48,3 +53,15 @@ def test_callable_inspection_resolves_once_and_exposes_signature_views(
     assert result.display_signature.args == {"value": "int"}
     assert result.display_signature.returns == "float"
     assert result.docstring == "Convert a value to float."
+
+
+def test_display_signature_qualifies_non_builtin_classes() -> None:
+    arrow = pytest.importorskip("pyarrow")
+    package = ProjectFrame.__module__.partition(".")[0]
+
+    assert signatures.TypeAnnotation.name(int) == "int"
+    assert signatures.TypeAnnotation.name(ProjectFrame) == f"{package}.ProjectFrame"
+    assert signatures.TypeAnnotation.name(pl.DataFrame) == "polars.DataFrame"
+    assert signatures.TypeAnnotation.name(pl.LazyFrame) == "polars.LazyFrame"
+    assert signatures.TypeAnnotation.name(arrow.Table) == "pyarrow.Table"
+    assert signatures.TypeAnnotation.name(arrow.RecordBatch) == "pyarrow.RecordBatch"

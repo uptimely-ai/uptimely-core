@@ -15,24 +15,35 @@ class TypeAnnotation:
     """Format Python type annotations for display."""
 
     @staticmethod
-    def name(annotation: object) -> str:
+    def name(annotation: object, *, include_module: bool = True) -> str:
         """Return a readable name for a type annotation."""
         if annotation is None or annotation is type(None):
             return "None"
 
         origin = typing.get_origin(annotation)
         if origin in (typing.Union, types.UnionType):
-            return " | ".join(TypeAnnotation.name(arg) for arg in typing.get_args(annotation))
-
-        if origin is not None:
-            arguments = ", ".join(TypeAnnotation.name(arg) for arg in typing.get_args(annotation))
-            return (
-                f"{TypeAnnotation.name(origin)}[{arguments}]"
-                if arguments
-                else TypeAnnotation.name(origin)
+            return " | ".join(
+                TypeAnnotation.name(arg, include_module=include_module)
+                for arg in typing.get_args(annotation)
             )
 
-        return getattr(annotation, "__name__", str(annotation))
+        if origin is not None:
+            arguments = ", ".join(
+                TypeAnnotation.name(arg, include_module=include_module)
+                for arg in typing.get_args(annotation)
+            )
+            return (
+                f"{TypeAnnotation.name(origin, include_module=include_module)}[{arguments}]"
+                if arguments
+                else TypeAnnotation.name(origin, include_module=include_module)
+            )
+
+        name = getattr(annotation, "__name__", str(annotation))
+        module = getattr(annotation, "__module__", "")
+        package = module.partition(".")[0]
+        if include_module and package and package != "builtins":
+            return f"{package}.{name}"
+        return name
 
 
 @dataclasses.dataclass
@@ -100,6 +111,13 @@ class Signature:
                 else None
             ),
         )
+
+    @property
+    def return_annotation_name(self) -> str | None:
+        """Return the unqualified return annotation name, if one is declared."""
+        if self.return_annotation is inspect.Signature.empty:
+            return None
+        return TypeAnnotation.name(self.return_annotation, include_module=False)
 
     @classmethod
     def read(cls, function: address.Function) -> Signature:

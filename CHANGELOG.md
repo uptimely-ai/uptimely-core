@@ -19,6 +19,11 @@ While the version is `0.x`, minor releases may include breaking changes.
 - Inspect eager dataframe row counts through `StandardFrame.row_count`.
 - Provide dataframe backends in the shared `uptimely.dataframes` package.
 
+### Changed
+
+- Display top-level module names for non-builtin Python types in function
+  signatures.
+
 ### Breaking
 
 - Require Polars 2.0 or newer and exclude Polars 3 until it is validated.

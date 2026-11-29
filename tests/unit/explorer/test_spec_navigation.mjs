@@ -129,16 +129,25 @@ test("function source and signature share a responsive grid", async () => {
   assert.match(css, /\.function-error-type\s*\{[^}]*color:\s*#fca5a5/);
 });
 
+test("function overview charts use a single full-width column", async () => {
+  const css = await readFile(new URL("../css/spec.css", root), "utf8");
+  assert.match(css, /\.function-overview-charts\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+});
+
 test("data type icons normalize common aliases and composed types", () => {
   for (const [type, name] of [
     ["Float64", "hash"], ["uint32", "hash"], ["array[string]", "brackets"],
     ["object{str: float}", "braces"], ["pandas.DataFrame", "table-2"],
+    ["polars.LazyFrame", "table-2"], ["pyarrow.Table", "table-2"],
+    ["pyarrow.RecordBatch", "table-2"], ["Optional[pyarrow.RecordBatch]", "table-2"],
+    ["pyarrow.Table | None", "table-2"], ["dataframe | null", "table-2"],
     ["boolean", "toggle-left"], ["datetime64[ns]", "calendar-clock"],
   ]) {
     assert.equal(dataTypeIconName(type), name, type);
     assert.match(dataTypeIcon(type, "type-icon"), new RegExp(`data-lucide="${name}"`), type);
   }
   assert.equal(dataTypeIconName("unspecified"), null);
+  assert.equal(dataTypeIconName("unannotated"), null);
 });
 
 test("typed names put the icon before the name without visible type text", () => {
@@ -351,6 +360,7 @@ test("feature and function type displays use matching data type icons", () => {
       },
       doc: { params: { source: "Input table", path: "Source location" } },
       return_type: "pandas.DataFrame",
+      python_args: { source: "pyarrow.Table", path: "str" },
     } } },
   }, stages: [{ steps: [{
     profile: "telemetry", operator_id: "load", role: "compute",
@@ -412,13 +422,12 @@ test("feature and function type displays use matching data type icons", () => {
   assert.doesNotMatch(featureLink, /data-lucide="sigma"/);
   const functionContent = renderCatalog(data, "functions").content;
   const returnMetadata = functionContent.match(/<section class="function-metadata-entry" aria-label="Returns">[\s\S]*?<\/section>/)[0];
-  assert.match(returnMetadata, /<p class="function-return-type">pandas\.DataFrame<\/p>/);
-  assert.doesNotMatch(returnMetadata, /data-type-label-icon|data-lucide="table-2"/);
+  assert.match(returnMetadata, /<p class="function-return-type"><span class="data-type-label">[\s\S]*?data-lucide="table-2"[^]*?class="data-type-label-text">pandas\.DataFrame/);
   const argumentTable = functionContent.match(/<table class="ui-table function-arguments-table">[\s\S]*?<\/table>/)[0];
-  assert.match(argumentTable, /<th scope="col">Argument<\/th><th scope="col">Description<\/th>/);
-  assert.match(argumentTable, /data-lucide="table-2"[^>]*><\/i><span>source<\/span>[\s\S]*<td>Input table<\/td>/);
-  assert.match(argumentTable, /data-lucide="case-sensitive"[^>]*><\/i><span>path<\/span>[\s\S]*<td>Source location<\/td>/);
-  assert.doesNotMatch(argumentTable, />Data type<|>dataframe<|>string<|data-type-label-text/);
+  assert.match(argumentTable, /<th scope="col">Argument<\/th><th scope="col">Python type<\/th><th scope="col">Description<\/th>/);
+  assert.match(argumentTable, /<code>source<\/code><\/th>\s*<td><span class="data-type-label">[\s\S]*?data-type="pyarrow.Table"[^]*?class="data-type-label-text">pyarrow.Table[\s\S]*?<td>Input table<\/td>/);
+  assert.match(argumentTable, /<code>path<\/code><\/th>\s*<td><span class="data-type-label">[\s\S]*?data-type="str"[^]*?class="data-type-label-text">str[\s\S]*?<td>Source location<\/td>/);
+  assert.doesNotMatch(argumentTable, />dataframe<|>string<|>data-type/);
 });
 
 test("feature details show metadata and direct used-by badges below the operator", () => {

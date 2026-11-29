@@ -257,23 +257,23 @@ function functionOverview(data) {
   const returnTypeCounts = new Map();
   const dataframeSignatureCounts = new Map();
   groups.flatMap(([, items]) => Object.values(items)).forEach(item => {
-    const type = item.return_type || item.returns || "unspecified";
+    const type = item.return_type || "unannotated";
     returnTypeCounts.set(type, (returnTypeCounts.get(type) || 0) + 1);
     const signature = dataframeSignatureLabel(item);
     dataframeSignatureCounts.set(signature, (dataframeSignatureCounts.get(signature) || 0) + 1);
   });
   return `<section id="overview" data-context-item aria-label="Functions overview" class="mb-12">
-    <div class="catalog-charts lg:grid-cols-2">
+    <div class="catalog-charts function-overview-charts">
       ${distribution("Functions by dataframe signature", [...dataframeSignatureCounts], {
         total: data.catalogs.summary.function_count, dataframeSignatureLabels: true,
       })}
       ${distribution("Functions by return type", [...returnTypeCounts], {
         typeLabels: true, returnTypeLabels: true,
       })}
-      <div class="lg:col-span-2">${distribution("Functions by category", groups.map(([category, items]) => {
+      ${distribution("Functions by category", groups.map(([category, items]) => {
         const count = Object.keys(items).length;
         return [category, count, count ? `#functions-${encodeURIComponent(category)}` : null];
-      }), { total: data.catalogs.summary.function_count, labelFormatter: humanizeCategory })}</div>
+      }), { total: data.catalogs.summary.function_count, labelFormatter: humanizeCategory })}
     </div>
   </section>`;
 }
@@ -656,7 +656,7 @@ function functionMetadata(fn) {
     ${returns ? `<section class="function-metadata-entry" aria-label="Returns">
       ${subheading("Returns", "return-arrow")}
       <div class="function-metadata-card function-detail-box">
-        ${fn.return_type || fn.returns ? `<p class="function-return-type">${escape(fn.return_type || fn.returns)}</p>` : ""}
+        ${fn.return_type || fn.returns ? `<p class="function-return-type">${dataTypeLabel(fn.return_type || "unannotated")}</p>` : ""}
         ${fn.doc?.returns ? `<p class="function-metadata-description">${escape(fn.doc.returns)}</p>` : ""}
       </div>
     </section>` : ""}
@@ -686,7 +686,6 @@ function functionSource(fn) {
     ${subheading("Source", "source")}
     <div class="function-detail-box function-source-card">
       ${fields.length ? `<dl>      ${fields.map(([name, iconKey, value]) => `<div><dt>${icon(iconKey, "function-source-icon")}<span>${name}</span></dt><dd><code>${escape(value)}</code></dd></div>`).join("")}</dl>` : ""}
-      ${fn.signature_validation_disabled ? `<div class="mt-2">${badge("Python signature validation disabled", "amber")}</div>` : ""}
     </div>
   </section>`;
 }
@@ -751,17 +750,25 @@ function functionCards(data) {
           <div class="mt-3">${badge("Python")}</div>
           <pre class="function-detail-box mt-3 min-h-40 overflow-x-auto p-5 font-mono text-xs leading-6 text-slate-300"><code class="language-python">${escape(example)}</code></pre></section>`).join("")}
         ${functionUsage(id, data.catalogs.configuration)}
-        ${Object.keys(fn.args || {}).length ? `<div class="mt-10">${subheading("Arguments")}
+        ${Object.keys(fn.args || {}).length || fn.signature_validation_disabled ? `<div class="mt-10">
+          <div class="function-arguments-heading">${subheading("Arguments")}
+            ${fn.signature_validation_disabled ? badge("Python signature validation disabled", "amber") : ""}
+          </div>
+          ${Object.keys(fn.args || {}).length
+            ? `
           <div class="ui-table-scroll mt-3" tabindex="0" role="region" aria-label="Arguments for ${escape(fn.name || id)}">
             <table class="ui-table function-arguments-table">
-              <caption class="sr-only">Arguments for ${escape(fn.name || id)} with their data types and descriptions</caption>
-              <thead><tr><th scope="col">Argument</th><th scope="col">Description</th></tr></thead>
+              <caption class="sr-only">Arguments for ${escape(fn.name || id)} with their Python types and descriptions</caption>
+              <thead><tr><th scope="col">Argument</th><th scope="col">Python type</th><th scope="col">Description</th></tr></thead>
               <tbody>${Object.entries(fn.args).map(([key, arg]) => `<tr>
-                <th scope="row">${typedName(key, arg.type)}</th>
+                <th scope="row"><code>${escape(key)}</code></th>
+                <td>${dataTypeLabel(fn.python_args?.[key] || "unannotated")}</td>
                 <td>${escape(fn.doc?.params?.[key] || arg.comment || "—")}</td>
               </tr>`).join("")}</tbody>
             </table>
-          </div></div>` : ""}
+          </div>`
+            : '<p class="mt-3 text-sm text-slate-400">No arguments.</p>'}
+        </div>` : ""}
         ${functionMetadata(fn)}
       </article>`).join("")}</div></div>`).join("");
 }

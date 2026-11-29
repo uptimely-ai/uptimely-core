@@ -77,6 +77,16 @@ const TYPE_ICONS = {
   datetime: "calendar-clock", date: "calendar", boolean: "toggle-left", object: "braces", array: "brackets",
   table: "table-2",
 };
+const TABULAR_TYPE_NAMES = new Set([
+  "dataframe", "lazyframe", "series", "table", "record", "recordbatch",
+]);
+
+function dataTypeBaseName(type) {
+  const value = String(type ?? "").trim().toLowerCase();
+  const optional = value.match(/^(?:typing\.)?optional\[(.*)\]$/);
+  if (optional) return dataTypeBaseName(optional[1]);
+  return value.split(/[\[({<]/, 1)[0].trim().split(".").pop();
+}
 
 export function escape(value) {
   return String(value ?? "").replace(/[&<>"']/g, character => ({
@@ -94,9 +104,19 @@ export function formatTimestamp(value) {
 }
 
 export function dataTypeIconName(type) {
-  const value = String(type ?? "").trim().toLowerCase().split(".").pop();
-  const base = value.split(/[\[({<]/, 1)[0].trim();
-  if (!base || ["unspecified", "unknown", "n/a", "none", "—"].includes(base)) return null;
+  const value = String(type ?? "").trim().toLowerCase();
+  const unionMembers = value.split("|").map(member => member.trim());
+  if (unionMembers.length > 1) {
+    const dataMembers = unionMembers.filter(
+      member => !["none", "nonetype", "null"].includes(member),
+    );
+    if (!dataMembers.length) return null;
+    if (dataMembers.every(member => TABULAR_TYPE_NAMES.has(dataTypeBaseName(member)))) {
+      return TYPE_ICONS.table;
+    }
+  }
+  const base = dataTypeBaseName(value);
+  if (!base || ["unannotated", "unspecified", "unknown", "n/a", "none", "—"].includes(base)) return null;
 
   if (/^(?:u?int|integer|byte|short|long)\d*$/.test(base)) return TYPE_ICONS.integer;
   if (/^(?:float|double|decimal|numeric|number|real)\d*$/.test(base)) return TYPE_ICONS.float;
@@ -106,7 +126,7 @@ export function dataTypeIconName(type) {
   if (/^date\d*$/.test(base)) return TYPE_ICONS.date;
   if (/^(?:array|list|sequence|tuple|set|iterable)$/.test(base)) return TYPE_ICONS.array;
   if (/^(?:object|dict|map|struct|json)$/.test(base)) return TYPE_ICONS.object;
-  if (/^(?:dataframe|data frame|series|table|record)$/.test(base)) return TYPE_ICONS.table;
+  if (TABULAR_TYPE_NAMES.has(base)) return TYPE_ICONS.table;
   return "braces";
 }
 
