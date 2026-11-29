@@ -36,6 +36,10 @@ annotations. See [operator cases](../cli/project.md#uptimely-test) for
 supported classes and handling of generic annotations and unions. Test
 comparisons evaluate Arrow and Polars results with Polars.
 
-Polars can exchange data with other libraries using Arrow interfaces.
+Polars can exchange data with other libraries using the shared Arrow interface,
+avoiding the need to implement and maintain a separate dataframe adapter for
+each integration. Libraries must support the relevant Arrow interface, and
+Uptimely's runtime support remains limited to the dataframe types described
+above.
 See [Arrow interoperability](../guides/arrow-interoperability.md) for examples
 and limitations.
