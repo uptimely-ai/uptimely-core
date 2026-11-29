@@ -22,8 +22,7 @@ multi-node state service.
 
 Identify a logical stream and define how a bounded source advances.
 
-**Prerequisites:** Scoped run options, Runtime environments and preflight,
-Immutable build snapshots.
+**Prerequisites:** Immutable build snapshots.
 
 | title | breaking | description |
 |---|---|---|

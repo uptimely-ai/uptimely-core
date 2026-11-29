@@ -8,8 +8,7 @@ Turn profile scope from descriptive text into reusable, executable row
 selection while keeping resolution (row detail) distinct from scope (included
 rows).
 
-**Prerequisites:** Specification model migration, Dataframe adapter API and
-registry, and Arrow conversion and assembly.
+**Prerequisites:** Specification model migration.
 
 For example, a profile can use machine/minute resolution while its scope selects
 machines by product category and limits the measurement-time range. A reusable
@@ -151,8 +150,6 @@ invocations.
 
 Apply one resolved row-selection policy to all profile data and downstream
 calculations.
-
-**Prerequisites:** Compile scope dependencies and Arrow conversion and assembly.
 
 | title | breaking | description |
 |---|---|---|

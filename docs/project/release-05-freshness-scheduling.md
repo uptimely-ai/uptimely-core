@@ -7,8 +7,7 @@ This is a planned release grouping, not a published software version.
 Derive schedules from declared result freshness without changing the meaning
 of analytical dependencies.
 
-**Prerequisites:** Pinned dataset frame versions, Scoped run options, Runtime
-environments and preflight. Parallel execution is not required.
+**Prerequisites:** Pinned dataset frame versions. Parallel execution is not required.
 
 | title | breaking | description |
 |---|---|---|
