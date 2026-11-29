@@ -39,7 +39,7 @@ must contain:
 - The dataframe backend required by the execution plan
 - Access to configured input and output locations
 
-The Engine checks that the configured dataframe backend matches the saved plan.
+The Engine checks that its built-in dataframe backend matches the saved plan.
 
 ## User-managed isolation
 

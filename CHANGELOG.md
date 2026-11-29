@@ -22,6 +22,8 @@ While the version is `0.x`, minor releases may include breaking changes.
 ### Breaking
 
 - Require Polars 2.0 or newer and exclude Polars 3 until it is validated.
+- Remove engine backend configuration. The built-in Engine uses Polars.
+  Run snapshots containing backend settings must be regenerated.
 - Move dataframe backends to `uptimely.dataframes.backend`.
 - Operator tests construct dataframe inputs from parameter annotations.
   Missing and generic annotations now default to Polars `DataFrame`.

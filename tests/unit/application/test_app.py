@@ -47,7 +47,7 @@ def test_project_resolves_root_at_construction(
 def test_project_loads_and_passes_config_to_engine(tmp_path: pathlib.Path) -> None:
     config_path = tmp_path / "uptimely.toml"
     config_path.write_text(
-        '[engine.backend]\ndataframe = "POLARS"\nevaluation = "lazy"\n'
+        "[engine]\npreview_rows = 8\n"
         '[paths]\nsource = "data/source.csv"\n[params]\nthreshold = 42\n',
         encoding="utf-8",
     )
@@ -60,8 +60,7 @@ def test_project_loads_and_passes_config_to_engine(tmp_path: pathlib.Path) -> No
 
     runtime = app.create_engine(app.build())
 
-    assert runtime.config.backend.dataframe == "POLARS"
-    assert runtime.config.backend.evaluation == "lazy"
+    assert runtime.config.preview_rows == 8
     assert runtime.parameters == {"threshold": 42}
     assert runtime.paths == {"source": "data/source.csv"}
     assert application_module.Uptimely(tmp_path).config.params.root == {"threshold": 99}
@@ -127,7 +126,7 @@ def test_build_saves_configured_runtime_without_definition(
 
 def test_project_named_config_overrides_defaults_recursively(tmp_path: pathlib.Path) -> None:
     (tmp_path / "uptimely.toml").write_text(
-        '[engine]\npreview_rows = 8\n[engine.backend]\ntype = "default"\nevaluation = "eager"\n'
+        "[engine]\npreview_rows = 8\n"
         '[paths]\nsource = "data/source.csv"\n[params]\nthreshold = 10\n'
         '[application]\npython_spec = "spec.spec:spec"\n'
         '[code]\nlanguage = "python"\nrequirements = "worker-env/pyproject.toml"\n',
@@ -136,17 +135,13 @@ def test_project_named_config_overrides_defaults_recursively(tmp_path: pathlib.P
     profile_dir = tmp_path / application_module.CONFIG_DIR
     profile_dir.mkdir()
     (profile_dir / "prod.toml").write_text(
-        '[engine]\npreview_rows = 12\n[engine.backend]\ntype = "production"\n'
-        "[params]\nthreshold = 42\n"
-        '[code]\nsrc = "production-src"\n',
+        '[engine]\npreview_rows = 12\n[params]\nthreshold = 42\n[code]\nsrc = "production-src"\n',
         encoding="utf-8",
     )
 
     app = application_module.Uptimely(tmp_path, config="prod")
 
     assert app.config_path == (profile_dir / "prod.toml").resolve()
-    assert app.config.engine.backend.type == "production"
-    assert app.config.engine.backend.evaluation == "eager"
     assert app.config.engine.preview_rows == 12
     assert app.config.paths.root == {"source": "data/source.csv"}
     assert app.config.params.root == {"threshold": 42}

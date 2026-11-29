@@ -53,11 +53,6 @@ path = "tests"
 [engine]
 preview_rows = 5
 
-[engine.backend]
-type = "python_venv"
-dataframe = "polars"
-evaluation = "eager"
-
 [paths]
 input = "data/input/source.csv"
 output = "data/output/results.csv"
@@ -145,14 +140,3 @@ Use parameters for values such as optional filters, not file locations.
 The `[engine]` section includes `preview_rows`, the default maximum number of
 rows stored in the run preview. It defaults to `5`. The `--preview ROWS` CLI
 option overrides it, while bare `--preview` uses the configured value.
-
-Backend settings live under `[engine.backend]`. `type` names the configured
-engine environment, and `definition` optionally supplies its engine-specific
-configuration. `dataframe` selects the dataframe backend. The built-in Engine
-supports `polars`. `evaluation` and `batch_size` are reserved settings and do
-not currently change evaluation or data access behavior.
-
-The backend must be compatible with the saved execution plan. An incompatible
-configuration causes execution to fail rather than changing how the plan is
-interpreted. Backend compatibility and configuration are checked before
-execution.

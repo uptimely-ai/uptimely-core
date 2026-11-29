@@ -56,6 +56,5 @@ logs from other threads.
     Saved samples and logs may contain sensitive project data. Parameter
     values and environment variables are not copied into the manifest, but
     functions can still include them in logs or outputs. Keep credentials out
-    of engine settings and log messages. Use `data/output/` for intentionally
-    retained analytical data. The generated run is a disposable diagnostic
-    snapshot.
+    of log messages. Use `data/output/` for intentionally retained analytical
+    data. The generated run is a disposable diagnostic snapshot.

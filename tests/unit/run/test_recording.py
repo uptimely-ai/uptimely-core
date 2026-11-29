@@ -86,6 +86,7 @@ def test_run_persists_bounded_schema_and_reuses_preview(
     assert "secret" not in manifest.model_dump_json()
     assert "format_version" not in manifest.model_dump()
     assert "run_version" not in manifest.model_dump()
+    assert manifest.model_dump()["engine"] == {"preview_rows": 5}
 
 
 @pytest.mark.parametrize("kind", ["Table", "RecordBatch"])

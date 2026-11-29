@@ -40,13 +40,13 @@ def _operator_id_for_output(state: mcp_state.ServerState, profile_id: str, featu
 
 def test_load_config_defaults_to_project_config(tmp_path: pathlib.Path) -> None:
     (tmp_path / paths.CONFIG_FILE).write_text(
-        '[engine.backend]\ndataframe = "polars"\n\n[params]\nthreshold = 10\n',
+        "[engine]\npreview_rows = 8\n\n[params]\nthreshold = 10\n",
         encoding="utf-8",
     )
 
     config = application.Uptimely(tmp_path).config
 
-    assert config.engine.backend.dataframe == "polars"
+    assert config.engine.preview_rows == 8
     assert config.params.root == {"threshold": 10}
 
 

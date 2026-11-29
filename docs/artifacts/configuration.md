@@ -12,7 +12,7 @@ The file supports these top-level tables:
 | --- | --- |
 | `[application]` | Optional specification source settings. |
 | `[code]` | Project code language, source directory, and requirements definition location. |
-| `[engine]` | Engine settings, including the nested `[engine.backend]` table. |
+| `[engine]` | Engine preview settings. |
 | `[test]` | Project test folder. |
 | `[paths]` | A flat table of path strings. |
 | `[params]` | A flat table of scalar values. |
@@ -33,11 +33,6 @@ Below is the full configuration file reference.
 | `code.dataframes.lazy` | Array of strings | Additional importable Python classes for lazy dataframe annotations. `polars.LazyFrame` is built in. |
 | `test.path` | String | Nonempty project-root-relative or absolute test directory. Default: `"tests"`. |
 | `engine.preview_rows` | Integer | Positive integer. Default: `5`. |
-| `engine.backend.type` | String | Default: `"python_venv"`. |
-| `engine.backend.definition` | String | Optional. |
-| `engine.backend.dataframe` | String | Default: `"polars"`. |
-| `engine.backend.evaluation` | String | Default: `"eager"`. |
-| `engine.backend.batch_size` | Positive integer or `"*"` | Optional. |
 | `[paths]` entries | String | Flat table with Python-identifier keys. |
 | `[params]` entries | String, integer, float, or boolean | Flat table with identifier-style keys. |
 

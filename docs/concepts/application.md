@@ -54,7 +54,7 @@ Configuration makes application aware of where to read the requires resources an
         <div class="av-node av-definition">
           <span class="av-node-label">INPUTS</span>
           <strong>Build bundle and runtime configuration</strong>
-          <span>Configuration supplies paths, parameters, and backend settings</span>
+          <span>Configuration supplies paths, parameters, and preview settings</span>
         </div>
         <div class="av-connector" aria-hidden="true">&#8594;</div>
         <div class="av-node av-operator">
