@@ -99,15 +99,30 @@ test("catalogs restore contextual browsing, overview charts and escaped item det
   const emptyDescriptionData = sampleData();
   emptyDescriptionData.catalogs.function_groups.Uncategorized.calculate.doc.body = " \n ";
   assert.doesNotMatch(renderCatalog(emptyDescriptionData, "functions").content, /class="function-description"/);
-  assert.match(functionArticle, /<section class="function-metadata-entry" aria-label="Returns">\s*<h3 class="ui-section-title profile-detail-subheading">[^]*?data-lucide="arrow-right"[^]*?<span>Returns<\/span><\/h3>\s*<div class="function-metadata-card function-detail-box">\s*<p class="function-return-type">DataFrame<\/p>\s*<p class="function-metadata-description">Calculated &lt;values&gt;\.<\/p>/);
-  assert.doesNotMatch(functionArticle.match(/<section class="function-metadata-entry" aria-label="Returns">[^]*?<\/section>/)[0], /data-type-label-icon|data-lucide="table-2"/);
+  assert.match(functionArticle, /<section class="function-metadata-entry" aria-label="Returns">\s*<h3 class="ui-section-title profile-detail-subheading">[^]*?data-lucide="arrow-right"[^]*?<span>Returns<\/span><\/h3>\s*<div class="function-metadata-card function-detail-box">\s*<p class="function-return-type"><span class="data-type-label">[^]*?data-lucide="table-2"[^]*?class="data-type-label-text">DataFrame<\/span>\s*<\/span><\/p>\s*<p class="function-metadata-description">Calculated &lt;values&gt;\.<\/p>/);
   functionMetadataData.catalogs.function_groups.Uncategorized.calculate.return_type = "list<value>";
-  assert.match(renderCatalog(functionMetadataData, "functions").content, /<p class="function-return-type">list&lt;value&gt;<\/p>/);
+  assert.match(renderCatalog(functionMetadataData, "functions").content, /<p class="function-return-type"><span class="data-type-label">[^]*?class="data-type-label-text">list&lt;value&gt;<\/span>\s*<\/span><\/p>/);
   assert.match(functionArticle, /<section class="function-metadata-entry" aria-label="Error handling">\s*<h3 class="ui-section-title profile-detail-subheading">[^]*?data-lucide="triangle-alert"[^]*?<span>Error handling<\/span><\/h3>\s*<div class="function-metadata-card function-detail-box">[^]*?<span class="function-error-type">ValueError<\/span><p class="function-metadata-description">Invalid &lt;value&gt;\.<\/p>/);
   assert.match(functionArticle, /<li><span class="function-error-type">RuntimeError<\/span><\/li>/);
   assert.match(functionArticle, /<section class="function-source" aria-label="Source">[^]*?data-lucide="code-xml"[^]*?<span>Source<\/span>[^]*?<dt>[^]*?data-lucide="package"[^]*?<span>Package<\/span><\/dt><dd><code>example<\/code><\/dd>[^]*?<dt>[^]*?data-lucide="file-code-2"[^]*?<span>Module<\/span><\/dt><dd><code>example<\/code><\/dd>[^]*?<dt>[^]*?data-lucide="file-input"[^]*?<span>Function<\/span><\/dt><dd><code>calculate<\/code>/);
   assert.match(functionArticle, /<dt>[^]*?data-lucide="map-pin"[^]*?<span>Origin<\/span><\/dt><dd><code>Unknown<\/code><\/dd>/);
   assert.match(functionArticle, /<pre class="function-detail-box mt-3 min-h-40/);
+  const actualTypesData = sampleData();
+  actualTypesData.catalogs.function_groups.Uncategorized.calculate.python_args = {
+    value: "pyarrow.RecordBatch",
+  };
+  actualTypesData.catalogs.configuration.functions.calculate.python_args = {
+    value: "pyarrow.RecordBatch",
+  };
+  actualTypesData.catalogs.function_groups.Uncategorized.calculate.return_type = "pyarrow.Table";
+  actualTypesData.catalogs.configuration.functions.calculate.return_type = "pyarrow.Table";
+  const declaredSignatures = renderCatalog(actualTypesData, "signatures").content;
+  assert.match(declaredSignatures, /class="data-type-label-text">float<\/span>/);
+  assert.doesNotMatch(declaredSignatures, /pyarrow\.(?:Table|RecordBatch)/);
+  const annotatedFunctions = renderCatalog(actualTypesData, "functions").content;
+  assert.match(annotatedFunctions, /<th scope="col">Argument<\/th><th scope="col">Python type<\/th><th scope="col">Description<\/th>/);
+  assert.match(annotatedFunctions, /data-type="pyarrow.RecordBatch"[^]*?class="data-type-label-text">pyarrow.RecordBatch/);
+  assert.match(annotatedFunctions, /data-type="pyarrow.Table"[^]*?class="data-type-label-text">pyarrow.Table/);
   assert.match(functionArticle, /aria-label="Function usage"[^]*?Used by operators[^]*?<li class="function-usage-item function-detail-box">[^]*?href="\?view=profiles#profile-readings">Readings<\/a>[^]*?href="\?view=profiles#operator-readings-calculate">[^]*?Calculate<\/a>/);
   assert.doesNotMatch(functionArticle, /<h3 class="ui-section-title">Raises<\/h3>/);
   const functionOverview = functions.content.slice(0, functions.content.indexOf('<div class="space-y-8">'));
@@ -126,13 +141,14 @@ test("catalogs restore contextual browsing, overview charts and escaped item det
   assert.match(categorizedCatalog.context, /context-group-label"><span>Data Loading<\/span>/);
   assert.match(categorizedCatalog.content, /href="#functions-data_loading"/);
   assert.match(functionOverview, /Functions by return type/);
+  assert.match(functionOverview, /class="catalog-charts function-overview-charts"/);
+  assert.match(functionOverview, /<h3>Functions by dataframe signature<\/h3>[\s\S]*?<h3>Functions by return type<\/h3>/);
+  assert.doesNotMatch(functionOverview, /lg:grid-cols-2|lg:col-span-2/);
   assert.match(functionOverview, /data-category="DataFrame" data-count="1"[^]*?icon--return-arrow[^>]*data-lucide="arrow-right"[^]*?class="data-type-label-text">DataFrame/);
   assert.ok(functionOverview.indexOf("Functions by dataframe signature")
     < functionOverview.indexOf("Functions by return type"));
   assert.ok(functionOverview.indexOf("Functions by return type")
     < functionOverview.indexOf("Functions by category"));
-  assert.match(functionOverview, /class="lg:col-span-2"><section class="ui-panel ui-chart">[\s\S]*?<h3>Functions by category<\/h3>/);
-  assert.doesNotMatch(functionOverview, /class="lg:col-span-2"><section class="ui-panel ui-chart">[\s\S]*?<h3>Functions by return type<\/h3>/);
   const signatureData = sampleData();
   Object.assign(signatureData.catalogs.function_groups.Uncategorized, {
     write: { returns: "none", args: { dataset: { type: "dataframe" } } },
@@ -151,7 +167,7 @@ test("catalogs restore contextual browsing, overview charts and escaped item det
   assert.match(signatureOverview, /data-category="combine" data-count="1"[^]*?icon--combine h-4 w-4 shrink-0" data-lucide="git-merge"[^]*?>combine/);
   assert.match(signatureContent, /Data signature: combine, 2 dataframe inputs and 1 dataframe output\./);
   assert.match(signatureOverview, /data-category="workflow" data-count="1"/);
-  assert.match(signatureOverview, /class="catalog-charts lg:grid-cols-2"/);
+  assert.match(signatureOverview, /class="catalog-charts function-overview-charts"/);
   const returnTypeChart = functionOverview.slice(functionOverview.indexOf("Functions by return type"));
   assert.doesNotMatch(returnTypeChart, /data-lucide="table-2"/);
   const returnTypeData = sampleData();
@@ -160,7 +176,7 @@ test("catalogs restore contextual browsing, overview charts and escaped item det
   const returnTypeOverview = renderCatalog(returnTypeData, "functions").content;
   const typedReturnOverview = returnTypeOverview.slice(0, returnTypeOverview.indexOf('<div class="space-y-8">'));
   assert.match(typedReturnOverview, /data-category="float" data-count="1"[^]*?data-lucide="arrow-right"[^]*?class="data-type-label-text">float/);
-  assert.match(returnTypeOverview, /data-category="unspecified" data-count="1"/);
+  assert.match(returnTypeOverview, /data-category="unannotated" data-count="1"/);
   assert.doesNotMatch(typedReturnOverview.slice(typedReturnOverview.indexOf("Functions by return type")), /data-lucide="(?:hash|table-2)"/);
   assert.match(functions.context, /href="#function-calculate"[^]*?data-lucide="file-input"/);
   assert.match(functions.context, /href="#function-calculate"/);
@@ -258,7 +274,9 @@ test("function source and operator usage handle qualified, missing and escaped v
   assert.match(article, /<dt>[^]*?data-lucide="map-pin"[^]*?<span>Origin<\/span><\/dt><dd><code>Third-party \(library &lt;unsafe&gt;\)<\/code><\/dd>/);
   assert.match(article, /<dt>[^]*?data-lucide="file-code-2"[^]*?<span>Module<\/span><\/dt><dd><code>pump\.&lt;package&gt;\.analytics<\/code><\/dd>/);
   assert.match(article, /<dt>[^]*?data-lucide="file-input"[^]*?<span>Function<\/span><\/dt><dd><code>Class\.method<\/code><\/dd>/);
-  assert.match(article, /Python signature validation disabled/);
+  const argumentsSection = article.slice(article.indexOf('class="function-arguments-heading"'));
+  assert.match(argumentsSection, /<h3 class="ui-section-title">Arguments<\/h3>[^]*?<span class="ui-badge ui-badge--amber">Python signature validation disabled<\/span>/);
+  assert.doesNotMatch(article.slice(0, article.indexOf('class="function-arguments-heading"')), /Python signature validation disabled/);
   assert.match(article, /operator-readings-calculate">[^]*?Calculate &lt;values&gt;<\/a>/);
   assert.match(article, /operator-readings-merge_values">[^]*?Merge Values<\/a>/);
   assert.match(article, /class="function-metadata-grid"[^]*?aria-label="Returns"[^]*?aria-label="Error handling"/);
@@ -276,8 +294,21 @@ test("function source and operator usage handle qualified, missing and escaped v
   fn.operator_usages = [];
   const empty = renderCatalog(data, "functions").content;
   assert.doesNotMatch(empty, /class="function-source"/);
-  assert.match(empty, /class="function-return-type">dataframe<\/p>/);
+  assert.match(empty, /class="function-return-type"><span class="data-type-label">[\s\S]*?class="data-type-label-text">unannotated/);
   assert.match(empty, /Not used by any operator/);
+});
+
+test("disabled signature validation remains visible for functions without arguments", async () => {
+  const { renderCatalog } = await moduleAt("catalogs/catalog_renderer.js");
+  const data = sampleData();
+  const fn = data.catalogs.function_groups.Uncategorized.calculate;
+  fn.args = {};
+  fn.signature_validation_disabled = true;
+
+  const article = renderCatalog(data, "functions").content;
+
+  assert.match(article, /class="function-arguments-heading"[^]*?<h3 class="ui-section-title">Arguments<\/h3>[^]*?Python signature validation disabled/);
+  assert.match(article, /No arguments\./);
 });
 
 test("merge phases remain represented in profile badges and invocation lineage", async () => {

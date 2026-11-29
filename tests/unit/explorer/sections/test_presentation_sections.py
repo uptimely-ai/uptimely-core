@@ -1,5 +1,6 @@
 import copy
 import json
+import types
 
 import graphable
 import pytest
@@ -348,6 +349,41 @@ def test_catalog_groups_callables_by_category_and_labels_each_operator_usage() -
         "intermediate": 0,
         "output": 1,
     }
+
+
+def test_catalog_includes_actual_python_parameter_annotations(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    definition = spec.Spec.model_validate(
+        {
+            "functions": {
+                "calculate": {
+                    "entrypoint": "test_functions:calculate",
+                    "returns": "dataframe",
+                    "args": {"dataset": {"type": "dataframe"}},
+                }
+            }
+        }
+    )
+    callable_inspection = types.SimpleNamespace(
+        source_file="/tmp/test_functions.py",
+        source_origin=types.SimpleNamespace(kind="project", distribution=None),
+        display_signature=types.SimpleNamespace(
+            args={"dataset": "pyarrow.Table"}, returns="pyarrow.RecordBatch"
+        ),
+        docstring=None,
+    )
+    monkeypatch.setattr(
+        spec_render.inspection.CallableInspection,
+        "read",
+        lambda *_: callable_inspection,
+    )
+
+    context = spec_render._build_context(definition, False)
+
+    function = context.configuration["functions"]["calculate"]
+    assert function["python_args"] == {"dataset": "pyarrow.Table"}
+    assert function["return_type"] == "pyarrow.RecordBatch"
 
 
 def test_operator_data_includes_declared_function_metadata() -> None:

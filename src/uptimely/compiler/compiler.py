@@ -105,7 +105,7 @@ class Compiler:
                 node.node_id,
                 node.semantics,
                 return_type=(
-                    signatures[node.semantics.function_id].display.returns
+                    signatures[node.semantics.function_id].return_annotation_name
                     if node.semantics.function_id in signatures
                     else None
                 ),

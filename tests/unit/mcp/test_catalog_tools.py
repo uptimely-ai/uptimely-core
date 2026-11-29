@@ -93,7 +93,7 @@ async def test_describe_function_resolves_signature(state: mcp_state.ServerState
     assert payload["entrypoint"].endswith(":pump_health_score")
     assert payload["declared_args"]["health_features"]["type"] == "array[string]"
     assert payload["python_signature_validation"] == "enabled"
-    assert payload["python_signature"]["returns"] == "LazyFrame"
+    assert payload["python_signature"]["returns"] == "polars.LazyFrame"
     assert payload["declared_returns"] == "dataframe"
     usage = {
         key: value
