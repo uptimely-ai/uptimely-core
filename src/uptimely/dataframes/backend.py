@@ -149,25 +149,3 @@ class PolarsBackend:
                 )
             if not compatible[expected]:
                 raise ValueError(f"Output column {name} has type {actual}; expected {expected}")
-
-
-DATAFRAME_BACKENDS: dict[str, type[DataFrameBackend]] = {"polars": PolarsBackend}
-
-
-def create_backend(name: str) -> DataFrameBackend:
-    """Create a dataframe backend by name.
-
-    Args:
-        name: Case-insensitive backend name.
-
-    Returns:
-        A new dataframe backend.
-
-    Raises:
-        ValueError: The backend name is not supported.
-    """
-    try:
-        backend_class = DATAFRAME_BACKENDS[name.lower()]
-    except KeyError as error:
-        raise ValueError(f"Unsupported dataframe backend: {name}") from error
-    return backend_class()

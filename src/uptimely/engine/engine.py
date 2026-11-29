@@ -45,17 +45,17 @@ class Engine:
         ).root
         self.paths = project_config.Paths.model_validate({} if paths is None else dict(paths)).root
         self.code_settings = code_config.CodeSettings() if code_settings is None else code_settings
-        self.backend = backend.create_backend(self.config.backend.dataframe)
+        self.backend = backend.PolarsBackend()
         self.check_plan_backend()
 
     def check_plan_backend(self) -> None:
-        """Require the configured backend to support the saved plan.
+        """Require the built-in backend to support the saved plan.
 
         Raises:
             ValueError: The plan requires a different dataframe backend.
         """
         logger.debug(
-            "Check plan backend compatibility: required=%s, configured=%s",
+            "Check plan backend compatibility: required=%s, available=%s",
             self.plan.required_backend,
             self.backend.name,
         )

@@ -10,12 +10,6 @@ from uptimely.dataframes import backend
 from uptimely.spec import feature_types
 
 
-def test_backend_factory_is_independent_of_engine_configuration() -> None:
-    assert isinstance(backend.create_backend("POLARS"), backend.PolarsBackend)
-    with pytest.raises(ValueError, match="Unsupported dataframe backend: unknown"):
-        backend.create_backend("unknown")
-
-
 class ExtraEagerFrame:
     pass
 

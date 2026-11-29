@@ -59,4 +59,4 @@ and failure handling.
 ## Runtime validation and configuration
 
 See [Configure a project](configuration.md#runtime-values) for runtime values,
-paths, parameters, and backend settings.
+paths and parameters.

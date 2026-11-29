@@ -183,30 +183,15 @@ def test_engine_operation_failures_are_reported(
     assert "Profile:" not in result.out
 
 
-def test_engine_config_loads_backend_and_params(tmp_path: pathlib.Path) -> None:
+def test_engine_config_loads_preview_and_params(tmp_path: pathlib.Path) -> None:
     config = tmp_path / "uptimely.toml"
     config.write_text(
-        '[engine.backend]\ndataframe = "polars"\n\n[params]\nthreshold = 10\n',
+        "[engine]\npreview_rows = 8\n\n[params]\nthreshold = 10\n",
         encoding="utf-8",
     )
     settings = application_module.Uptimely(tmp_path).config
-    assert settings.engine.backend.dataframe == "polars"
+    assert settings.engine.preview_rows == 8
     assert settings.params.root == {"threshold": 10}
-
-
-def test_engine_cli_uses_project_backend_config(
-    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    _write_empty_build(tmp_path)
-    (tmp_path / "uptimely.toml").write_text(
-        '[engine.backend]\ndataframe = "unsupported"\n', encoding="utf-8"
-    )
-
-    with pytest.raises(SystemExit) as error:
-        invoke(monkeypatch, "run", str(tmp_path))
-
-    assert error.value.code == 1
-    assert "unsupported" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("content", [None, "not JSON", '{"plan_version": "1"}'])

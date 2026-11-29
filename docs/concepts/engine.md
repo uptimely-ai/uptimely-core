@@ -57,5 +57,5 @@ Polars or PyArrow frames. See [Dataframe](codebase-dataframe.md).
 
 Uptimely supplies the Engine with runtime configuration separately from the
 Spec. A directly constructed Engine uses explicit settings and does not read
-configuration files. For backend options, paths, and parameters, see
+configuration files. For preview settings, paths, and parameters, see
 [Configure a project](../guides/configuration.md).

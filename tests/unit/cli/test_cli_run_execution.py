@@ -156,13 +156,13 @@ def test_engine_cli_loads_named_config_profile_and_merges_defaults(
 ) -> None:
     _write_empty_build(tmp_path)
     (tmp_path / "uptimely.toml").write_text(
-        '[engine.backend]\nevaluation = "eager"\n[params]\nbase_value = 1\n',
+        "[engine]\npreview_rows = 8\n[params]\nbase_value = 1\n",
         encoding="utf-8",
     )
     profile_dir = tmp_path / application_module.CONFIG_DIR
     profile_dir.mkdir()
     (profile_dir / "prod.toml").write_text(
-        '[engine.backend]\ndataframe = "polars"\n[params]\nprofile_value = 2\n',
+        "[params]\nprofile_value = 2\n",
         encoding="utf-8",
     )
 
@@ -172,8 +172,7 @@ def test_engine_cli_loads_named_config_profile_and_merges_defaults(
         validate: bool = False,
         src_path: pathlib.Path | None = None,
     ) -> engine_module.ExecutionResult:
-        assert self.config.backend.evaluation == "eager"
-        assert self.config.backend.dataframe == "polars"
+        assert self.config.preview_rows == 8
         assert self.parameters == {"base_value": 1, "profile_value": 2}
         return engine_module.ExecutionResult(
             datasets={},

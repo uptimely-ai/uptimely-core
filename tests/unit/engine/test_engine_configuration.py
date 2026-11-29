@@ -105,17 +105,6 @@ def test_engine_execution_uses_only_saved_invocation_metadata(
     ]
 
 
-def test_engine_selects_dataframe_backend_from_config(
-    bundle_for_plan: execution_support.BundleFactory,
-) -> None:
-    engine = uptimely_engine.Engine(
-        bundle_for_plan(_plan()),
-        uptimely_engine.EngineConfig(backend={"dataframe": "POLARS"}),
-    )
-
-    assert isinstance(engine.backend, uptimely_engine.PolarsBackend)
-
-
 def test_engine_uses_default_config_when_omitted(
     bundle_for_plan: execution_support.BundleFactory,
 ) -> None:
@@ -130,13 +119,14 @@ def test_engine_does_not_load_project_config_from_root_toml(
 ) -> None:
     bundle = bundle_for_plan(_plan())
     (bundle.project_root / application_module.CONFIG_FILE).write_text(
-        '[engine.backend]\ndataframe = "polars"\n\n[paths]\nsource = "data/input.csv"\n\n'
+        '[engine]\npreview_rows = 12\n\n[paths]\nsource = "data/input.csv"\n\n'
         "[params]\nthreshold = 10\n",
         encoding="utf-8",
     )
 
     engine = uptimely_engine.Engine(bundle)
 
+    assert engine.config.preview_rows == uptimely_engine.EngineConfig().preview_rows
     assert engine.paths == {}
     assert engine.parameters == {}
 

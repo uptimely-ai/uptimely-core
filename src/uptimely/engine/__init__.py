@@ -2,14 +2,13 @@
 
 from uptimely.dataframes.backend import DataFrameBackend, PolarsBackend
 
-from .config import EngineBackendConfig, EngineConfig
+from .config import EngineConfig
 from .engine import Engine
 from .runtime.result import ExecutionResult
 
 __all__ = [
     "Engine",
     "EngineConfig",
-    "EngineBackendConfig",
     "ExecutionResult",
     "DataFrameBackend",
     "PolarsBackend",

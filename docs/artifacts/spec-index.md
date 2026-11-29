@@ -77,10 +77,9 @@ operations run or requiring the workflow to be rebuilt.
 | --- | --- | --- |
 | Spec declarations, including dimensions, functions, profiles, and operators | Spec | Yes |
 | Runtime parameters and resource paths | `params` and `paths` in project runtime configuration | No |
-| Engine backend | `engine.backend` in project runtime configuration | No, if it matches the backend required by the saved plan |
 
-The saved plan specifies which backend it uses. Choosing a different backend in
-project configuration causes an error.
+The saved plan specifies the required backend, which the built-in Engine
+checks before execution.
 
 `source` records how the document was authored. Its fields are:
 

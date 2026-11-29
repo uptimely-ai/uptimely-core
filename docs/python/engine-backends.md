@@ -1,8 +1,7 @@
 # Dataframe backends
 
 The shared dataframe package includes a Polars backend and supports eager and
-lazy dataframes.
-Implement `DataFrameBackend` to provide another backend.
+lazy dataframes. The built-in Engine uses this backend for dataframe operations.
 
 ::: uptimely.dataframes.backend
     options:
