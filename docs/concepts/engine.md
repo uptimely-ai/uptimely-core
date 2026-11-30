@@ -4,9 +4,7 @@ An Engine executes a plan in a validated build bundle. It calls the Python
 functions named by the plan, supplies their resolved arguments and runtime
 data, and returns dataset aliases and execution details.
 
-Analytical validation is optional. Targeted execution and calculated-feature
-output summaries are not yet available.
-`calculated_outputs` is `None` until those summaries are supported.
+Analytical validation is optional.
 
 Engine does not compile or change the plan, it just runs it.
 
@@ -14,11 +12,10 @@ The same bundle can run with different runtime parameters and environment-specif
 
 ## Engine's run environment
 
-The engine is piece of Python code and executes in whatever runtime environment it is ran. Engine can be considered as an application of an execution worker.
-
-As of now, engine has exactly 1 runtime where it runs in. Engine can be consider
-
-Engine runs in a single process. It is limited by memory, cpu and storage it runs on.
+The Engine runs inside the Python process that starts it, using that process's
+active Python environment. It does not start a separate runtime for each
+operator. All invocations share the process and its available CPU, memory, and
+storage.
 
 ## Plan argument resolving
 
@@ -45,6 +42,13 @@ The Engine passes function returns unchanged to subsequent calls. Producers
 must return the intended columns, and merge bindings must explicitly supply
 any relation keys their merge functions need. The built-in default merge
 binding receives relation keys in its explicit arguments.
+
+## Dataset lineage
+
+In the picture below, direct dataset computations are yellow and
+fragment-producing calls are gray, except for the write invocation.
+
+![Engine dataset accumulation across function invocations](../assets/img/engine-dataset-accumulation.png)
 
 ## Dataframe backend
 

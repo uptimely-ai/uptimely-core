@@ -1,14 +1,14 @@
 # Compiler
 
 Compiler is the bridge between logical definitions and physical execution.
-It consumes a validated Spec and optional inspected signature metadata. It does
-not import entrypoints or inspect implementation signatures.
+It consumes a validated Spec. The Compiler does not need to access or import the
+function source code.
 
 Execution plans contain named invocation results.
 
 ## Operators to invocations
 
-Each operator compute binding and merge binding produces one invocation.
+In compilation operators compute binding and merge binding produces one invocation.
 Compilation deterministically maps these bindings to explicit function calls
 with stable invocation IDs. Calls remain traceable to their source operators.
 The Compiler does not execute analytical functions or fuse operator calls into
@@ -26,6 +26,9 @@ topological stages. For the same Spec and feature selection, it produces the
 same invocation IDs and stage order.
 
 The seed operator of the profile is always the first invocation.
+
+![Uptimely execution plan](https://uptimely-public.s3.pl-waw.scw.cloud/uptimely-demo/uptimely-core/uptimely-execution-plan.png)
+
 
 ## Execution optimization
 

@@ -2,25 +2,35 @@
 
 ## Dimension
 
-A **dimension** describes an observation axis, such as a machine or time.
+A **dimension** describes an observation axis. In data center cooling pump measurement data, the pump and time would be dimensions.
 
 ## Resolution
 
-Dimensions consist of one or more resolutions. If there are more than one resolutions, the form a hierarchy. For example timestamp -> hour -> day.
+
+Dimensions consist of one or more resolutions. For example, a time dimension can have timestamp, hour, and day resolutions.
+
+If there are more than one resolutions, they form a hierarchy. For example day > hour > timestamp.
 
 The resolutions are used as identifiers in Uptimely framework.
 
 ## Grain
 
-Grain is a combination of resolutions that are describe an entity (profile in Uptimely terms). Grain can only contain one resolution per dimension.
+Grain is a combination of resolutions that describe a profile in Uptimely. Grain can only contain one resolution per dimension.
 
 Resolutions that define granularity are each called identifiers. Resolutions that point to other profile are known as relations. Together identifiers and relations are called keys.
+
+Below grain is pump & time.
+
+Pump<br>(identifier key) | Pump category<br>(relation key) | Time<br>(identifier key) | Cooling rate<br>(feature)
+--- | --- | --- | ---
+PUMP 1 | Big pumps | 12:48:51 | 0.31
+PUMP 2 | Small pumps | 12:48:30 | 0.23
 
 ## Visualization of grain, dimension and resolution
 
 Below is visualization of grain with machine and time dimension. This combination could be described simply as "machine telemetry".
 
-There could be other grain using machine series and day resolution. That could be described as "machine series daily summary".
+There could be another profile with grain using machine series and time on day resolution. That could be described as "machine series daily summary".
 
 <div class="concepts-visual">
   <div class="cv-grain-hierarchies">
@@ -64,3 +74,7 @@ There could be other grain using machine series and day resolution. That could b
   </div>
   <p class="cv-detail">Highlighted resolutions form the grain of the telemetry profile below: one cooling pump at one timestamp.</p>
 </div>
+
+## Grain uniqueness across profiles
+
+Many profiles could have same grain. Profiles also have unique set of features and specific row scope, so grain is not only identifying characteristic.

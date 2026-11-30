@@ -42,13 +42,6 @@ When dataset requires data from other profile, the operation happens in two step
 
 In the seconds step the fragment is merged to the dataset.
 
-## Dataset lineage
-
-In the picture below, direct dataset computations are yellow and fragment-producing calls
-are gray, except for the write invocation.
-
-![Engine dataset accumulation across function invocations](../assets/img/engine-dataset-accumulation.png)
-
 ### Materialization
 
 Operators with input features but and no output features can materialize the results to files, database or simply log the results.
