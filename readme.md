@@ -21,36 +21,45 @@ Declare results in YAML, write lightweight Python functions, then build, test, a
 - **Compose workflows:** Manage many dependent calculations in one workflow.
 - **Share calculation logic:** Reuse self-contained Uptimely operators across projects.
 - **Work across environments:** Keep calculations consistent between cloud and edge.
+- **Blueprint that lasts:** Maintain the declaration that survives the next platform migration.
 
-> [!WARNING]
-> This project is still at version `0.x`: minor
-> releases may include breaking changes. See the [changelog](https://github.com/uptimely-ai/uptimely-core/blob/main/CHANGELOG.md)
-> for details.
 
 ## Demo
 
 Browse the [example project explorer](https://uptimely-ai.github.io/uptimely-core/example/).
 
-Screenshot from the web explorer:
+Uptimely profiles provide project structure as well as semantic meta data for data scientists:
 
-![Uptimely Core Demo](https://uptimely-public.s3.pl-waw.scw.cloud/uptimely-demo/uptimely-core/uptimely-core-feature-lineage.png)
+![Uptimely profiles](https://uptimely-public.s3.pl-waw.scw.cloud/uptimely-demo/uptimely-core/uptimely-profiles.png)
 
-Materialized results from Uptimely engine run:
+Feature lineage makes dependency tracking and debugging visual:
 
-![Uptimely run preview](https://uptimely-public.s3.pl-waw.scw.cloud/uptimely-demo/uptimely-core/uptimely-core-run-preview.png)
+![Uptimely Core feature lineage](https://uptimely-public.s3.pl-waw.scw.cloud/uptimely-demo/uptimely-core/uptimely-lineage.png)
+
+Keep track of which computational function and argument binding produced each feature:
+
+![Uptimely Core feature lineage](https://uptimely-public.s3.pl-waw.scw.cloud/uptimely-demo/uptimely-core/uptimely-operator.png)
 
 More business benefits at [uptimely.ai/core/](https://uptimely.ai/core/).
+
+## Changelog
+
+See the [changelog](https://github.com/uptimely-ai/uptimely-core/blob/main/CHANGELOG.md) for details.
+
+> **Note**
+>
+> This project is still at version `0.x`. Minor releases may include breaking
+> changes.
 
 ## Documentation
 
 * [The full documentation site](https://uptimely-ai.github.io/uptimely-core/)
 * [Python API reference](https://uptimely-ai.github.io/uptimely-core/python/)
 * [CLI API reference](https://uptimely-ai.github.io/uptimely-core/cli/)
-* [MCP API and AI chat setup](https://uptimely-ai.github.io/uptimely-core/guides/ai-setup/)
 
-## Install
+## Install Uptimely Core
 
-**Recommended: install the CLI**
+### Recommended: install the CLI
 
 On Linux, macOS, and WSL, install the published Uptimely CLI for the current user:
 
@@ -62,7 +71,7 @@ Restart your terminal, then confirm with `uptimely --help`. See the
 [CLI setup guide](https://uptimely-ai.github.io/uptimely-core/guides/cli-setup/)
 for installation locations, updates, and removal.
 
-**Alternative: install in an existing Python environment**
+### Alternative: install in an existing Python environment
 
 Python 3.13 or newer is required. Install Uptimely Core with the command that
 matches your tooling:
@@ -82,18 +91,23 @@ uv add uptimely-core
 To create a new environment with uv, see the
 [Python environment setup guide](https://uptimely-ai.github.io/uptimely-core/guides/python-setup/).
 
-## Build and run
+## Run the example project
 
-**Go to your project root**.
+Create a project folder:
 
-Following commands assume CLI installation. With Python installation you might need to use eg `uv run uptimely <command>`.
+```sh
+mkdir cooling_pumps
+cd cooling_pumps
+```
+
+The following commands assume CLI installation. With Python installation you might need to use eg `uv run uptimely <command>`.
 
 Download the full example project into the current project directory. Existing
 files are preserved, and the command stops if an example file would overwrite
 one:
 
 ```sh
-uptimely example
+uptimely example --dir .
 ```
 
 Create a build from the specification:
@@ -114,8 +128,6 @@ Materialize the calculation flow:
 uptimely run
 ```
 
-## Explore the project
-
 Explore resources and results in the local web app:
 
 ```sh
@@ -126,18 +138,24 @@ Read more about [example project](https://uptimely-ai.github.io/uptimely-core/in
 
 Open the project in a code editor, modify the code, build and run it again and explore the new results.
 
-## YAML specification
+## Minimal new project
 
-This minimal example uses Python functions and a YAML specification. Create a
-new project folder, install Uptimely Core as described above, and add the
-following files.
+### Project config
 
-Set the source directory in `uptimely.toml`:
+Set the code source directory in `uptimely.toml`:
 
 ```toml
 [code]
 src = "code/src"
 ```
+
+### Analytical functions
+
+Functions can accept up to two dataframe inputs and return a dataframe or no
+dataframe, depending on their role. See the
+[dataframe signature contract](https://uptimely-ai.github.io/uptimely-core/concepts/functions/#function-dataframe-signature).
+Other arguments can provide values such as column names and lists of selected
+features.
 
 Put this in `code/src/functions.py`:
 
@@ -162,6 +180,10 @@ def double(dataset: pl.LazyFrame, value: str, output: str) -> pl.LazyFrame:
 def print_results(dataset: pl.DataFrame, dims: list[str], features: list[str]) -> None:
     print(dataset.select(*dims, *features))
 ```
+
+### YAML specification
+
+The declarative data science document is given in a human friendly yaml format . When `uptimely build` runs, it is resolved to ultimate source of true for data science as machine readable `spec.json`.
 
 Store this as `spec/index.yaml`:
 
@@ -196,27 +218,59 @@ profiles:
           features: ["$input.doubled"]
 ```
 
+### Automated tests
+
+Add this content to `tests/cooling_pump.json`:
+
+```json
+{
+  "double": {
+    "cases": {
+      "basic": {
+        "inputs": {
+          "dataset": [
+            {"id": 1, "value": 10},
+            {"id": 2, "value": 20}
+          ]
+        },
+        "expected": {
+          "return": [
+            {"id": 1, "value": 10, "doubled": 20},
+            {"id": 2, "value": 20, "doubled": 40}
+          ]
+        }
+      }
+    }
+  }
+}
+```
+
+
+### Build and run
+
 From the project root, build and run the project:
 
 ```sh
-uv run uptimely build
-uv run uptimely run
+uptimely build
+uptimely test
+uptimely run --validate
+uptimely explore
 ```
 
 The output shows `doubled` values of 20 and 40.
 
 ## Python API
 
-It is possible to work with Uptimely objects through Python API. For example, load the built spec and list a profile's operators:
+It is possible to work with Uptimely objects through Python API. For example, after `uptimely build`, load the built spec and show number of operators in a profile:
 
 ```python
-# example
 from uptimely import spec
 
 document = spec.load_spec("artifacts/build/spec.json")
-profile = document.profiles["cooling_pump"]
-operators = list(profile.assembly)
-print(f"cooling_pump has {len(operators)} operators: {', '.join(operators)}")
+profile_name = "cooling_pump"
+profile = document.profiles[profile_name]
+print(f"Number of operators in {profile_name}")
+print(len(list(profile.assembly)))
 ```
 
 ## Repository guide
