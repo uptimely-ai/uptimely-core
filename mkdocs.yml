@@ -215,6 +215,7 @@ nav:
           - Overview: cli/index.md
           - uptimely example: cli/examples.md
           - uptimely build: cli/project.md
+          - uptimely test: cli/test.md
           - uptimely run: cli/engine.md
           - uptimely explore: cli/explorer.md
           - uptimely export: cli/export.md

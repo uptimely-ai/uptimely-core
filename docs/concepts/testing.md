@@ -9,7 +9,7 @@ operators or merges. This differs from build-time validation, which checks the
 Spec and its function bindings. Use `uptimely test --build` to rebuild before
 testing.
 
-See the [`uptimely test` command reference](../cli/project.md#uptimely-test)
+See the [`uptimely test` command reference](../cli/test.md)
 for case format and execution details.
 
 
