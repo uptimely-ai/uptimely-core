@@ -1,6 +1,14 @@
 # Specification
 
-Concretely, specification is a json document having strict schema to construct the defined analytical workflow.
+A Spec is a validated document that defines an analytical workflow. Its main
+resources are:
 
-It can be authored in YAML, JSON, or Python. YAML supports splitting declarations
-across files, while Python can dynamically compose them.
+- **Dimensions and resolutions** define the keys and levels used to identify
+  observations.
+- **Function templates** declare function entrypoints, arguments, and return
+  contracts.
+- **Profiles** define a grain, features, and operators with bindings to
+  functions.
+
+A Spec can be authored in YAML, JSON, or Python. YAML supports splitting
+declarations across files, while Python can dynamically compose them.

@@ -1,12 +1,13 @@
 # Application {#app}
 
-The application layer is the configured entry point for using Uptimely. It loads
-configuration, composes the build and execution components, and coordinates a
-requested operation for one project.
+The **application layer** is the high-level entry point for operating on one
+project. It loads configuration, composes build or execution components, and
+coordinates requested operations. Commands such as `uptimely build`,
+`uptimely run`, and `uptimely test` use this layer.
 
-Commands such as `uptimely build` and `uptimely run` use this layer to apply
-configuration and invoke the lower-level components. Project structure and
-path conventions belong to the [project layer](project.md).
+Application is something similar than `session` or `context` in other frameworks.
+
+For CLI commands, user does not need to care about application. For Python API usage, it an entrypoint for the common operations.
 
 ## Config
 
@@ -18,11 +19,10 @@ Finally, some settings can be overriden by cli arguments or python class attribu
 
 Read details and example from guides section.
 
-## Workflow
+## Application responsibilities
 
-Application is responsible to prepare the state for build and engine.
-
-Configuration makes application aware of where to read the requires resources and where write the results.
+The CLI dispatches each command to the application layer, which applies project
+configuration and coordinates the requested operation.
 
 <div class="concepts-visual architecture-visual">
   <div class="av-journey">
@@ -30,43 +30,59 @@ Configuration makes application aware of where to read the requires resources an
       <h3 id="av-build">Build</h3>
       <div class="av-flow">
         <div class="av-node av-definition">
-          <span class="av-node-label">SOURCE</span>
-          <strong>Spec</strong>
-          <span>Python definition or JSON document</span>
+          <span class="av-node-label">INPUTS</span>
+          <strong>Spec and Python source</strong>
         </div>
         <div class="av-connector" aria-hidden="true">&#8594;</div>
         <div class="av-node av-operator">
-          <span class="av-node-label">PROJECT BUILDER</span>
-          <strong>Load and compile</strong>
-          <span>Build validates and inspects bindings, then the Compiler resolves the plan</span>
+          <span class="av-node-label">CLI &rarr; APPLICATION</span>
+          <strong>uptimely build</strong>
+          <span>Build project</span>
         </div>
         <div class="av-connector" aria-hidden="true">&#8594;</div>
         <div class="av-node av-definition">
           <span class="av-node-label">OUTPUTS</span>
           <strong>Build bundle</strong>
-          <span>Bundle contains the Spec, plan, and manifest</span>
         </div>
       </div>
     </section>
     <section class="av-phase" aria-labelledby="av-run">
-      <h3 id="av-run">Execute</h3>
+      <h3 id="av-run">Run</h3>
       <div class="av-flow">
         <div class="av-node av-definition">
           <span class="av-node-label">INPUTS</span>
-          <strong>Build bundle and runtime configuration</strong>
-          <span>Configuration supplies paths, parameters, and preview settings</span>
+          <strong>Build bundle and configuration</strong>
         </div>
         <div class="av-connector" aria-hidden="true">&#8594;</div>
         <div class="av-node av-operator">
-          <span class="av-node-label">ENGINE</span>
-          <strong>Execute invocations</strong>
-          <span>Calls importable functions in dependency order</span>
+          <span class="av-node-label">CLI &rarr; APPLICATION</span>
+          <strong>uptimely run</strong>
+          <span>Run workflow</span>
         </div>
         <div class="av-connector" aria-hidden="true">&#8594;</div>
         <div class="av-node av-result">
           <span class="av-node-label">OUTPUTS</span>
-          <strong>Execution result and run snapshot</strong>
-          <span>Dataframes, statuses, logs, and previews</span>
+          <strong>Results and run snapshot</strong>
+        </div>
+      </div>
+    </section>
+    <section class="av-phase" aria-labelledby="av-test">
+      <h3 id="av-test">Test</h3>
+      <div class="av-flow">
+        <div class="av-node av-definition">
+          <span class="av-node-label">INPUTS</span>
+          <strong>Build bundle and test cases</strong>
+        </div>
+        <div class="av-connector" aria-hidden="true">&#8594;</div>
+        <div class="av-node av-operator">
+          <span class="av-node-label">CLI &rarr; APPLICATION</span>
+          <strong>uptimely test</strong>
+          <span>Test operators</span>
+        </div>
+        <div class="av-connector" aria-hidden="true">&#8594;</div>
+        <div class="av-node av-result">
+          <span class="av-node-label">OUTPUTS</span>
+          <strong>Test report</strong>
         </div>
       </div>
     </section>

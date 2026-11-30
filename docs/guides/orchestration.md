@@ -1,12 +1,28 @@
 # Orchestrate production runs
 
-An orchestrator decides when to run deployments and submits their physical
-execution units. The Engine executes the analytical plan, while the runtime
-supplies the worker environment.
+A scheduler decides when a deployment runs. An orchestrator submits the job
+and tracks its execution. The Engine executes the analytical plan in the
+worker's runtime environment.
+
+## Responsibility boundaries
+
+| Component | Responsibility |
+| --- | --- |
+| Scheduler | Decides when execution starts, such as on a schedule, event, or dependency. |
+| Orchestrator | Submits jobs and coordinates retries, cancellation, placement, monitoring, and run history. |
+| Worker | A process that loads a project or build, starts the Engine, and reports process-level results. |
+| Runtime | Supplies the Python environment, dependencies, and execution resources for a worker. |
+| Engine | Executes the plan and records invocation-level outcomes. |
+
+Today, the process started by the CLI or Python API acts as the worker. Uptimely
+does not provide a separate worker or driver service. External orchestrators
+can schedule and monitor a whole-build run without interpreting its
+invocations. See [Engine](../concepts/engine.md) and
+[Runtime](../concepts/runtime.md) for more about their responsibilities.
 
 ## Compile before orchestration
 
-The Compiler converts a Spec into a logical plan describing dependencies,
+The Compiler converts a Spec into an execution plan describing dependencies,
 arguments, outputs, and dataframe contracts. It does not select a host or
 scheduler.
 
@@ -27,9 +43,6 @@ Worker
   ↓
 Engine
 ```
-
-See [Orchestration](../concepts/orchestration.md) for the scheduler,
-orchestrator, worker, Engine, and runtime responsibilities.
 
 ## Start with one build as one job
 

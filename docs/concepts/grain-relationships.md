@@ -158,11 +158,8 @@ function's external data source.
     <div class="cv-transform">
       <div>
         <span class="cv-tag">SOURCE PROFILE / absent</span>
-        <div class="cv-table-scroll">
-          <table class="cv-table">
-            <thead><tr><th class="cv-key">source profile</th><th class="cv-key">grain</th></tr></thead>
-            <tbody><tr><td class="cv-key">none</td><td class="cv-key">none</td></tr></tbody>
-          </table>
+        <div class="cv-endpoint" role="img" aria-label="No source profile">
+          <span>No source profile</span>
         </div>
       </div>
       <div class="cv-arrow"><span>emerge</span><b aria-hidden="true">&#8594;</b></div>
@@ -200,11 +197,8 @@ of any external write.
       <div class="cv-arrow"><span>vanish</span><b aria-hidden="true">&#8594;</b></div>
       <div>
         <span class="cv-tag">TARGET PROFILE / absent</span>
-        <div class="cv-table-scroll">
-          <table class="cv-table">
-            <thead><tr><th class="cv-key">target profile</th><th class="cv-key">grain</th></tr></thead>
-            <tbody><tr><td class="cv-key">none</td><td class="cv-key">none</td></tr></tbody>
-          </table>
+        <div class="cv-endpoint" role="img" aria-label="No target profile">
+          <span>No target profile</span>
         </div>
       </div>
     </div>

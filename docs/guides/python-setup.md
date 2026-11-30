@@ -29,3 +29,16 @@ uv add pyarrow
 
 Register the PyArrow classes in
 [project configuration](configuration.md#code-settings) before building.
+
+## Runtime requirements
+
+The Engine runs in the Python environment used to start Uptimely. Make sure it
+has a supported Python version, Uptimely Core, the dependencies used by project
+functions, and access to configured input and output locations.
+
+The build records the Python version constraint and declared project
+dependencies but does not install them. Before running the build in another
+environment, install its declared dependencies there. See
+[Python runtime preflight](runtime-validation.md#python-runtime-preflight) and
+[build bundle runtime requirements](../artifacts/build.md#runtime-requirements)
+for details.

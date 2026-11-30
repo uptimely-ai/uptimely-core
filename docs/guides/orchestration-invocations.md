@@ -7,6 +7,17 @@ This works when task inputs and outputs can be serialized, or when you persist
 results between tasks. You must handle the dataframe state that the Engine
 usually keeps in memory.
 
+## Plan execution units
+
+An **invocation** is one function call with resolved arguments. A **stage**
+groups invocations by dependency level. The current Engine runs the complete
+plan sequentially in one process and keeps named results in memory.
+
+Uptimely does not provide built-in segments, record partitions, or a driver
+that coordinates multiple workers. An integration that schedules invocations
+itself must manage their dependencies, transfer results between tasks, and
+handle failures and side effects.
+
 ## Choose a suitable workload
 
 For example, a demand-forecasting workflow might prepare features, train

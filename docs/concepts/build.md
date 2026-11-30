@@ -8,13 +8,18 @@ the Engine, and external frameworks can consume.
 
 1. Load and structurally parse the Spec.
 2. Run Spec semantic validation.
-3. Inspect enabled function bindings and implementation signatures.
+3. Inspect enabled function bindings and validate implementation signatures
+   against their declarative function templates.
 4. Compile the validated Spec and inspected metadata into an execution plan.
 5. Package the implementation and prepare bundle and Explorer artifacts.
 
 ## Build manifest
 
 Basic build information such as artifact paths.
+
+Example of produced build artifacts:
+
+![Uptimely execution plan](https://uptimely-public.s3.pl-waw.scw.cloud/uptimely-demo/uptimely-core/uptimely-artifacts.png)
 
 ## Python spec serialization to json
 

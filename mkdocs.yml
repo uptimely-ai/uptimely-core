@@ -91,27 +91,32 @@ nav:
       - About Uptimely: intro/uptimely.md
   - Concepts:
       - Architecture:
+          - Overview: concepts/architecture.md
           - Application: concepts/application.md
           - Project: concepts/project.md
-      - Codebase:
-          - Dataframe: concepts/codebase-dataframe.md
+          - Limitations: concepts/limitations.md
       - Spec:
         - Spec: concepts/spec.md
-        - Grain: concepts/grain.md
+        - Dimension: concepts/dimension.md
         - Profile: concepts/profiles.md
-        - Grain relationships: concepts/grain-relationships.md
+        - Function templates: concepts/function-template.md
+      - Codebase:
+          - Function: concepts/functions.md
+          - Dataframe: concepts/dataframe.md
       - Build:
         - Inspector: concepts/inspector.md
         - Compiler: concepts/compiler.md
         - Build: concepts/build.md
-      - Execution:
-        - Function: concepts/functions.md
-        - Dataset: concepts/dataframes.md
-        - Engine: concepts/engine.md
+      - Testing:
+        - Automated tests: concepts/testing.md
+      - Runtime:
         - Runtime: concepts/runtime.md
-        - Orchestration: concepts/orchestration.md
+      - Execution:
+        - Dataset: concepts/dataset.md
+        - Engine: concepts/engine.md
       - Semantics:
           - Explorer: concepts/explorer.md
+          - Grain relationships: concepts/grain-relationships.md
   - Guides:
       - Project setup:
           - CLI setup: guides/cli-setup.md
@@ -135,7 +140,7 @@ nav:
       - Scaling up:
           - Orchestration: guides/orchestration.md
           - Containers: guides/containers.md
-          - Custom engine: guides/orchestration-invocations.md
+          - Invocation-level orchestration: guides/orchestration-invocations.md
           - Scaling strategies: guides/scaling-strategies.md
       - Data science:
           - Data modeling: guides/data-science-data-modeling.md

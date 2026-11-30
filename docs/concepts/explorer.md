@@ -1,28 +1,32 @@
 # Explorer
 
-The Explorer is a web application to present resources in Uptimely project.
+The Explorer is a web application for browsing a project's build and execution
+artifacts.
 
 Below is a screenshot from a feature lineage:
 
-![Uptimely Core Demo](https://uptimely-public.s3.pl-waw.scw.cloud/uptimely-demo/uptimely-core/uptimely-core-feature-lineage.png)
+![Uptimely Core feature lineage](https://uptimely-public.s3.pl-waw.scw.cloud/uptimely-demo/uptimely-core/uptimely-lineage.png)
 
-## How it works
+## Data sources
 
-A build creates a json file as an artifact, the the Explorer can present in browser.
+A successful build creates `artifacts/build/explorer.json`, which provides the
+project structure and compiled plan. When available, the Explorer also reads
+the latest run artifacts from `artifacts/run/` and latest test report and case
+details from `artifacts/test/`. The Explorer presents these saved artifacts.
+The build snapshot is required. Run and test information appears when the
+corresponding artifacts exist.
 
-The Explorer has web front end, that communicates with backend api. Both can be ran locally, but also deployed to remote server. Only requirement is access to the produces artifact file.
-
-At the moment the Explorer does not allow backend interactions such as modifying the spec.
-
-Techncally it would have all capabilities to do so.
-
-## Explorer contents
+## What it shows
 
 Resource | Description
 --- | ---
 Logical layer | Profiles organized by category, features, dimensions, operators
 Physical layer | Datasets and functions
-Lineage | Feature level lineage, swimlane by profile
-Compilation | Execution graph in topological visualization
-Data preview | Materialize results from an engine run.
-Engine run logs | Logs from the recent run
+Lineage | Feature-level lineage and invocation dependencies
+Execution plan | Invocation graph and dependency order
+Data previews | Saved profile previews from the latest Engine run
+Run logs | Logs from the latest Engine run
+Operator tests | Latest test report and case details
+
+See [Inspect results in Explorer](../guides/explorer.md) for usage and static
+exports.
