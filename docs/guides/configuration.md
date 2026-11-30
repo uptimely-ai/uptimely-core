@@ -122,7 +122,7 @@ are command-specific options rather than project settings.
 `test.path` selects the test directory relative to the project root or as an
 absolute path. It defaults to `tests`. The `uptimely test` command
 runs the JSON cases in that directory against the saved build. See
-[`uptimely test`](../cli/project.md#uptimely-test).
+[`uptimely test`](../cli/test.md).
 
 ### Runtime values
 
