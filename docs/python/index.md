@@ -19,6 +19,7 @@ reference pages show the public classes and functions, grouped by package.
 | Compile a Spec | [Compiler](compiler.md) |
 | Inspect and serialize execution plans | [Models](plans-models.md) and [serialization](plans-serialization.md) |
 | Run analytics and read results | [Execution engine](engine.md) |
+| Run operator tests and read saved reports | [Operator tests](testing.md) |
 | Read saved run metadata and previews | [Saved runs](engine-runs.md) |
 | Inspect feature dependencies | [Feature graphs](feature-graph.md) |
 | Prepare Explorer data | [Explorer](explorer.md) |

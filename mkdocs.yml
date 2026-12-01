@@ -163,6 +163,7 @@ nav:
           - Binding inspector: python/inspector.md
           - Compiler: python/compiler.md
           - Saved runs: python/engine-runs.md
+          - Operator tests: python/testing.md
           - Explorer: python/explorer.md
           - Storage: python/storage.md
           - Python authoring:

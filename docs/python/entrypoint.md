@@ -1,15 +1,17 @@
 # Python entrypoints
 
 An entrypoint identifies a function with `"module.path:function_name"`.
-Install the function's package in both the build and runtime environments.
+The function can come from bundled project source or an installed package.
+Its dependencies must be available in both the build and runtime environments.
 Uptimely inspects function signatures before compilation and loads the function
 when the engine runs. Signature inspection is performed by the independent
 [Binding inspector](inspector.md), not by the compiler.
 
 ```python
-from uptimely.codebase.python.entrypoint import Entrypoint
+# example
+from uptimely.codebase.python import entrypoint
 
-function = Entrypoint("my_package.calculations:calculate").load()
+function = entrypoint.Entrypoint("my_package.calculations:calculate").load()
 ```
 
 Loading an entrypoint imports and runs the referenced module. Only load code
