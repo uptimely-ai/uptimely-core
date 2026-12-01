@@ -28,7 +28,7 @@ contract. See [Python authoring](../guides/python-authoring.md) for declarations
 
 ## Working with spec
 
-See [Work with Spec documents](../guides/python-spec-document.md)
+See [Python API examples](../guides/python-api-examples.md)
 for loading, compilation, and validation examples.
 
 </div>

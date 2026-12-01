@@ -1,61 +1,30 @@
-# Build orchestrator tasks from invocations
+# Run plan invocations as orchestrator tasks
 
-You can skip the Uptimely Engine and create one orchestrator task for each
-execution-plan invocation.
+Use an [execution plan](../artifacts/execution-plan.md) to create one
+orchestrator task per function call, without using the Uptimely Engine.
+This is useful when calls need separate resources, retries, or monitoring.
 
-This works when task inputs and outputs can be serialized, or when you persist
-results between tasks. You must handle the dataframe state that the Engine
-usually keeps in memory.
+## How it works
 
-## Plan execution units
+- An **invocation** describes a function call and its arguments.
+- A **stage** groups invocations by dependency level.
+- Your integration calls the functions, stores results, and loads inputs for
+  later tasks.
 
-An **invocation** is one function call with resolved arguments. A **stage**
-groups invocations by dependency level. The current Engine runs the complete
-plan sequentially in one process and keeps named results in memory.
-
-Uptimely does not provide built-in segments, record partitions, or a driver
-that coordinates multiple workers. An integration that schedules invocations
-itself must manage their dependencies, transfer results between tasks, and
-handle failures and side effects.
-
-## Choose a suitable workload
-
-For example, a demand-forecasting workflow might prepare features, train
-several model variants on different GPU resources, and select the best model.
-Each training run may need its own schedule, retries, and monitoring.
-
-The feature task can write its output, and each training task can read it.
-
-## Define artifact references
-
-The execution plan does not define how remote tasks exchange artifacts. Your
-integration needs to do that.
-
-For example:
+For tasks running in separate processes, store dataframes in shared storage
+and pass their URIs:
 
 ```text
-artifact:<invocation-id>
+Task A → Arrow IPC file in shared storage → URI → Task B
 ```
 
-The reference can point to an orchestrator artifact or a file in object
-storage.
+Materialize lazy frames before writing them. The plan does not provide storage
+or transfer data between workers.
 
-Arrow IPC is suitable for dataframe exchange between tasks:
+## Minimal Prefect example
 
-```text
-Task A
-  → dataframe as Arrow IPC
-  → shared artifact storage
-  → artifact URI
-  → Task B
-```
-
-Prefect can coordinate the tasks, but your integration must write and load the
-Arrow IPC files. Return a URI from the task instead of returning the whole
-dataframe. Materialize lazy frames before writing them because a lazy execution
-graph cannot move between processes.
-
-## Convert the plan to Prefect tasks
+This outline runs tasks one at a time in plan order, including calls with no
+return value. It does not schedule parallel work.
 
 ```python
 # example
@@ -63,33 +32,32 @@ from prefect import flow, task
 
 
 @task
-def invoke(invocation: dict, inputs: dict) -> str | None:
+def invoke(invocation: dict, inputs: dict[str, str]) -> dict[str, str]:
     arguments = load_arguments(invocation["arguments"], inputs)
     result = load_function(invocation["entrypoint"])(**arguments)
-    if invocation["returns"] is not None:
-        return persist(invocation["returns"], result)
-    return None
+    name = invocation["returns"]
+    if name is None:
+        return {}
+    return {name: persist(name, result)}
 
 
 @flow
 def run_plan(plan: dict) -> dict[str, str]:
     invocations = {item["id"]: item for item in plan["invocations"]}
-    values = {}
-    previous = None
+    values: dict[str, str] = {}
     for stage in plan["stages"]:
         for invocation_id in stage:
-            invocation = invocations[invocation_id]
-            previous = invoke.submit(
-                invocation, values, wait_for=[previous] if previous is not None else []
-            )
-            if invocation["returns"] is not None:
-                values[invocation["returns"]] = previous
-    if previous is not None:
-        previous.result()
-    return {name: future.result() for name, future in values.items()}
+            values.update(invoke(invocations[invocation_id], values))
+    return values
 ```
 
-`load_function` imports the entrypoint. `load_arguments` resolves parameters,
-paths, and named returns, reading any Arrow IPC inputs. `persist` writes a named
-result and returns its URI. The example preserves stage order, including calls
-with side effects and no return.
+Supply these helpers in your integration. They are not Uptimely APIs:
+
+| Helper | Responsibility |
+| --- | --- |
+| `load_function` | Import the callable from its entrypoint. |
+| `load_arguments` | Resolve argument references, including paths, parameters, and stored results. |
+| `persist` | Write a result to shared storage and return its URI. |
+
+Your integration also decides retry policies and how to avoid repeating side
+effects when a task is retried.

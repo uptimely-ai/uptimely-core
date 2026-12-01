@@ -6,7 +6,7 @@ declarations.
 `from_python` accepts a sequence of Python profile declarations.
 
 For loading and compilation examples, see
-[Work with Spec documents](../guides/python-spec-document.md#loading-and-conversion).
+[Python API examples](../guides/python-api-examples.md#loading-and-conversion).
 
 <div class="api-reference" markdown="1">
 

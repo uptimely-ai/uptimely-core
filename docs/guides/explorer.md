@@ -12,19 +12,17 @@ uptimely explore example --build
 Open <http://127.0.0.1:8001/>
 
 The home page shows build provenance and the latest saved test and run
-summaries. An Engine run is required to show data previews, logs, and detailed
-run information:
+summaries.
+
+
+## Show test and run details
+
+Test and run results are separate from build. To show them in explorer, run:
 
 ```console
 uptimely test example
 uptimely run example
 ```
-
-In Test > Cases, choose a profile to browse its cases grouped by operator.
-Each case shows its resolved function call, inputs, and output, with expected
-and actual output for a mismatch. Dataframe arguments use input markers such as
-`$dataset`. The call is illustrative rather than executable Python.
-Output columns absent from all case inputs are highlighted in blue.
 
 ## Export a static site
 

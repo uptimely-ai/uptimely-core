@@ -1,7 +1,11 @@
 # Python environment setup
 
-As an alternative to installing the CLI as a tool, create a Python environment
-in a new project directory.
+As an alternative to installing the CLI as a tool, install Uptimely Core as a
+package into a project Python environment.
+
+This enables manipulating the objects in Python instead of static YAML configuration.
+
+## New Python project
 
 If uv is not installed, [install it](https://docs.astral.sh/uv/getting-started/installation/)
 on macOS, Linux, or WSL:
@@ -17,18 +21,32 @@ uv init --bare --python 3.13
 uv add uptimely-core
 ```
 
-Run the CLI with `uv run uptimely <command>`. Install any project code
-dependencies needed by the workflow into this environment.
+Run the CLI with `uv run uptimely <command>`.
 
-If project functions use PyArrow dataframes, install PyArrow as a project
-dependency:
+## Existing Python project
+
+Python 3.13 or newer is required. Install Uptimely Core with the command that
+matches your tooling:
 
 ```sh
-uv add pyarrow
+pip install uptimely-core
 ```
 
-Register the PyArrow classes in
-[project configuration](configuration.md#code-settings) before building.
+```sh
+poetry add uptimely-core
+```
+
+```sh
+uv add uptimely-core
+```
+
+Run the CLI in the project environment, for example `uptimely <command>` with
+the environment active.
+
+## Project dependencies
+
+Install any project code dependencies needed by the workflow into the project
+environment.
 
 ## Runtime requirements
 
@@ -39,6 +57,18 @@ functions, and access to configured input and output locations.
 The build records the Python version constraint and declared project
 dependencies but does not install them. Before running the build in another
 environment, install its declared dependencies there. See
-[Python runtime preflight](runtime-validation.md#python-runtime-preflight) and
+[Python runtime preflight](#python-runtime-preflight) and
 [build bundle runtime requirements](../artifacts/build.md#runtime-requirements)
 for details.
+
+### Python runtime preflight
+
+Before running any operator, the Engine checks the bundle's Python version
+constraint and verifies that dependencies whose environment markers match are
+installed at compatible versions. This check reports missing or incompatible
+dependencies together with any Python version mismatch.
+
+The Engine does not install dependencies or verify transitive dependencies,
+extras, or direct URL provenance. Bundles without a runtime definition skip
+this check. See [Build bundle runtime requirements](../artifacts/build.md#runtime-requirements)
+for how the metadata is generated.

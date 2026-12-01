@@ -64,7 +64,7 @@ sets `code.requirements = "pyproject.toml"` to use its root project metadata.
 Use the metadata to choose a compatible interpreter and install the listed
 dependencies in the target environment. The generated `pyproject.toml` is
 runtime metadata, not an installable project or a lockfile. The build does not
-install dependencies. See [Python runtime preflight](../guides/runtime-validation.md#python-runtime-preflight)
+install dependencies. See [Python runtime preflight](../guides/python-setup.md#python-runtime-preflight)
 for what the Engine checks before execution.
 
 ## Source paths and overrides

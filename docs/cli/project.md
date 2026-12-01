@@ -41,8 +41,8 @@ Selections must be nonempty and valid. Duplicate names are normalized.
 
 ### Build logging
 
-See [Build logging](../guides/logging.md#build-logging)
-for progress messages and debug summaries.
+See [CLI log levels](../guides/logging.md#cli-log-levels)
+for controlling diagnostic output.
 
 ### Build behavior
 

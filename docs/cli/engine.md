@@ -32,4 +32,4 @@ console output behavior.
 
 See [Build a project](../guides/build.md), [Preview run results](../guides/preview.md),
 and [Validate at runtime](../guides/runtime-validation.md) for related workflows, and
-[Execution logging](../guides/logging.md#execution-logging) for log details.
+[Logging](../guides/logging.md) for log levels and viewing run logs in Explorer.

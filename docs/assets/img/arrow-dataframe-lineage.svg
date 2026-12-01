@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420" role="img" aria-labelledby="title description">
+  <title id="title">Native Polars lineage with Arrow interoperability</title>
+  <desc id="description">The first function accepts, processes, and returns Polars dataframes natively. The second uses a DuckDB relation internally and returns a Polars dataframe through the Arrow PyCapsule interface without PyArrow. The third converts the Polars argument to pandas and returns a PyArrow table. Uptimely passes all returned values unchanged.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#52647b"/>
+    </marker>
+    <style>
+      text { font-family: sans-serif; fill: #162b46; text-anchor: middle; }
+      .heading { font-size: 19px; font-weight: 700; }
+      .label { font-size: 15px; fill: #52647b; }
+      .value { font-family: monospace; font-size: 16px; }
+      .card { fill: #f8fafc; stroke: #bdccdf; }
+      .interface { fill: #dff5ef; stroke: #43866f; }
+      .native { fill: #eaf1fc; stroke: #7192b7; }
+      .flow { fill: none; stroke: #52647b; stroke-width: 2; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="960" height="420" rx="14" fill="#fff"/>
+  <text x="480" y="30" class="heading">Native Polars, Arrow for interoperability</text>
+
+  <rect x="20" y="55" width="260" height="310" rx="12" class="card"/>
+  <text x="150" y="87" class="heading">Function 1: Polars</text>
+  <rect x="40" y="105" width="220" height="55" rx="8" class="native"/>
+  <text x="150" y="126" class="label">Argument: dataset</text>
+  <text x="150" y="148" class="value">polars.DataFrame</text>
+  <path d="M150 160 V198" class="flow"/>
+  <text x="207" y="185" class="label">native</text>
+  <rect x="40" y="205" width="220" height="50" rx="8" class="native"/>
+  <text x="150" y="224" class="label">Process data in</text>
+  <text x="150" y="245" class="value">polars.DataFrame</text>
+  <path d="M150 255 V293" class="flow"/>
+  <text x="207" y="280" class="label">native</text>
+  <rect x="40" y="300" width="220" height="45" rx="8" class="native"/>
+  <text x="150" y="328" class="value">return Polars frame</text>
+
+  <rect x="350" y="55" width="260" height="310" rx="12" class="card"/>
+  <text x="480" y="87" class="heading">Function 2: DuckDB</text>
+  <rect x="370" y="105" width="220" height="55" rx="8" class="native"/>
+  <text x="480" y="126" class="label">Argument: dataset</text>
+  <text x="480" y="148" class="value">polars.DataFrame</text>
+  <path d="M480 160 V198" class="flow"/>
+  <text x="533" y="185" class="label">import</text>
+  <rect x="370" y="205" width="220" height="50" rx="8" class="native"/>
+  <text x="480" y="224" class="label">Process data in</text>
+  <text x="480" y="245" class="value">DuckDB relation</text>
+  <path d="M480 255 V293" class="flow"/>
+  <text x="543" y="278" class="label">C stream</text>
+  <text x="543" y="294" class="label">no PyArrow</text>
+  <rect x="370" y="300" width="220" height="45" rx="8" class="native"/>
+  <text x="480" y="328" class="value">return Polars frame</text>
+
+  <rect x="680" y="55" width="260" height="310" rx="12" class="card"/>
+  <text x="810" y="87" class="heading">Function 3: pandas</text>
+  <rect x="700" y="105" width="220" height="55" rx="8" class="native"/>
+  <text x="810" y="126" class="label">Argument: dataset</text>
+  <text x="810" y="148" class="value">polars.DataFrame</text>
+  <path d="M810 160 V198" class="flow"/>
+  <text x="869" y="185" class="label">via Arrow</text>
+  <rect x="700" y="205" width="220" height="50" rx="8" class="native"/>
+  <text x="810" y="224" class="label">Process data in</text>
+  <text x="810" y="245" class="value">pandas.DataFrame</text>
+  <path d="M810 255 V293" class="flow"/>
+  <text x="863" y="280" class="label">convert</text>
+  <rect x="700" y="300" width="220" height="45" rx="8" class="interface"/>
+  <text x="810" y="328" class="value">return Arrow Table</text>
+
+  <path d="M260 322 H315 V132 H370" class="flow"/>
+  <path d="M590 322 H645 V132 H700" class="flow"/>
+  <text x="480" y="397" class="label">Uptimely passes Polars and Arrow results unchanged. Functions handle conversions.</text>
+</svg>
