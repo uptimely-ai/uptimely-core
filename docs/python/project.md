@@ -15,6 +15,7 @@ load it.
       members:
         - PythonSpecSource
         - JsonSpecSource
+        - YamlSpecSource
         - SpecSourceResolver
         - load_spec_source
 

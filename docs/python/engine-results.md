@@ -4,7 +4,8 @@
 present only if its named result was produced.
 `calculated_outputs` is `None` because feature output summaries are not yet
 available.
-`invocation_statuses`, `durations`, and `failures` describe each executed step.
+`invocation_statuses` includes skipped steps. `durations` records timed calls,
+and `failures` records errors.
 `preview_frames` holds collected samples, and `preview_failures` reports previews
 that could not be made.
 

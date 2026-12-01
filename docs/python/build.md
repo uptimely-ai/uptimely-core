@@ -11,3 +11,8 @@
         - load_build_bundle
         - read_build_bundle
         - BuildBundle
+        - BuildManifest
+        - BuildArtifactPaths
+        - BuildError
+        - BuildLockError
+        - ProjectBuildError

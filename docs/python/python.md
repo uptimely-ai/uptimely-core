@@ -10,7 +10,7 @@ hide:
 | Reference | Symbols |
 | --- | --- |
 | [Spec](declarations-spec.md) | `Spec` |
-| [Profiles](declarations-profiles.md) | `Profile`, `ProfileRegistry` |
+| [Profiles](declarations-profiles.md) | `Profile`, `ProfileRegistry`, `Order` |
 | [Dimensions and resolutions](declarations-dimensions.md) | `Dimension`, `Resolution` |
 | [Features](declarations-features.md) | `Feature`, `FeatureSet` |
 | [Operators and bindings](declarations-operators.md) | `Operator`, `Bind` |
