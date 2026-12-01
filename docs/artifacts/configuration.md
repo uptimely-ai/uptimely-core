@@ -4,6 +4,10 @@ Uptimely project configuration files use TOML. The
 [example project's `uptimely.toml`](https://github.com/uptimely-ai/uptimely-core/blob/main/example/uptimely.toml)
 shows a complete configuration.
 
+All tables and settings are optional. Omitted settings use their defaults.
+Unknown tables and settings are rejected, except for user-defined entries in
+`[paths]` and `[params]`.
+
 ## Top level settings
 
 The file supports these top-level tables:
@@ -23,18 +27,25 @@ Below is the full configuration file reference.
 
 | Setting | TOML value | Default or constraint |
 | --- | --- | --- |
-| `application.python_spec` | String | Optional `MODULE:ATTRIBUTE` entrypoint. Mutually exclusive with other source settings. |
-| `application.json_spec` | String | Optional project-root-relative or absolute JSON path. Mutually exclusive with other source settings. |
-| `application.yaml_spec` | String | Optional project-root-relative or absolute YAML file or directory. Mutually exclusive with other source settings. |
+| `application.python_spec` | String | Nonempty `MODULE:ATTRIBUTE` entrypoint. Mutually exclusive with other source settings. |
+| `application.json_spec` | String | Nonempty project-root-relative or absolute JSON file path, or directory containing `spec.json`. Mutually exclusive with other source settings. |
+| `application.yaml_spec` | String | Nonempty project-root-relative or absolute YAML file or directory. Mutually exclusive with other source settings. |
 | `code.language` | String | Code language. Only `"python"` is supported and it is the default. |
-| `code.requirements` | String | Optional project-root-relative or absolute requirements definition file. If omitted, discover `requirements/pyproject.toml` or the project root's `pyproject.toml`. Overridden by the `requirements_file` argument to `Uptimely.build()`. |
-| `code.src` | String | Optional project-root-relative or absolute source path used when building. The selected source is copied into the active build. |
-| `code.dataframes.eager` | Array of strings | Additional importable Python classes for eager dataframe annotations. `polars.DataFrame` is built in. |
-| `code.dataframes.lazy` | Array of strings | Additional importable Python classes for lazy dataframe annotations. `polars.LazyFrame` is built in. |
+| `code.requirements` | String | Nonempty project-root-relative or absolute requirements definition file. If omitted, discover `requirements/pyproject.toml`, otherwise extract static Python requirements from the root `pyproject.toml` when available. Overridden by the `requirements_file` argument to `Uptimely.build()`. |
+| `code.src` | String | Nonempty project-root-relative or absolute source directory used when building. Falls back to `"src"` when omitted. If the directory exists, its contents are copied into the active build. |
+| `code.dataframes.eager` | Array of strings | Additional eager dataframe classes as dotted Python import paths. Default: `[]`. `polars.DataFrame` is always recognized. |
+| `code.dataframes.lazy` | Array of strings | Additional lazy dataframe classes as dotted Python import paths. Default: `[]`. `polars.LazyFrame` is always recognized. |
 | `test.path` | String | Nonempty project-root-relative or absolute test directory. Default: `"tests"`. |
 | `engine.preview_rows` | Integer | Positive integer. Default: `5`. |
-| `[paths]` entries | String | Flat table with Python-identifier keys. |
-| `[params]` entries | String, integer, float, or boolean | Flat table with identifier-style keys. |
+| `[paths]` entries | String | Flat table. Keys must match `[A-Za-z_]\w*`. Relative values resolve against the project root. Default: empty table. |
+| `[params]` entries | String, integer, float, or boolean | Flat table with keys matching `[A-Za-z_]\w*`. Floats must be finite. Default: empty table. |
+
+TOML dates, arrays, and nested tables are not accepted as parameter values.
+TOML has no `null` value. Omit an optional setting to use its default.
+
+Dataframe classes must be importable during a build and cannot be registered
+as both eager and lazy. Registration enables annotation recognition, not
+runtime evaluation of an arbitrary dataframe class.
 
 For loading, precedence, and runtime behavior, see
 [Configure a project](../guides/configuration.md).

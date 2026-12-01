@@ -62,37 +62,39 @@ In JSON, `grain`, `relations`, and `order` use dimension and resolution IDs
 directly:
 
 ```json
-"dimensions": {
-  "machine": {
-    "resolutions": {
-      "pump": {"key": "pump_id", "type": "string", "parent": "fleet"},
-      "fleet": {"key": "fleet_id", "type": "string"}
+{
+  "dimensions": {
+    "machine": {
+      "resolutions": {
+        "pump": {"key": "pump_id", "type": "string", "parent": "fleet"},
+        "fleet": {"key": "fleet_id", "type": "string"}
+      }
+    },
+    "sales_time": {
+      "resolutions": {"day": {"key": "sales_date", "type": "datetime"}}
+    },
+    "measurement_time": {
+      "resolutions": {"timestamp": {"key": "timestamp", "type": "datetime"}}
     }
   },
-  "sales_time": {
-    "resolutions": {"day": {"key": "sales_date", "type": "datetime"}}
-  },
-  "measurement_time": {
-    "resolutions": {"timestamp": {"key": "timestamp", "type": "datetime"}}
-  }
-},
-"profiles": {
-  "pump_telemetry": {
-    "grain": [
-      {"dimension": "machine", "resolution": "pump"},
-      {"dimension": "sales_time", "resolution": "day"},
-      {"dimension": "measurement_time", "resolution": "timestamp"}
-    ],
-    "order": [
-      {
-        "dimension": "measurement_time",
-        "resolution": "timestamp",
-        "direction": "asc"
-      }
-    ]
-  },
-  "fleet_summary": {
-    "grain": [{"dimension": "machine", "resolution": "fleet"}]
+  "profiles": {
+    "pump_telemetry": {
+      "grain": [
+        {"dimension": "machine", "resolution": "pump"},
+        {"dimension": "sales_time", "resolution": "day"},
+        {"dimension": "measurement_time", "resolution": "timestamp"}
+      ],
+      "order": [
+        {
+          "dimension": "measurement_time",
+          "resolution": "timestamp",
+          "direction": "asc"
+        }
+      ]
+    },
+    "fleet_summary": {
+      "grain": [{"dimension": "machine", "resolution": "fleet"}]
+    }
   }
 }
 ```
@@ -103,11 +105,6 @@ directly:
 an explanation of which observations are intended to belong to the profile.
 It is not interpreted: it does not filter observations, check coverage, or
 drive operator execution.
-
-!!! info
-    Scope may support structural attributes in the future. For example, it
-    could include a list of values for a resolution in one of the profile's
-    dimensions.
 
 ### Order
 
@@ -140,16 +137,18 @@ human-readable label and defaults to the ID converted from snake or kebab case
 to title case:
 
 ```json
-"features": {
-  "bearing_temperature": {
-    "name": "Bearing Temperature",
-    "type": "float",
-    "unit": "C"
-  },
-  "temperature_mean": {
-    "type": "float",
-    "description": "Trailing temperature mean",
-    "unit": "C"
+{
+  "features": {
+    "bearing_temperature": {
+      "name": "Bearing Temperature",
+      "type": "float",
+      "unit": "C"
+    },
+    "temperature_mean": {
+      "type": "float",
+      "description": "Trailing temperature mean",
+      "unit": "C"
+    }
   }
 }
 ```

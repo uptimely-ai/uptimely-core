@@ -231,8 +231,9 @@ nav:
               - Functions: artifacts/spec-functions.md
               - Operators: artifacts/spec-operators.md
               - Selectors: artifacts/spec-selectors.md
-      - Run artifacts:
+      - Execution artifacts:
           - Run: artifacts/run.md
+          - Test: artifacts/test.md
   - Project:
       - The problem: project/background.md
       - Research: project/research.md

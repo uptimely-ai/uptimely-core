@@ -62,7 +62,7 @@ specifies its return contract.
 When a merge is declared, the compute result is a fragment. It must include the
 target keys available in its source profile and the operator's declared
 outputs. For an `expand` relationship, the fragment may omit target keys that its
-source profile does not have. See the [Engine guide](../concepts/dataframes.md#datasets-and-fragments)
+source profile does not have. See [Datasets and fragments](../concepts/dataset.md)
 for details on combining and checking fragments.
 
 Use selectors in `compute.args` only where the argument accepts them. See
@@ -85,7 +85,7 @@ features.
 
 The built-in `merge_by_grain`, exposed as `merge.default()` in Python, aligns
 rows by target grain keys. Omission never selects it implicitly. See the
-[Engine guide](../concepts/dataframes.md#fragments-and-datasets) for details.
+[Datasets and fragments](../concepts/dataset.md#fragments-and-datasets) for details.
 
 ### Grain relationships
 
@@ -120,9 +120,11 @@ Only fixed time or step windows and row counts are supported. A window cannot
 depend on feature values or on a size calculated from the data.
 
 ```json
-"row_context": {
-  "before": {"rows": 1},
-  "after": {"rows": 0}
+{
+  "row_context": {
+    "before": {"rows": 1},
+    "after": {"rows": 0}
+  }
 }
 ```
 
