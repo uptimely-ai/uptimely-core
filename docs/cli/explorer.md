@@ -32,7 +32,7 @@ directory is used.
 | `--src-path PATH` | `code.src` | TOML setting if set<br>Otherwise the literal directory name `src` | Python source directory, relative to the project root or given as an absolute path. Used when `--build` is supplied. |
 | `--build` | — | Disabled | Build and publish the project bundle before serving. Uses the default full-project build options. |
 | `--host ADDRESS` | — | `127.0.0.1` | Address to bind. |
-| `--port PORT` | — | `8001` | TCP port. `0` selects an available port. |
+| `--port PORT` | — | `8001` | TCP port from `0` to `65535`. `0` selects an available port. |
 
 Example:
 
@@ -47,3 +47,6 @@ invalid snapshot is reported by the data API with the same recovery
 instruction. Scoped builds are identified in the server output and frontend.
 Catalogs cover the full spec while the plan and animation reflect the selected
 outputs and their dependencies.
+
+The Explorer also reads the latest saved run and test results. Serving it does
+not execute the plan or rerun tests.

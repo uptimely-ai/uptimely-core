@@ -20,7 +20,7 @@ directory is used.
 | `--build` | — | Disabled | Build and publish the project before execution, then run the newly published build. |
 | `--config CONFIG_OR_PATH` | — | Root `uptimely.toml`<br>Otherwise built-in defaults | Pass a config name such as `prod` to load `config/prod.toml`, recursively overriding root `uptimely.toml`. Pass a TOML path to load that file alone without merging root settings. Relative paths resolve from the current working directory. |
 | `--validate` | — | Disabled | Check invocation inputs and results against analytical contracts. |
-| `--log-level LEVEL` | — | `info` | Set Uptimely logging to `debug`, `info`, `warning`, `error`, or `critical`. Debug includes execution details. Replaces `--verbose`. |
+| `--log-level LEVEL` | — | `info` | Set Uptimely logging to `debug`, `info`, `warning`, `error`, or `critical`. Debug includes execution details. |
 | `--preview [ROWS]` | `engine.preview_rows` | No console preview by default<br>Bare `--preview` uses `engine.preview_rows` (default `5`) | Set the saved preview row limit and log those rows from each final profile after successful execution at info level. Without this option, saved previews use `engine.preview_rows`. |
 
 Console display reuses the saved sample rather than executing the lazy query again.
@@ -30,6 +30,9 @@ See [Run artifacts](../artifacts/run.md#latest-run-artifacts) for preview collec
 query costs, and timing, and [Preview run results](../guides/preview.md) for
 console output behavior.
 
-See [Build a project](../guides/build.md), [Preview run results](../guides/preview.md),
+The command exits with status `1` if execution fails or a requested console
+preview cannot be displayed. Without `--build`, it does not rebuild the project.
+
+See [`uptimely build`](project.md), [Preview run results](../guides/preview.md),
 and [Validate at runtime](../guides/runtime-validation.md) for related workflows, and
 [Logging](../guides/logging.md) for log levels and viewing run logs in Explorer.
