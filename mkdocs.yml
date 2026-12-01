@@ -235,9 +235,9 @@ nav:
           - Run: artifacts/run.md
   - Project:
       - The problem: project/background.md
-      - Tests: https://uptimely-ai.github.io/uptimely-core/tests/
       - Research: project/research.md
       - Comparisons: project/comparisons-platforms.md
+      - Test report: https://uptimely-ai.github.io/uptimely-core/tests/
       - Roadmap: project/index.md
       - Backlog:
           - Planned releases: project/backlog.md
