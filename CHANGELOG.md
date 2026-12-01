@@ -8,6 +8,8 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-01
+
 ### Added
 
 - Configure additional eager and lazy Python dataframe classes for function
