@@ -26,6 +26,11 @@ While the version is `0.x`, minor releases may include breaking changes.
 - Display top-level module names for non-builtin Python types in function
   signatures.
 
+### Fixed
+
+- The example project's runtime dependency accepts Uptimely Core 0.14.0 instead
+  of rejecting the installed release.
+
 ### Breaking
 
 - Require Polars 2.0 or newer and exclude Polars 3 until it is validated.
