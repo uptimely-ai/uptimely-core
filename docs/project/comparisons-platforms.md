@@ -38,3 +38,13 @@ for software projects running in production.
 Uptimely's semantic model and feature-subset execution help researchers access
 the same data definitions and calculations used in production, reducing the gap
 between experimentation and implementation.
+
+## Semantic views
+
+Most of the semantic view are based on only dimensional modeling. They have dimensions and facts. The semantic views primarily are found from data warehouses.
+
+What Uptimely brings to semantics:
+
+* Dataframes instead of relational database
+* Richer analytical focus
+* Use in Python to utilize full scientific ecosystem
