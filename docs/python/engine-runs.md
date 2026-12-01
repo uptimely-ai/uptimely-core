@@ -4,7 +4,7 @@ The optional `run_id` checks that the saved run has not changed since it was
 read. Run storage keeps only the latest run, not run history.
 
 For a reading example, see
-[Read a saved run](../guides/python-execution.md#read-a-saved-run).
+[Read a saved run](../guides/python-api-examples.md#read-a-saved-run).
 
 ::: uptimely.run.store
     options:

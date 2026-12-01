@@ -1,8 +1,6 @@
 # Preview run results
 
-After a successful run, Uptimely can display a sample of each final profile.
-Previews show all columns and omit the Polars shape line. They appear after the
-completion and processed-profile summaries, before any debug details.
+After a successful run, Uptimely can display a sample of each dataset.
 
 Run `uptimely run --preview [ROWS]` to set the preview row limit and display the
 results. A bare `--preview` uses the configured `engine.preview_rows` value,

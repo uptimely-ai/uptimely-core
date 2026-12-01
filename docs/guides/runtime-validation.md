@@ -1,62 +1,71 @@
 # Validate execution
 
-## Python runtime preflight
+Runtime validation checks the data passed between functions against the
+analytical contracts in the saved plan. Use it to find missing columns,
+duplicate identifiers, unexpected types, and calculations that change data
+they promised to preserve.
 
-Before running any operator, the Engine checks the bundle's Python version
-constraint and verifies that dependencies whose environment markers match are
-installed at compatible versions. This check reports missing or incompatible
-dependencies together with any Python version mismatch.
+## Enable validation
 
-The Engine does not install dependencies or verify transitive dependencies,
-extras, or direct URL provenance. Bundles without a runtime definition skip
-this check. See [Build bundle runtime requirements](../artifacts/build.md#runtime-requirements)
-for how the metadata is generated.
+Validation is disabled by default. Enable it for a run:
 
-## Runtime validation
+```sh
+uptimely run --validate
+```
 
-Analytical runtime validation is optional and disabled by default. Enable it with
-`uptimely run --validate` or `Engine.run(validate=True)`. Checks depend on the
-invocation's analytical semantics:
+In Python, use the project API to apply its configuration:
 
-| When | Validation |
+```python
+# example
+
+from uptimely import application
+
+app = application.Uptimely()
+result = app.run(validate=True)
+if result.failures:
+    raise RuntimeError(f"Execution failed: {result.failures}")
+```
+
+This runs the saved build. Rebuild after changing the Spec or function
+contracts. Validation does not replace build-time declaration and signature
+checks or the [Python runtime preflight](python-setup.md#python-runtime-preflight).
+
+## What is checked
+
+Checks follow each invocation's declared contract, not assumptions about what
+a function name means. Every validated invocation must have analytical
+semantics in the plan.
+
+| Area | Checks |
 | --- | --- |
-| Before every call | The invocation has analytical semantics. |
-| Before every call | Each supplied argument declared as a dataframe is a Polars dataframe, lazy dataframe, PyArrow table, or record batch. An optional dataframe may be `None`. Arguments not supplied are not checked. |
-| Before a call with declared dataframe arguments | Declared input features appear across the supplied dataframes. |
-| Before a call with target or foreign dataframe scope | Exactly one supplied dataframe is a named plan result. Target scope requires a dataset or merge result for the target profile. Foreign scope requires a different result reference. |
-| Before a call with target dataframe scope | The target satisfies the dataframe checks below. Declared output columns do not already exist in it. |
-| Before a merge | The `dataset` and `fragment` arguments are present. The fragment is a dataframe, and the dataset is a dataframe or `None` when its declared type permits it. Both present frames satisfy the dataframe checks below. Non-key fragment columns do not overlap the dataset. |
-| After a dataframe-producing call | The result is a dataframe satisfying the dataframe checks below and contains every declared output column. Extra columns are allowed. |
-| After a call declaring row-count preservation | The result has the same number of rows as the target input. |
-| After a call declaring identical keys | The result has the same target identifier keys as the input, regardless of order. |
-| After a call declaring row-order preservation | The target identifier sequence matches the input when identifiers are declared. |
-| After a target-result call declaring existing-data preservation | All input columns and values are retained. Values are compared in row order when order preservation is declared, otherwise by identifier keys. |
-| After a merge | The result satisfies the target dataframe checks below and contains exactly the union of the input columns. |
+| Inputs | Supplied dataframe arguments have supported types. Declared input features are present across those frames. Target and foreign dataframe references match their declared scope. |
+| Dataframe structure | Target inputs, merge inputs, and dataframe results contain their required identifiers, have unique identifier combinations, and match declared column types. A frame without identifiers has at most one row. |
+| Outputs | Dataframe-producing calls return a supported frame containing every declared output column. Ordinary results may contain additional columns. A calculation using the target dataset cannot overwrite declared output columns already present in it. |
+| Preservation | When declared, the result preserves the target's row count, identifier keys, row order, or existing columns and values. These checks require a target dataframe for comparison. Existing-data preservation applies to target results, not fragments. |
+| Merges | The dataset and fragment are supplied, non-key fragment columns do not overlap the dataset, and the result contains exactly the union of the input columns. Merge checks do not compare the returned values with the inputs. |
 
-The dataframe checks apply to target inputs, merge inputs, and dataframe results.
-For fragments at a subset of the target grain, the available declared target and
-fragment keys determine the identifiers when the full target identifiers are absent.
+Fragments at a subset of the target grain use the available declared keys
+when the full target identifiers are absent. Only present columns with
+declared types are type-checked. Output type declarations take precedence.
+Calls declared to return no dataframe have no post-call result check.
 
-| Dataframe check | Validation |
-| --- | --- |
-| Identifier columns | All identifiers selected for the frame are present. |
-| Identifier uniqueness | Identifier combinations are unique. A frame without identifiers has at most one row. |
-| Column types | Present columns with declared types match their logical types. Output type declarations take precedence over other column type declarations. |
+Polars dataframes and lazy dataframes, PyArrow tables, and PyArrow record
+batches are supported. Nullable dataframe arguments may be `None`. PyArrow
+values are converted to Polars for validation only.
 
-Preservation checks require a target input for comparison. Results declared as
-`none` have no post-call result check. Merge validation checks result columns,
-identifiers, and types, but does not compare the merged values with the inputs.
+## Failures and limitations
 
-Validation does not modify the arguments or results of calls. On a failure, the
-Engine stops before later calls and does not publish the failing result.
-PyArrow frames are converted to Polars for validation only.
-Validation cannot undo mutations or external side effects already performed by
-a function. Checks on lazy dataframes can execute upstream queries multiple
-times, so their inputs should be stable across evaluations.
-See [Engine execution](../concepts/engine.md#plan-execution) for execution order
-and failure handling.
+On a validation failure, the Engine stops execution, marks later invocations
+as skipped, and does not store the failing call's result. The CLI reports a
+failed run. Python callers should inspect `result.failures`, as above. Logs
+and run metadata are saved under `artifacts/run/`.
 
-## Runtime validation and configuration
+Validation does not modify the arguments passed to functions or replace their
+returned values. It cannot undo in-place mutations or external side effects,
+such as files already written.
 
-See [Configure a project](configuration.md#runtime-values) for runtime values,
-paths and parameters.
+Checks on lazy dataframes can execute upstream queries repeatedly. Use stable
+inputs and allow for the additional execution cost.
+
+See [Engine execution](../concepts/engine.md#plan-execution) for execution
+order and [run artifacts](../artifacts/run.md) for saved diagnostics.

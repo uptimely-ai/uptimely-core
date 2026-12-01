@@ -1,23 +1,55 @@
 # Project template
 
-Fetch the full project template from the latest stable release.
-Its setup script uses curl to install uv if needed and syncs the dependencies.
+## Download with the CLI
 
-From outside an existing example project, run the following in Bash. On Debian
-or Ubuntu, install `curl` and `unzip` if needed:
+Install the Uptimely CLI first by following the
+[CLI setup guide](cli-setup.md). The example command downloads the project
+template for the installed CLI version.
+
+From outside an existing example project, download the template into a new
+directory:
 
 ```sh
-sudo apt install curl unzip
-curl -fLO https://uptimely.ai/core/example.zip
-unzip example.zip -d pump-analytics
+mkdir pump-analytics
 cd pump-analytics
+uptimely example
+```
+
+## Download with Python
+
+Alternatively, use Python's standard library to download the latest stable
+template. Run this from the directory where you want `pump-analytics/`
+created. The destination must not already exist.
+
+```python
+# script
+
+from io import BytesIO
+from pathlib import Path
+from urllib.request import Request, urlopen
+from zipfile import ZipFile
+
+
+archive_url = "https://uptimely.ai/core/example.zip"
+destination = Path("pump-analytics")
+request = Request(
+    archive_url,
+    headers={"User-Agent": "uptimely-core-template-downloader/1.0"},
+)
+
+with urlopen(request, timeout=30) as response:
+    archive_data = BytesIO(response.read())
+
+destination.mkdir(exist_ok=False)
+with ZipFile(archive_data) as archive:
+    archive.extractall(destination)
 ```
 
 ## Development environment
 
 ### Local setup
 
-Inititalize the project with uv:
+Initialize the project with uv:
 
 ```sh
 source code/init.sh

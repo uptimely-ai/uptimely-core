@@ -5,10 +5,10 @@
 ### Named configs
 
 Place default settings in `uptimely.toml` at the project root. Named
-environment configs live in `config/<name>.toml`. Uptimely loads and validates
-the default settings at construction, then applies the selected config as a
-recursive override. For example, `uptimely run --config prod` loads
-`config/prod.toml` and replaces only the values it defines. Use
+environment configs live in `config/<name>.toml`. Uptimely reads the root
+settings if present, recursively overlays the named config, then validates the
+combined settings at construction. For example, `uptimely run --config prod`
+loads `config/prod.toml` and replaces only the values it defines. Use
 `Uptimely(config="prod")` for the same behavior in Python.
 
 ### Explicit TOML files
@@ -68,8 +68,12 @@ Set one of `application.python_spec`, `application.json_spec`, or
 the `MODULE:ATTRIBUTE` entrypoint format. `json_spec` is a JSON file path or a
 directory containing `spec.json`. `yaml_spec` is a YAML file or directory path.
 Paths are relative to the project
-root unless absolute. See [Specification source discovery](build.md#specification-source-discovery)
-for automatic selection and ambiguous-source errors.
+root unless absolute. Explicit CLI source options and Python build arguments
+override the configured source. If none is provided or configured, a build
+discovers standard sources under the project root and reports an error if more
+than one is present. The configured source directory can be overridden with
+CLI `--src-path` or the Python `src_path` argument. See
+[`uptimely build`](../cli/project.md) for its source options.
 
 ### Code settings
 
@@ -80,10 +84,7 @@ root unless absolute. The file must exist. If omitted, the build uses
 from the project root's `pyproject.toml` if available.
 
 `code.src` is a Python source directory, relative to the project
-root unless absolute. If omitted, it defaults to `src`. CLI values for the
-specification source and source path override the corresponding settings. A
-CLI specification source overrides the configured source. Explicit
-Python method arguments also override the corresponding project settings.
+root unless absolute. If omitted, it defaults to `src`.
 
 `code.dataframes.eager` and `code.dataframes.lazy` list importable Python class
 paths recognized during function inspection. Polars `DataFrame` and `LazyFrame`
