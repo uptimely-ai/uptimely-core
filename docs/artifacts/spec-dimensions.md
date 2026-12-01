@@ -2,7 +2,7 @@
 
 ## Dimensions
 
-A dimension describes one aspect of observations and lists its resolutions.
+A dimension describes one aspect of observations and declares at least one resolution.
 Each resolution names a dataframe column (`key`), its declared type, and
 optionally a parent resolution in the same dimension. Parent links describe a
 hierarchy and must not form cycles.

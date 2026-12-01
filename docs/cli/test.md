@@ -74,6 +74,7 @@ or output comparison fails. Actual output is saved when the returned dataframe
 can be collected and serialized. Case artifacts and Explorer exports may
 contain sensitive configuration values and case data.
 The report uses format version 4. Explorer also reads versions 1, 2, and 3.
+See [Test artifacts](../artifacts/test.md) for the saved file formats.
 
 The fingerprint covers the build manifest, Spec, and plan, but not bundled code
 bytes. The command does not change `artifacts/run/` and exits with

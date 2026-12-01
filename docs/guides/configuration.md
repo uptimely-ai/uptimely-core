@@ -10,6 +10,7 @@ settings if present, recursively overlays the named config, then validates the
 combined settings at construction. For example, `uptimely run --config prod`
 loads `config/prod.toml` and replaces only the values it defines. Use
 `Uptimely(config="prod")` for the same behavior in Python.
+Tables merge recursively. Arrays and scalar values replace the default value.
 
 ### Explicit TOML files
 
@@ -108,7 +109,7 @@ eager = ["pyarrow.Table", "pyarrow.RecordBatch"]
 Polars classes remain recognized without being listed. Arrow values pass
 unchanged between user functions, while validation, previews, operator tests,
 and the built-in merge use Polars for evaluation. The built-in merge returns
-Polars frames. See [Dataframe](../concepts/codebase-dataframe.md).
+Polars frames. See [Dataframe](../concepts/dataframe.md).
 
 The project root is not configured in `uptimely.toml`. The CLI's positional
 project directory or `--project-root` selects it. If neither is given,
@@ -129,6 +130,8 @@ runs the JSON cases in that directory against the saved build. See
 
 Put file and directory locations in `paths`, and scalar runtime values in
 `params`. Specs reference them as `$paths.<name>` and `$params.<name>`.
+Parameter floats must be finite. Arrays, nested tables, and TOML dates are not
+supported parameter values.
 Configured paths must have an entry. Relative paths resolve against the
 project root. Absolute paths are preserved. Parameter values pass through to
 functions unchanged. Missing values for required parameters fail when the

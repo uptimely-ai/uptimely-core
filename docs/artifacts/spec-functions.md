@@ -70,13 +70,15 @@ Common argument type expressions are:
 Homogeneous collections use recursive type expressions:
 
 ```json
-"args": {
-  "dataset": {"type": "dataframe"},
-  "column": {"type": "string"},
-  "window": {"type": "string"},
-  "output": {"type": "string"},
-  "partition_by": {"type": "array[string]"},
-  "limits": {"type": "object{str: float}"}
+{
+  "args": {
+    "dataset": {"type": "dataframe"},
+    "column": {"type": "string"},
+    "window": {"type": "string"},
+    "output": {"type": "string"},
+    "partition_by": {"type": "array[string]"},
+    "limits": {"type": "object{str: float}"}
+  }
 }
 ```
 
