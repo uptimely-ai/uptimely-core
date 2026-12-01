@@ -5,6 +5,17 @@ uptimely test [PROJECT_ROOT] [--project-root PATH] [--config CONFIG_OR_PATH] \
   [--build] [--show] [--log-level LEVEL]
 ```
 
+| Option | TOML setting | Default | Purpose |
+| --- | --- | --- | --- |
+| `PROJECT_ROOT` | — | Current working directory | Project containing the saved build and test cases. |
+| `--project-root PATH` | — | Current working directory | Alternative to positional `PROJECT_ROOT`. Do not pass both. |
+| `--config CONFIG_OR_PATH` | — | Root `uptimely.toml`, otherwise built-in defaults | Use a named config overlay or an explicit TOML file. See [configuration loading](../guides/configuration.md#select-a-configuration). |
+| `--build` | — | Disabled | Publish a full project build before testing. |
+| `--show` | — | Disabled | Print case inputs and expected outputs, plus actual output on mismatches. |
+| `--log-level LEVEL` | — | `info` | Set Uptimely logging to `debug`, `info`, `warning`, `error`, or `critical`. |
+
+`test.path` selects the test directory. There is no CLI override for this setting.
+
 The command reads JSON files from `test.path`, defaulting to `tests`
 relative to the project root. Absolute paths are also supported. The project
 directory and config options follow the same rules as `uptimely build`.

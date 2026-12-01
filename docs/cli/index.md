@@ -1,8 +1,8 @@
 # Command-line reference
 
 The `uptimely` command provides project utilities for downloading examples,
-building project bundles, inspecting feature dependencies, running analytics
-workflows, and previewing the Analytics Explorer.
+building project bundles, testing operators, inspecting feature dependencies,
+running analytics workflows, and serving or exporting the Analytics Explorer.
 
 Commands use one top-level action followed by its arguments. Project-specific
 commands accept an optional project directory immediately after the action
@@ -12,6 +12,10 @@ alternative. Do not pass both forms.
 
 Run `uptimely --help` or `uptimely <command> --help` to see the options
 available in an installed version.
+
+`--config` is available on `build`, `test`, `run`, and `explore`. For
+`explore`, it applies only when `--build` is used. Log-level options are
+available on `build`, `test`, `run`, and `feature-graph`.
 
 Each command reference lists an option's default and matching `uptimely.toml`
 setting, if one exists. A dash means there is no corresponding setting. If both
