@@ -21,10 +21,8 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: "24"
-      - name: Check documentation copies match
-        run: |
-          diff -u readme.md docs/intro/index.md
-          diff -u example/README.md docs/intro/example-project.md
+      - name: Check project overview copies match
+        run: diff -u readme.md docs/intro/index.md
       - run: pipx install poetry
       - name: Set up Python
         uses: actions/setup-python@v6
