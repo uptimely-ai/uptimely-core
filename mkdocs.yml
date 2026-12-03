@@ -165,7 +165,7 @@ nav:
           - Operator tests: python/testing.md
           - Explorer: python/explorer.md
           - Storage: python/storage.md
-          - Spec document:
+          - Spec:
               - Overview: python/spec.md
               - Models overview: python/spec-model.md
               - Spec model: python/spec-models-spec.md
@@ -177,6 +177,9 @@ nav:
               - Loading and conversion: python/spec-api.md
               - Serialization: python/spec-serialization.md
               - Validation: python/spec-validation.md
+              - Operator bindings: python/operator-bindings.md
+              - Argument types: python/argument-types.md
+              - Reference selectors: python/reference-selectors.md
           - Feature graphs:
               - Graphs: python/feature-graph.md
               - Nodes: python/feature-graph-nodes.md
@@ -196,10 +199,6 @@ nav:
               - Entrypoints and functions: python/entrypoint.md
               - Signatures and annotations: python/entrypoints-signatures.md
               - Package provenance: python/entrypoints-provenance.md
-          - Spec vocabulary:
-              - Operator bindings: python/spec-vocabulary.md
-              - Argument types: python/vocabulary-arguments.md
-              - Reference selectors: python/vocabulary-selectors.md
       - CLI:
           - Overview: cli/index.md
           - uptimely example: cli/examples.md
