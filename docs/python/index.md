@@ -26,7 +26,7 @@ reference pages show the public classes and functions, grouped by package.
 | Load Python functions | [Python entrypoints](entrypoint.md) |
 | Read local or S3 files | [Storage](storage.md) |
 | Use row windows in calculations | [Row-context utilities](row-context.md) |
-| Review shared argument and operator types | [Operator bindings](spec-vocabulary.md), [argument types](vocabulary-arguments.md), and [selectors](vocabulary-selectors.md) |
+| Review shared argument and operator types | [Operator bindings](operator-bindings.md), [argument types](argument-types.md), and [selectors](reference-selectors.md) |
 
 Common classes are available from `uptimely`, including `Uptimely`, `Compiler`,
 and `Engine`. Spec document models are in `uptimely.spec.model`. CLI commands

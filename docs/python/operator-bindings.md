@@ -1,4 +1,4 @@
-# Spec vocabulary
+# Operator bindings and function returns
 
 These modules provide shared types used when describing and checking a Spec.
 
