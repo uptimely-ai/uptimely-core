@@ -1,4 +1,4 @@
-# Project
+# Project paths and Spec sources
 
 The project API resolves conventional project paths and Spec sources without
 loading build or runtime configuration.
