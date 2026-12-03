@@ -5,7 +5,7 @@ interfaces, dataframe schemas, feature dependencies, and merge relationships.
 Developers remain responsible for the calculations inside those boundaries.
 
 See [Function dataframe signatures](../concepts/functions.md#function-dataframe-signature) for
-dataframe signatures and [merge usage](yaml-authoring.md#when-to-use-merge)
+dataframe signatures and [merge usage](yaml-authoring.md#profiles-and-operators)
 for fragment integration.
 
 ## Do not hack the validations

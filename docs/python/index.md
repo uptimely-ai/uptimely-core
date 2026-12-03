@@ -15,22 +15,27 @@ reference pages show the public classes and functions, grouped by package.
 | Resolve project paths, sources, and Python imports | [Project paths and Spec sources](project.md) |
 | Work with a configured project | [Application object](application.md) |
 | Build or load a project bundle | [Builds and bundles](build.md) |
+| Select features for a project build | [Builds and bundles](build.md#feature-selection) |
 | Inspect Spec bindings against implementations | [Binding inspector](inspector.md) |
 | Compile a Spec | [Compiler](compiler.md) |
 | Inspect and serialize execution plans | [Models](plans-models.md) and [serialization](plans-serialization.md) |
-| Run analytics and read results | [Execution engine](engine.md) |
+| Run analytics | [Execution engine](engine.md) |
+| Configure run previews | [Engine configuration](engine-config.md) |
+| Use supported dataframe values | [Dataframes](engine-dataframes.md) |
+| Review dataframe operations | [Backends](engine-backends.md) |
+| Combine profile fragments | [Library merge functions](library.md) |
+| Serve project tools over MCP | [MCP server](mcp.md) |
 | Run operator tests and read saved reports | [Operator tests](testing.md) |
 | Read saved run metadata and previews | [Saved runs](engine-runs.md) |
 | Inspect feature dependencies | [Feature graphs](feature-graph.md) |
-| Prepare Explorer data | [Explorer](explorer.md) |
-| Load Python functions | [Python entrypoints](entrypoint.md) |
+| Prepare, serve, or export Explorer data | [Explorer](explorer.md) |
 | Read local or S3 files | [Storage](storage.md) |
 | Use row windows in calculations | [Row-context utilities](row-context.md) |
 | Review shared argument and operator types | [Operator bindings](operator-bindings.md), [argument types](argument-types.md), and [selectors](reference-selectors.md) |
 
-Common classes are available from `uptimely`, including `Uptimely`, `Compiler`,
-and `Engine`. Spec document models are in `uptimely.spec.model`. CLI commands
-and MCP tools have separate references.
+The package root also exports common entrypoints such as `Uptimely`, `Compiler`,
+`Engine`, `ExecutionPlan`, `FeatureGraph`, and `function`. CLI commands and MCP
+tool arguments have separate references.
 
 For a complete example, see the
 [repository examples](https://github.com/uptimely-ai/uptimely-core/tree/main/example).

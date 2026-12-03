@@ -161,6 +161,7 @@ nav:
           - Spec:
               - Overview: python/spec.md
               - Models overview: python/spec-model.md
+              - Base model: python/spec-models-base.md
               - Spec model: python/spec-models-spec.md
               - Dimensions and resolutions: python/spec-models-dimensions.md
               - Profiles and features: python/spec-models-profiles.md
@@ -173,6 +174,10 @@ nav:
               - Operator bindings: python/operator-bindings.md
               - Argument types: python/argument-types.md
               - Reference selectors: python/reference-selectors.md
+              - Row context: python/row-context.md
+              - Feature graphs:
+                  - Graphs: python/feature-graph.md
+                  - Nodes: python/feature-graph-nodes.md
           - Application:
               - Application object: python/application.md
               - Configuration: python/application-config.md
@@ -180,29 +185,28 @@ nav:
               - Project paths and Spec sources: python/project.md
           - Build:
               - Builds and bundles: python/build.md
+              - Binding inspector: python/inspector.md
           - Compilation:
               - Compiler: python/compiler.md
-              - Feature graphs:
-                  - Graphs: python/feature-graph.md
-                  - Nodes: python/feature-graph-nodes.md
               - Execution plans:
                   - Models: python/plans-models.md
                   - Serialization: python/plans-serialization.md
           - Execution:
-              - Execution engine:
-                  - Engine and configuration: python/engine.md
-                  - Results: python/engine-results.md
-                  - Dataframes and merge functions: python/engine-dataframes.md
-                  - Backends: python/engine-backends.md
+              - Engine: python/engine.md
+              - Engine configuration: python/engine-config.md
+              - Results: python/engine-results.md
               - Saved runs: python/engine-runs.md
+          - Dataframes:
+              - Standard frames: python/engine-dataframes.md
+              - Backends: python/engine-backends.md
+          - Library:
+              - Merge functions: python/library.md
+          - Codebase:
+              - Entrypoints and functions: python/entrypoint.md
+          - MCP:
+              - Server: python/mcp.md
+          - Testing:
               - Operator tests: python/testing.md
-          - Python interfaces:
-              - Python entrypoints:
-                  - Entrypoints and functions: python/entrypoint.md
-                  - Signatures and annotations: python/entrypoints-signatures.md
-                  - Package provenance: python/entrypoints-provenance.md
-              - Binding inspector: python/inspector.md
-              - Row-context utilities: python/row-context.md
           - Data tools:
               - Explorer: python/explorer.md
               - Storage: python/storage.md

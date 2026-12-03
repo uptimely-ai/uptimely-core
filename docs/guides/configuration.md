@@ -142,3 +142,4 @@ Use parameters for values such as optional filters, not file locations.
 The `[engine]` section includes `preview_rows`, the default maximum number of
 rows stored in the run preview. It defaults to `5`. The `--preview ROWS` CLI
 option overrides it, while bare `--preview` uses the configured value.
+See the [Python engine configuration reference](../python/engine-config.md).

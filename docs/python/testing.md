@@ -5,7 +5,7 @@ build. `TestStore` reads the latest report and per-profile case details.
 See [`uptimely test`](../cli/test.md) for writing cases and
 [Test artifacts](../artifacts/test.md) for the saved formats.
 
-::: uptimely.test
+::: uptimely.test.runner
     options:
       heading_level: 2
       show_root_heading: true

@@ -55,7 +55,7 @@ fragment-producing calls are gray, except for the write invocation.
 The plan declares the backend it requires, and the Engine checks compatibility
 before execution. The built-in Engine supports the `polars` backend. Named
 returns can hold any value, but saved dataframe previews require supported
-Polars or PyArrow frames. See [Dataframe](codebase-dataframe.md).
+Polars or PyArrow frames. See [Dataframe](dataframe.md).
 
 ## Engine configuration
 

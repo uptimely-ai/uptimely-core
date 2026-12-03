@@ -11,4 +11,4 @@ the Spec has already been validated and has not changed.
     options:
       heading_level: 2
       show_root_heading: true
-      members: [FeatureGraphBase, FeatureGraph, FeatureSubGraph, FeatureGraphNodeMeta]
+      members: [Node, FeatureGraphBase, FeatureGraph, FeatureSubGraph, FeatureGraphNodeMeta]

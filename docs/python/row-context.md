@@ -9,7 +9,8 @@ requirements in the operator's YAML `row_context`.
 ## row_context
 
 Import `RowContext`, `ContextExtent`, and `UNBOUNDED` from
-`uptimely.spec.row_context`.
+`uptimely.spec.row_context`. These names are also re-exported by
+`uptimely.row_context` for compatibility.
 
 YAML bindings can reference the requested extent with
 `$operators.@.row_context.before` and `$operators.@.row_context.after`, and

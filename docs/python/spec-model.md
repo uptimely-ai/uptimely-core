@@ -9,8 +9,9 @@ hide:
 loaded from JSON. Use [`uptimely.spec`](spec.md) to load, convert, validate,
 and write documents.
 
-The main models are `Spec`, `Profile`, `Dimension`, `Resolution`, `Feature`,
-`Operator`, `Interface`, and `Binding`. A profile's `grain` identifies its rows.
+The main models are `Spec`, `Profile`, `Grain`, `Dimension`, `Resolution`,
+`Feature`, `Operator`, `Interface`, `Binding`, and `FunctionCatalog`. A
+profile's `grain` identifies its rows.
 Features describe calculated values, while operators describe the functions and
 arguments used to produce them.
 
@@ -31,8 +32,9 @@ views as read-only after loading or compiling it. If you edit a model, call
 | Reference | Models |
 | --- | --- |
 | [Spec](spec-models-spec.md) | `Spec` |
+| [Base model](spec-models-base.md) | `StrictModel` |
 | [Dimensions and resolutions](spec-models-dimensions.md) | `Dimension`, `Resolution` |
-| [Profiles and features](spec-models-profiles.md) | `Profile`, `Feature` |
+| [Profiles, grains, and features](spec-models-profiles.md) | `Profile`, `Grain`, `Feature` |
 | [Operators and interfaces](spec-models-operators.md) | `Operator`, `Interface`, `Order` |
-| [Bindings](spec-models-bindings.md) | `Binding` |
-| [Functions and arguments](spec-models-functions.md) | `Argument`, `FunctionTemplate` |
+| [Bindings](spec-models-bindings.md) | `Binding`, `BindingArgument` |
+| [Functions and arguments](spec-models-functions.md) | `Argument`, `FunctionTemplate`, `FunctionCatalog` |
