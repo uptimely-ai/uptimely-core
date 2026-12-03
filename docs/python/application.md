@@ -1,4 +1,4 @@
-# Application
+# Application object
 
 ::: uptimely.application
     options:

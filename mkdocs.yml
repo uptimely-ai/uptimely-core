@@ -157,14 +157,6 @@ nav:
           - MCP tools: ai/tools.md
       - Python API:
           - Overview: python/index.md
-          - Row-context utilities: python/row-context.md
-          - Builds and bundles: python/build.md
-          - Binding inspector: python/inspector.md
-          - Compiler: python/compiler.md
-          - Saved runs: python/engine-runs.md
-          - Operator tests: python/testing.md
-          - Explorer: python/explorer.md
-          - Storage: python/storage.md
           - Spec:
               - Overview: python/spec.md
               - Models overview: python/spec-model.md
@@ -180,25 +172,39 @@ nav:
               - Operator bindings: python/operator-bindings.md
               - Argument types: python/argument-types.md
               - Reference selectors: python/reference-selectors.md
-          - Feature graphs:
-              - Graphs: python/feature-graph.md
-              - Nodes: python/feature-graph-nodes.md
-          - Project API:
-              - Project: python/project.md
-              - Application API: python/application.md
+          - Application:
+              - Application object: python/application.md
               - Configuration: python/application-config.md
-          - Execution plans:
-              - Models: python/plans-models.md
-              - Serialization: python/plans-serialization.md
-          - Execution engine:
-              - Engine and configuration: python/engine.md
-              - Results: python/engine-results.md
-              - Dataframes and merge functions: python/engine-dataframes.md
-              - Backends: python/engine-backends.md
-          - Python entrypoints:
-              - Entrypoints and functions: python/entrypoint.md
-              - Signatures and annotations: python/entrypoints-signatures.md
-              - Package provenance: python/entrypoints-provenance.md
+          - Project:
+              - Project paths and Spec sources: python/project.md
+          - Build:
+              - Builds and bundles: python/build.md
+          - Compilation:
+              - Compiler: python/compiler.md
+              - Feature graphs:
+                  - Graphs: python/feature-graph.md
+                  - Nodes: python/feature-graph-nodes.md
+              - Execution plans:
+                  - Models: python/plans-models.md
+                  - Serialization: python/plans-serialization.md
+          - Execution:
+              - Execution engine:
+                  - Engine and configuration: python/engine.md
+                  - Results: python/engine-results.md
+                  - Dataframes and merge functions: python/engine-dataframes.md
+                  - Backends: python/engine-backends.md
+              - Saved runs: python/engine-runs.md
+              - Operator tests: python/testing.md
+          - Python interfaces:
+              - Python entrypoints:
+                  - Entrypoints and functions: python/entrypoint.md
+                  - Signatures and annotations: python/entrypoints-signatures.md
+                  - Package provenance: python/entrypoints-provenance.md
+              - Binding inspector: python/inspector.md
+              - Row-context utilities: python/row-context.md
+          - Data tools:
+              - Explorer: python/explorer.md
+              - Storage: python/storage.md
       - CLI:
           - Overview: cli/index.md
           - uptimely example: cli/examples.md
