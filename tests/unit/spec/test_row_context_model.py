@@ -6,9 +6,17 @@ import pydantic
 import pytest
 
 from uptimely import compiler, row_context, spec
-from uptimely.spec import arg_types
-from uptimely.spec.python import assembly, binding_conversion, dimension, feature, profile, ref
-from uptimely.spec.python import row_context as authoring
+from uptimely.spec import arg_types, validation
+from uptimely.spec.authoring import (
+    assembly,
+    binding_conversion,
+    conversion,
+    dimension,
+    feature,
+    profile,
+    ref,
+)
+from uptimely.spec.authoring import row_context as authoring
 from uptimely.spec.validation.rules import row_context as row_context_rules
 
 
@@ -37,7 +45,7 @@ def _spec(context=None, *, ordered=True, dimension_type="datetime"):
             )
         ],
     )
-    return spec.from_python(
+    document = conversion.to_model(
         profiles=[
             profile.Profile(
                 id="observations",
@@ -71,6 +79,8 @@ def _spec(context=None, *, ordered=True, dimension_type="datetime"):
             )
         ]
     )
+    validation.validate_spec(document)
+    return document
 
 
 @pytest.mark.parametrize(

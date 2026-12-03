@@ -3,11 +3,12 @@ import typing
 
 import pytest
 
-from uptimely.spec import python as authoring
-from uptimely.spec.python import conversion, dimension, merge, ref, row_context
+from uptimely.codebase.python import functions as function_metadata
+from uptimely.spec import authoring
+from uptimely.spec.authoring import conversion, dimension, merge, ref, row_context
 
 
-@authoring.function(returns="any")
+@function_metadata.function(returns="any")
 def calculate(value: str) -> str:
     return value
 

@@ -5,7 +5,7 @@ Build the generated resources for an analytics project.
 ```console
 uptimely build [PROJECT_ROOT] \
   [--project-root PATH] [--src-path PATH] [--config CONFIG_OR_PATH] \
-  [--python-spec MODULE:ATTRIBUTE | --json-spec PATH | --yaml-spec PATH] \
+  [--json-spec PATH | --yaml-spec PATH] \
   [--features FEATURE [FEATURE ...]] [--log-level LEVEL]
 ```
 
@@ -33,7 +33,6 @@ Selections must be nonempty and valid. Duplicate names are normalized.
 | `--project-root PATH` | — | Current working directory | Explicit form of the project directory argument. Cannot be combined with positional `PROJECT_ROOT`. |
 | `--config CONFIG_OR_PATH` | — | Root `uptimely.toml`<br>Otherwise built-in defaults | Pass a config name such as `prod` to load `config/prod.toml`, recursively overriding root `uptimely.toml`. Pass a TOML path to load that file alone without merging root settings. Relative paths resolve from the current working directory. |
 | `--src-path PATH` | `code.src` | TOML setting if set<br>Otherwise the literal directory name `src` | Python source directory, relative to the project root or given as an absolute path. Overrides the configured value for this command. |
-| `--python-spec MODULE:ATTRIBUTE` | `application.python_spec` | TOML setting if set<br>Otherwise discover standard sources | Select an importable Python attribute containing a `Spec` instance. The project root and configured source directory are added while loading it. Mutually exclusive with other source options. |
 | `--json-spec PATH` | `application.json_spec` | TOML setting if set<br>Otherwise discover standard sources | Select source spec JSON. Relative paths resolve from the project root. Mutually exclusive with other source options. |
 | `--yaml-spec PATH` | `application.yaml_spec` | TOML setting if set<br>Otherwise discover standard sources | Select a YAML file or directory. Relative paths resolve from the project root. Mutually exclusive with other source options. |
 | `--features FEATURE ...` | — | All features | Select one or more output features and their required dependencies. |
@@ -46,10 +45,10 @@ for controlling diagnostic output.
 
 ### Build behavior
 
-Building validates the Spec, imports Python declarations and function entrypoints
-for signature inspection, and compiles the execution plan. It does not execute
-workflow functions or sinks. Python module-level code still runs when a
-declaration or function module is imported. Build only trusted project sources. A successful full or scoped build replaces the previous
+Building validates the Spec, imports Python function entrypoints for signature
+inspection, and compiles the execution plan. It does not execute workflow
+functions or sinks. Python module-level code still runs when a function module
+is imported. Build only trusted project sources. A successful full or scoped build replaces the previous
 active bundle. Source edits do not change an existing build. Rebuild explicitly
 to publish updated artifacts. If building fails, the last successful bundle
 remains active.

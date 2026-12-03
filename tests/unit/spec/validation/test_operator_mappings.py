@@ -6,7 +6,7 @@ from support import examples as example_support
 
 from uptimely import spec
 from uptimely.spec import model as spec_model
-from uptimely.spec.python import assembly, conversion, feature, profile, ref
+from uptimely.spec.authoring import assembly, conversion, feature, profile, ref
 from uptimely.spec.validation import errors as validation_errors
 
 SPEC_PATH = example_support.EXAMPLES_ROOT / "artifacts/build/spec.json"
@@ -287,7 +287,7 @@ def test_python_conversion_and_json_loading_accept_output_only_escape_operator(
             )
         ],
     )
-    python_spec = spec.from_python(profiles=[declaration])
+    python_spec = conversion.to_model(profiles=[declaration])
     python_operator = python_spec.profiles["observations"].assembly["escape"]
     assert python_operator.input_features == []
     assert python_operator.output_features == ["external_result"]

@@ -64,13 +64,11 @@ threshold = 10
 
 ### Application settings
 
-Set one of `application.python_spec`, `application.json_spec`, or
-`application.yaml_spec` to select a specification source. `python_spec` uses
-the `MODULE:ATTRIBUTE` entrypoint format. `json_spec` is a JSON file path or a
-directory containing `spec.json`. `yaml_spec` is a YAML file or directory path.
-Paths are relative to the project
-root unless absolute. Explicit CLI source options and Python build arguments
-override the configured source. If none is provided or configured, a build
+Set one of `application.json_spec` or `application.yaml_spec` to select a
+specification source. `json_spec` is a JSON file path or a directory containing
+`spec.json`. `yaml_spec` is a YAML file or directory path. Paths are relative to
+the project root unless absolute. Explicit CLI source options and Python build
+arguments override the configured source. If none is provided or configured, a build
 discovers standard sources under the project root and reports an error if more
 than one is present. The configured source directory can be overridden with
 CLI `--src-path` or the Python `src_path` argument. See

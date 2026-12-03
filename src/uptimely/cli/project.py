@@ -18,11 +18,6 @@ def configure_build_parser(parser: argparse.ArgumentParser) -> None:
     """Configure the project build command."""
     source = parser.add_mutually_exclusive_group()
     source.add_argument(
-        "--python-spec",
-        metavar="MODULE:ATTRIBUTE",
-        help="Importable module and attribute containing a Spec instance",
-    )
-    source.add_argument(
         "--json-spec",
         type=pathlib.Path,
         help="Source spec JSON path (overrides standard source discovery)",
@@ -147,7 +142,6 @@ def run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
         try:
             app = common.create_project(root, args.config)
             bundle = app.build(
-                python_spec=args.python_spec,
                 json_spec=args.json_spec,
                 yaml_spec=args.yaml_spec,
                 features=args.features,

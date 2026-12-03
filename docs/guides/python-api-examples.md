@@ -1,17 +1,16 @@
 # Python API examples
 
-Load or convert a Spec with the [API](../python/spec-api.md). The module-level
-helpers are also available as `uptimely.spec.load_spec` and
-`uptimely.spec.from_python`.
+Load a Spec document with the [API](../python/spec-api.md). The module-level
+loader is also available as `uptimely.spec.load_spec`.
 
 ## Loading and conversion
 
-Loading and conversion validate the Spec by default. Compile it when you need
+Loading validates the Spec by default. Compile it when you need
 an execution plan.
 
-Pass `validate=False` to `load_spec()` or `from_python()` to defer declaration
-checks. Document structure and Python declaration checks still run. Do this
-only when you will validate or compile the Spec before using it.
+Pass `validate=False` to `load_spec()` to defer semantic checks. Document
+structure is still checked. Do this only when you will validate or compile the
+Spec before using it.
 
 ```python
 # example

@@ -8,8 +8,8 @@ from support import execution as execution_support
 from uptimely import compiler, spec
 from uptimely import plan as uptimely_plan
 from uptimely.explorer import presentation
-from uptimely.spec.python import assembly, dimension, feature, merge, profile, ref
-from uptimely.spec.python import row_context as authoring
+from uptimely.spec.authoring import assembly, conversion, dimension, feature, merge, profile, ref
+from uptimely.spec.authoring import row_context as authoring
 
 
 def read_observations() -> pl.DataFrame:
@@ -42,7 +42,7 @@ def _spec(context=None, *, ordered=True, dimension_type="datetime"):
             )
         ],
     )
-    return spec.from_python(
+    return conversion.to_model(
         profiles=[
             profile.Profile(
                 id="observations",
@@ -243,7 +243,7 @@ def test_collapse_functions_execute_without_row_context(
         id="timestamp",
         resolutions=[dimension.Resolution(id="timestamp", key="timestamp", type="datetime")],
     )
-    spec_definition = spec.from_python(
+    spec_definition = conversion.to_model(
         profiles=[
             profile.Profile(
                 id=source.id,

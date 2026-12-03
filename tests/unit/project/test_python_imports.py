@@ -22,18 +22,13 @@ def _write_project(root: pathlib.Path, value: int) -> None:
         f"    return pl.DataFrame({{'value': [{value}]}})\n",
         encoding="utf-8",
     )
-    (root / "spec/spec.py").write_text(
-        "from isolated_calc import functions\n"
-        "import uptimely as up\n"
-        "class Values(up.Profile):\n"
-        "    id = 'values'\n"
-        "    assembly = [up.Operator(\n"
-        "        id='read',\n"
-        "        outputs=[up.Feature(id='value')],\n"
-        "        compute=up.Bind(up.ref.function("
-        "functions.read, returns='dataframe')),\n"
-        "    )]\n"
-        "spec = up.Spec(profiles=[Values])\n",
+    (root / "spec/index.yaml").write_text(
+        "profiles:\n"
+        "  values:\n"
+        "    assembly:\n"
+        "      read:\n"
+        "        function: isolated_calc.functions:read\n"
+        "        outputs: [value]\n",
         encoding="utf-8",
     )
 
@@ -121,7 +116,7 @@ def test_uptimely_build_and_run_use_saved_build(tmp_path: pathlib.Path) -> None:
     _write_project(root, 7)
     app = application.Uptimely(root)
     app.build()
-    (root / "spec/spec.py").write_text("raise RuntimeError('must not rebuild')\n", encoding="utf-8")
+    (root / "spec/index.yaml").write_text("invalid: [", encoding="utf-8")
 
     result = app.run()
 
@@ -164,7 +159,7 @@ def test_import_state_is_restored_after_build_failure(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _write_project(tmp_path / "project", 1)
-    (tmp_path / "project/spec/spec.py").write_text(
+    (tmp_path / "project/src/isolated_calc/functions.py").write_text(
         "import isolated_calc\nraise ValueError('bad specification')\n", encoding="utf-8"
     )
     existing = types.ModuleType("isolated_calc")

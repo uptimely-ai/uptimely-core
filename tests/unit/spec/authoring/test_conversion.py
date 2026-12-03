@@ -1,7 +1,7 @@
 import pytest
 
 from uptimely.spec import model as spec_model
-from uptimely.spec.python import assembly, conversion, profile, ref
+from uptimely.spec.authoring import assembly, conversion, profile, ref
 
 
 def _profile(identifier: str, conflicting: bool = False) -> profile.Profile:

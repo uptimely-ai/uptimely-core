@@ -13,7 +13,6 @@ load it.
       heading_level: 3
       show_root_heading: false
       members:
-        - PythonSpecSource
         - JsonSpecSource
         - YamlSpecSource
         - SpecSourceResolver

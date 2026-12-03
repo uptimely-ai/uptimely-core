@@ -8,7 +8,7 @@ from collections import abc
 import pytest
 
 from uptimely.spec import model as spec_model
-from uptimely.spec.python import assembly, bind, binding_conversion, conversion, profile, ref
+from uptimely.spec.authoring import assembly, bind, binding_conversion, conversion, profile, ref
 
 MODULE_LOCATIONS = [
     "math",

@@ -6,7 +6,7 @@ import typing
 
 from uptimely.codebase.python import dataframes
 from uptimely.spec import model
-from uptimely.spec.python import ref
+from uptimely.spec.authoring import ref
 
 from . import model as yaml_model
 

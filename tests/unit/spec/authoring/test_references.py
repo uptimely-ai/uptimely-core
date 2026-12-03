@@ -2,7 +2,7 @@ import logging
 
 import pytest
 
-from uptimely.spec.python import assembly, conversion, dimension, feature, merge, profile, ref
+from uptimely.spec.authoring import assembly, conversion, dimension, feature, merge, profile, ref
 
 
 def test_dimension_reference_at_selects_resolution_key() -> None:
@@ -57,7 +57,7 @@ def test_profile_identifier_properties_reject_unowned_resolutions() -> None:
 def test_output_reference_logging_is_one_counted_summary(
     caplog: pytest.LogCaptureFixture, level: int
 ) -> None:
-    caplog.set_level(level, logger="uptimely.spec.python")
+    caplog.set_level(level, logger="uptimely.spec.authoring")
     declarations = [
         profile.Profile(
             id=f"dataset_{index}",

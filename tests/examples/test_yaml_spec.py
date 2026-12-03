@@ -4,20 +4,10 @@ import pytest
 from support import examples as example_support
 
 from uptimely import spec
-from uptimely.spec import python as python_spec
 from uptimely.spec import yaml as yaml_spec
-from uptimely.spec.python import binding_conversion
 
 SPEC_PATH = example_support.EXAMPLES_ROOT / "artifacts/build/spec.json"
 pytestmark = pytest.mark.usefixtures("example_projects")
-
-
-def _read_transform_data() -> pl.DataFrame:
-    return pl.DataFrame({"id": [1, 2], "input_1": [1, 3], "input_2": [2, 4]})
-
-
-def expand_data(source: pl.DataFrame) -> pl.DataFrame:
-    return source.select("id", pl.col("input_1").alias("expanded"))
 
 
 def test_aggregate_executes_independently() -> None:
@@ -73,19 +63,6 @@ def test_pump_profiles_have_expected_categories_and_grains() -> None:
         ("machine_timestamp", "timestamp"),
     }
     assert profiles["pump"].grain_reference_set == {("machine_dimension", "machine")}
-
-
-def test_argument_definition_supports_recursive_compact_types() -> None:
-    assert binding_conversion.argument_definition({"value": 1.0}) == {"type": "object{str: float}"}
-    assert binding_conversion.argument_definition({"value": {"nested": 1.0}}) == {
-        "type": "object{str: object{str: float}}"
-    }
-    assert binding_conversion.argument_definition(
-        {"dimensions": [python_spec.ref.dimension("plant")]}
-    ) == {"type": "object{str: array[string]}"}
-    assert binding_conversion.argument_definition({"value": 1.0, "other": "text"}) == {
-        "type": "object"
-    }
 
 
 def test_function_catalog_contracts_are_independent_of_grain_relationships() -> None:
@@ -189,101 +166,3 @@ def test_example_timestamp_order_matches_yaml_declaration() -> None:
             key.model_dump() for key in spec_definition.profiles["pump_telemetry"].order
         ] == expected
         assert spec_definition.profiles["pump"].order == []
-
-
-def test_sources_and_transforms_python_spec() -> None:
-    id_dimension = python_spec.dimension.Dimension(
-        id="id",
-        resolutions=[python_spec.dimension.Resolution(id="id", key="id", type="integer")],
-    )
-    region_dimension = python_spec.dimension.Dimension(
-        id="region",
-        resolutions=[python_spec.dimension.Resolution(id="region", key="region", type="string")],
-    )
-    source = python_spec.profile.Profile(
-        id="transformed_dataset",
-        grain=[id_dimension.at("id")],
-        assembly=[
-            python_spec.Operator(
-                id="read",
-                inputs=[],
-                outputs=[python_spec.feature.Feature(id="input_1")],
-                compute=python_spec.Bind(
-                    python_spec.ref.function(_read_transform_data, returns="dataframe"),
-                ),
-            )
-        ],
-    )
-    target = python_spec.profile.Profile(
-        id="target",
-        grain=[
-            id_dimension.at("id"),
-            region_dimension.at("region"),
-        ],
-        assembly=[
-            python_spec.Operator(
-                id="read",
-                inputs=[],
-                outputs=[python_spec.feature.Feature(id="target_value")],
-                compute=python_spec.Bind(
-                    python_spec.ref.function(_read_transform_data, returns="dataframe"),
-                ),
-            ),
-            python_spec.Operator(
-                id="expand_data",
-                inputs=[python_spec.ref.input("input_1")],
-                outputs=[python_spec.feature.Feature(id="input_2")],
-                compute=python_spec.Bind(
-                    python_spec.ref.function(expand_data, returns="dataframe"),
-                    source=python_spec.ref.profile("transformed_dataset").dataset,
-                ),
-                merge=python_spec.merge.default(),
-            ),
-        ],
-    )
-    summary = python_spec.profile.Profile(
-        id="summary",
-        grain=[id_dimension.at("id")],
-        assembly=[
-            python_spec.Operator(
-                id="collapse_data",
-                inputs=[python_spec.ref.input("input_2")],
-                outputs=[python_spec.feature.Feature(id="collapsed_feature")],
-                compute=python_spec.Bind(
-                    python_spec.ref.function(analytics.aggregate, returns="dataframe"),
-                    dataset=python_spec.ref.profile("target").dataset,
-                    aggregations={"input_2": "max"},
-                    dimensions=python_spec.ref.profile().grain.ids,
-                    rename={"input_2": python_spec.ref.output("collapsed_feature").id},
-                ),
-                merge=python_spec.merge.default(),
-            )
-        ],
-    )
-    spec_definition = spec.from_python(
-        profiles=[source, target, summary],
-        name="transforms_test",
-    )
-
-    ds_model = spec_definition.profiles["target"]
-    assert set(ds_model.assembly) == {"read", "expand_data"}
-    assert {"target_value", "input_2"} <= set(ds_model.all_features)
-    expand = ds_model.assembly["expand_data"]
-    assert expand.compute.function == "expand_data"
-    assert expand.compute.model_dump()["args"] == {
-        "source": "$profiles.transformed_dataset.dataset",
-    }
-    assert expand.input_features == ["input_1"]
-    collapse = spec_definition.profiles["summary"].assembly["collapse_data"]
-    assert collapse.compute.function == "aggregate"
-    assert collapse.compute.model_dump()["args"] == {
-        "dataset": "$profiles.target.dataset",
-        "aggregations": {"input_2": "max"},
-        "dimensions": "$profiles.@.grain.ids",
-        "rename": {"input_2": "$features.collapsed_feature.id"},
-    }
-    assert collapse.output_features == ["collapsed_feature"]
-    assert (
-        collapse.grain_relationships(spec_definition, ("summary", "collapse_data"))["target"]
-        == "collapse"
-    )

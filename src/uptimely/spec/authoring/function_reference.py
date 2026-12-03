@@ -7,9 +7,8 @@ import inspect
 from collections import abc
 
 from uptimely.codebase.python import entrypoint as entrypoint_module
+from uptimely.codebase.python import functions as function_semantics
 from uptimely.spec import function_contracts
-
-from . import functions as function_semantics
 
 __all__ = ["FunctionReference", "function"]
 

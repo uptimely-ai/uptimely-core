@@ -60,20 +60,16 @@ class ProjectSettings(pydantic.BaseModel):
 
     model_config = pydantic.ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    python_spec: str | None = pydantic.Field(default=None, min_length=1)
     json_spec: str | None = pydantic.Field(default=None, min_length=1)
     yaml_spec: str | None = pydantic.Field(default=None, min_length=1)
 
     @pydantic.model_validator(mode="after")
     def validate_spec_source(self) -> ProjectSettings:
         """Require specification sources to be mutually exclusive."""
-        if (
-            sum(value is not None for value in (self.python_spec, self.json_spec, self.yaml_spec))
-            > 1
-        ):
+        if sum(value is not None for value in (self.json_spec, self.yaml_spec)) > 1:
             raise ValueError(
-                "Specify either application.python_spec, application.json_spec, "
-                "or application.yaml_spec, not multiple sources"
+                "Specify either application.json_spec or application.yaml_spec, "
+                "not multiple sources"
             )
         return self
 

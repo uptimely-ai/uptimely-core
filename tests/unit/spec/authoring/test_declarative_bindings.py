@@ -2,18 +2,19 @@ import dataclasses
 
 import pytest
 
+from uptimely.codebase.python import functions as function_metadata
+from uptimely.spec import authoring
 from uptimely.spec import model as spec_model
-from uptimely.spec import python as authoring
-from uptimely.spec.python import conversion, merge, ref
+from uptimely.spec.authoring import conversion, merge, ref
 from uptimely.spec.validation import validate_spec
 
 
-@authoring.function(returns="dataframe")
+@function_metadata.function(returns="dataframe")
 def must_not_execute(values: list[str], output: str) -> object:
     raise AssertionError("Assembly executed the implementation")
 
 
-@authoring.function(returns="none")
+@function_metadata.function(returns="none")
 def implementation(feature: str) -> None:
     raise AssertionError("Assembly executed the implementation")
 
