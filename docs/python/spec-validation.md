@@ -18,11 +18,11 @@ For validation examples, see
 ::: uptimely.spec.validation.spec
     options:
       heading_level: 2
-      show_root_heading: false
+      show_root_heading: true
       members: [validate_spec]
 
 ::: uptimely.spec.validation.errors
     options:
       heading_level: 2
-      show_root_heading: false
+      show_root_heading: true
       members: [SpecError]

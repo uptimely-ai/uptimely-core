@@ -9,11 +9,11 @@ and paths explicitly when using it independently.
 ::: uptimely.engine.engine
     options:
       heading_level: 2
-      show_root_heading: false
+      show_root_heading: true
       members: [Engine]
 
 ::: uptimely.engine.config
     options:
       heading_level: 2
-      show_root_heading: false
+      show_root_heading: true
       members: [EngineConfig]

@@ -6,7 +6,7 @@ Collections can be described with `array_of()` and `object_values_of()`.
 ::: uptimely.spec.arg_types
     options:
       heading_level: 2
-      show_root_heading: false
+      show_root_heading: true
       members:
         - AtomicArgumentType
         - ATOMIC_ARGUMENT_TYPES

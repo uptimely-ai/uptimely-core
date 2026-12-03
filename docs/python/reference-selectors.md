@@ -7,7 +7,7 @@ helpers in [`up.ref`](declarations-references.md).
 ::: uptimely.spec.selectors
     options:
       heading_level: 2
-      show_root_heading: false
+      show_root_heading: true
       members:
         - REFERENCE_PREFIX
         - FEATURE_PREFIX

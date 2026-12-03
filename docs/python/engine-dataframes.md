@@ -17,5 +17,5 @@ instead of becoming Cartesian products.
 ::: uptimely.library.merge.polars
     options:
       heading_level: 2
-      show_root_heading: false
+      show_root_heading: true
       members: [merge_by_grain]

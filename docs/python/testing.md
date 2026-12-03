@@ -8,17 +8,17 @@ See [`uptimely test`](../cli/test.md) for writing cases and
 ::: uptimely.test
     options:
       heading_level: 2
-      show_root_heading: false
+      show_root_heading: true
       members: [TestRunner]
 
 ::: uptimely.test.store
     options:
       heading_level: 2
-      show_root_heading: false
+      show_root_heading: true
       members: [TestStore]
 
 ::: uptimely.test.models
     options:
       heading_level: 2
-      show_root_heading: false
+      show_root_heading: true
       members: [TestReport, CaseResult]

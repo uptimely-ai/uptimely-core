@@ -13,7 +13,7 @@ together. `load_spec` performs those checks when it loads the document.
 ::: uptimely.spec.serialization
     options:
       heading_level: 3
-      show_root_heading: false
+      show_root_heading: true
       members: [load_document, to_document, write_document]
 
 </div>

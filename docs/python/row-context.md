@@ -18,7 +18,7 @@ the dimension ID with `$operators.@.row_context.dimension`.
 ::: uptimely.spec.row_context
     options:
       heading_level: 3
-      show_root_heading: false
+      show_root_heading: true
       members: [ContextExtent, RowContext, duration_nanoseconds, UNBOUNDED, CountExtent, TimeExtent]
 
 </div>

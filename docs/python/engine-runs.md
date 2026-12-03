@@ -9,11 +9,11 @@ For a reading example, see
 ::: uptimely.run.store
     options:
       heading_level: 2
-      show_root_heading: false
+      show_root_heading: true
       members: [RunStore, RunChangedError, RunNotFoundError]
 
 ::: uptimely.run.models
     options:
       heading_level: 2
-      show_root_heading: false
+      show_root_heading: true
       members: [RunManifest, ProfilePreview]
