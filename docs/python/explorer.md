@@ -10,5 +10,5 @@ For user workflows, see the [Explorer guide](../concepts/explorer.md) and
 ::: uptimely.explorer.presentation
     options:
       heading_level: 2
-      show_root_heading: false
+      show_root_heading: true
       members: [ExplorerPresentationData, build_presentation_data, validate_presentation_data]

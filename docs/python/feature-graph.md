@@ -10,5 +10,5 @@ the Spec has already been validated and has not changed.
 ::: uptimely.spec.feature_graph.feature_graph
     options:
       heading_level: 2
-      show_root_heading: false
+      show_root_heading: true
       members: [FeatureGraphBase, FeatureGraph, FeatureSubGraph, FeatureGraphNodeMeta]

@@ -12,5 +12,5 @@ their dependencies before selecting and scheduling the graph. Its
 ::: uptimely.compiler.compiler
     options:
       heading_level: 2
-      show_root_heading: false
+      show_root_heading: true
       members: [Compiler]

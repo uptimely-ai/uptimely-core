@@ -3,5 +3,5 @@
 ::: uptimely.spec.feature_graph.models
     options:
       heading_level: 2
-      show_root_heading: false
+      show_root_heading: true
       members: [FeatureNode, OperatorNode]

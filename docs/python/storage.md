@@ -11,7 +11,7 @@ dependencies; S3 access requires the `uptimely-core[s3]` extra.
 ::: uptimely.storage
     options:
       heading_level: 3
-      show_root_heading: false
+      show_root_heading: true
       members: [Storage]
 
 </div>

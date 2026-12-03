@@ -15,5 +15,5 @@ failed, and work that did not run after a failure is marked skipped.
 ::: uptimely.engine.runtime.result
     options:
       heading_level: 2
-      show_root_heading: false
+      show_root_heading: true
       members: [ExecutionResult]
