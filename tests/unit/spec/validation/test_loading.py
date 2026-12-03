@@ -8,8 +8,8 @@ import typing
 import pydantic
 import pytest
 
-from uptimely import row_context as row_context_model
 from uptimely.spec import api, model
+from uptimely.spec import row_context as row_context_model
 from uptimely.spec.validation import spec as validation
 from uptimely.spec.validation.rules import (
     bindings,

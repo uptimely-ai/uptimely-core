@@ -5,8 +5,8 @@ import polars as pl
 import pydantic
 import pytest
 
-from uptimely import compiler, row_context, spec
-from uptimely.spec import arg_types, validation
+from uptimely import compiler, spec
+from uptimely.spec import arg_types, row_context, validation
 from uptimely.spec.authoring import (
     assembly,
     binding_conversion,
