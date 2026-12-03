@@ -1,8 +1,8 @@
 # Reference selectors
 
 `uptimely.spec.selectors` defines the strings used to refer to profiles,
-features, dimensions, and row context in a Spec. For normal authoring, use the
-helpers in [`up.ref`](declarations-references.md).
+features, dimensions, and row context in a Spec. For YAML reference syntax,
+see [Values and references](../guides/yaml-authoring.md#values-and-references).
 
 ::: uptimely.spec.selectors
     options:

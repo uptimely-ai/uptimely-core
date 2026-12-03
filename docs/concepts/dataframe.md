@@ -5,19 +5,17 @@ exchange dataframes as inputs and outputs. The Spec describes logical features
 and their relationships, while the Engine passes concrete dataframe values
 between function calls.
 
-In addition to the declarative specification, the dataframe execution model in the heart of Uptimely Core.
+Polars `DataFrame` and `LazyFrame` values are supported by the built-in
+dataframe operations. PyArrow `Table` and `RecordBatch` values are also
+supported for validation, previews, operator tests, and built-in merges. These
+operations convert Arrow values to Polars when needed. Ordinary function calls
+receive returned values unchanged.
 
-## Supported types
+Registering another dataframe class allows the Inspector to recognize its
+annotations, but does not add support for runtime validation, previews, or
+built-in merges.
 
-Polars `DataFrame` and `LazyFrame` are supported by default.
-
-The built-in backend also supports PyArrow `Table` and `RecordBatch`. The most popular dataframe packages support conversion between Arrow standard. This makes it possible to perform tests and validations with wide variety of dataframe implementations without maintaing heavy adapter layer.
-
-
-Support for other
-dataframe libraries depends on both annotation recognition and runtime
-evaluation support.
-
-See [Configure a project](../guides/configuration.md#code-settings) for
-dataframe configuration and [Arrow interoperability](../guides/arrow-interoperability.md)
-for supported integrations and their limitations.
+See the [Python dataframe reference](../python/engine-dataframes.md),
+[backend reference](../python/engine-backends.md),
+[project configuration](../guides/configuration.md#code-settings), and
+[Arrow interoperability](../guides/arrow-interoperability.md).

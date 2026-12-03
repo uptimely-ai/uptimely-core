@@ -100,7 +100,7 @@ when bridging these frameworks, not an entire Arrow table.
 
 Capsule support alone does not add Uptimely runtime evaluation support.
 The built-in backend evaluates Polars and PyArrow frames, not arbitrary
-capsule-compatible objects. See [Limits](#limits).
+capsule-compatible objects. See [Dataframe](../concepts/dataframe.md).
 
 ## PyArrow
 

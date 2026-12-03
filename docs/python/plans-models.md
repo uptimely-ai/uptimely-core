@@ -8,4 +8,11 @@ An `Invocation` pairs explicit function-call data with an optional
     options:
       heading_level: 2
       show_root_heading: true
-      members: [ExecutionPlan, Invocation, InvocationSemantics, Stage, PLAN_VERSION]
+      members:
+        - ExecutionPlan
+        - Invocation
+        - InvocationSemantics
+        - InvocationResultKind
+        - Stage
+        - Variable
+        - PLAN_VERSION

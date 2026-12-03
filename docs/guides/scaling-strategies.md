@@ -18,7 +18,7 @@ The downside could be that the backend infra and dataframe implementation are co
 
 Functions can exchange Polars or PyArrow dataframes and use other tools inside
 their implementations. For runtime evaluation and built-in merge behavior,
-see [Dataframe](../concepts/codebase-dataframe.md).
+see [Dataframe](../concepts/dataframe.md).
 
 ## Parallel engines
 

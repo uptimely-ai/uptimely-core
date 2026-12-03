@@ -26,3 +26,9 @@ For validation examples, see
       heading_level: 2
       show_root_heading: true
       members: [SpecError]
+
+::: uptimely.spec.validation.rules.profile_identity
+    options:
+      heading_level: 2
+      show_root_heading: true
+      members: [validate_profile_ids]

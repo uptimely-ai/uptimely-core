@@ -11,4 +11,24 @@ For user workflows, see the [Explorer guide](../concepts/explorer.md) and
     options:
       heading_level: 2
       show_root_heading: true
-      members: [ExplorerPresentationData, build_presentation_data, validate_presentation_data]
+      members:
+        - EXPLORER_FORMAT_VERSION
+        - ExplorerBuildData
+        - ExplorerPresentationData
+        - build_presentation_data
+        - validate_presentation_data
+        - serialize_presentation_data
+
+## Serving and exporting
+
+::: uptimely.explorer.server
+    options:
+      heading_level: 2
+      show_root_heading: true
+      members: [create_app, serve_explorer]
+
+::: uptimely.explorer.export
+    options:
+      heading_level: 2
+      show_root_heading: true
+      members: [export_static]

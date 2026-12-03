@@ -28,14 +28,22 @@ Loading an entrypoint imports and runs the referenced module. Only load code
 you trust. Use `PackageOrigin` to inspect installed package information
 without importing the function module.
 
+The `uptimely.codebase.python.entrypoint` module re-exports the entrypoint,
+signature, and provenance types documented together below.
+
 ::: uptimely.codebase.python.entrypoint
     options:
       heading_level: 2
       show_root_heading: true
       members:
+        - DisplaySignature
         - Entrypoint
         - Function
         - Module
+        - PackageOrigin
+        - Signature
+        - SourceOrigin
+        - TypeAnnotation
 
 ::: uptimely.codebase.python.functions
     options:
