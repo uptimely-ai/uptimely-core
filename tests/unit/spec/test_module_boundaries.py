@@ -3,19 +3,17 @@ import pathlib
 import pytest
 from support import examples as example_support
 
-import uptimely
 from uptimely import spec
 from uptimely.codebase.python import entrypoint
 from uptimely.compiler import compiler
 from uptimely.spec import model, serialization, validation
-from uptimely.spec.python import conversion, dimension, profile
+from uptimely.spec.authoring import conversion, profile
 
 SPEC_PATH = example_support.EXAMPLES_ROOT / "artifacts/build/spec.json"
 
 
 def test_public_models_are_canonical_objects() -> None:
     assert spec.Spec is model.Spec
-    assert uptimely.Spec is not model.Spec
 
 
 @pytest.mark.usefixtures("example_projects")
@@ -93,29 +91,3 @@ def test_validation_does_not_mutate_the_document() -> None:
     validation.validate_spec(document)
 
     assert serialization.to_document(document) == before
-
-
-def test_python_dictionary_and_json_export_share_the_same_encoding(
-    tmp_path: pathlib.Path,
-) -> None:
-    pump = dimension.Dimension(
-        id="pump",
-        resolutions=[dimension.Resolution(id="machine", key="pump_id", type="string")],
-    )
-
-    class Readings(profile.Profile):
-        id = "readings"
-        grain = [pump.at("machine")]
-
-    declaration = uptimely.Spec(profiles=[Readings])
-    document = declaration.to_model()
-    path = tmp_path / "spec.json"
-    serialization.write_document(document, path)
-
-    assert (
-        declaration.to_dict()
-        == serialization.to_document(document)
-        == serialization.load_document(path)
-    )
-    assert declaration.to_dict()["name"] is None
-    assert "id" not in declaration.to_dict()["profiles"]["readings"]

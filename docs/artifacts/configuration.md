@@ -27,7 +27,6 @@ Below is the full configuration file reference.
 
 | Setting | TOML value | Default or constraint |
 | --- | --- | --- |
-| `application.python_spec` | String | Nonempty `MODULE:ATTRIBUTE` entrypoint. Mutually exclusive with other source settings. |
 | `application.json_spec` | String | Nonempty project-root-relative or absolute JSON file path, or directory containing `spec.json`. Mutually exclusive with other source settings. |
 | `application.yaml_spec` | String | Nonempty project-root-relative or absolute YAML file or directory. Mutually exclusive with other source settings. |
 | `code.language` | String | Code language. Only `"python"` is supported and it is the default. |

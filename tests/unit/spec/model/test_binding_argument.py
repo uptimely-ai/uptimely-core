@@ -7,7 +7,7 @@ import pydantic
 import pytest
 
 from uptimely.spec import model, selectors
-from uptimely.spec.python import assembly, ref
+from uptimely.spec.authoring import assembly, ref
 
 
 def _context() -> tuple[

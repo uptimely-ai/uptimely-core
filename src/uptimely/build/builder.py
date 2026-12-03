@@ -61,7 +61,6 @@ class ProjectBuilder:
     def build(
         self,
         *,
-        python_spec: str | None = None,
         json_spec: project_spec_source.JsonSourceInput = None,
         yaml_spec: project_spec_source.YamlSourceInput = None,
         features: feature_selection.FeatureSelection = None,
@@ -70,7 +69,6 @@ class ProjectBuilder:
         """Build and publish a spec, execution plan, and Explorer snapshot.
 
         Args:
-            python_spec: Optional ``module:attribute`` containing a Python Spec.
             json_spec: Optional explicit spec JSON path, relative to the project root
                 unless absolute.
             yaml_spec: Optional YAML file or directory, relative to the project root
@@ -93,7 +91,7 @@ class ProjectBuilder:
             raise errors.ProjectBuildError("feature selection", str(error)) from error
         try:
             spec_source = project_spec_source.SpecSourceResolver(self.root).resolve(
-                python_spec, json_spec, yaml_spec
+                json_spec=json_spec, yaml_spec=yaml_spec
             )
         except _SPEC_PROCESSING_ERRORS as error:
             raise errors.ProjectBuildError("source loading", str(error)) from error
@@ -341,7 +339,6 @@ class ProjectBuilder:
 
 def build(
     project_root: str | pathlib.Path = defaults.DEFAULT_PROJECT_ROOT,
-    python_spec: str | None = None,
     json_spec: project_spec_source.JsonSourceInput = None,
     features: feature_selection.FeatureSelection = None,
     *,
@@ -352,7 +349,6 @@ def build(
 
     Args:
         project_root: Project directory, defaulting to the current directory.
-        python_spec: Optional ``module:attribute`` containing a Python Spec.
         json_spec: Optional explicit spec JSON path, relative to the project root
             unless absolute.
         yaml_spec: Optional YAML file or directory, relative to the project root
@@ -370,7 +366,6 @@ def build(
         ProjectBuildError: Loading, compilation, generation, or publication fails.
     """
     return ProjectBuilder(project_root).build(
-        python_spec=python_spec,
         json_spec=json_spec,
         yaml_spec=yaml_spec,
         features=features,

@@ -32,8 +32,8 @@ Explorer presentation and are not stored in the Spec. See
 [Function contracts](../concepts/functions.md#functions-and-contracts) for the signature mapping,
 and the [Compiler](../concepts/compiler.md) page for validation details.
 
-Python authoring infers `dataframe` or `none` from unambiguous annotations.
-Otherwise, an explicit return contract is required.
+YAML authoring can infer `dataframe` or `none` from unambiguous annotations.
+Otherwise, declare the return contract explicitly.
 
 ### Arguments
 

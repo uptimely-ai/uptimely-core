@@ -1,0 +1,47 @@
+{
+  "spec_version": 9,
+  "dimensions": {
+    "row": {
+      "resolutions": {
+        "row": {
+          "key": "row",
+          "type": "integer"
+        }
+      }
+    }
+  },
+  "functions": {
+    "read_values": {
+      "entrypoint": "installed_analytics.functions:Readers.values",
+      "returns": "dataframe",
+      "args": {}
+    }
+  },
+  "profiles": {
+    "values": {
+      "grain": [
+        {
+          "dimension": "row",
+          "resolution": "row"
+        }
+      ],
+      "features": {
+        "value": {
+          "type": "integer"
+        }
+      },
+      "assembly": {
+        "read": {
+          "interface": {
+            "inputs": [],
+            "outputs": ["$features.value"]
+          },
+          "compute": {
+            "function": "read_values",
+            "args": {}
+          }
+        }
+      }
+    }
+  }
+}

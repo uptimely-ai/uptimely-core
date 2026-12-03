@@ -8,11 +8,10 @@ identifies one operator. Do not include an `id` field. The key names this
 calculation, not a reusable function or output feature. Multiple operators can
 use the same function with different arguments.
 
-In Python authoring and JSON, every operator has a `compute` binding and may
-have a `merge` binding. Function signatures, dataframe arguments, the profile's
-seed reference, and the presence of a merge determine execution contracts.
-Read, transform, write, and workflow describe function signatures, not operator
-attributes.
+Every operator has a `compute` binding and may have a `merge` binding. Function
+signatures, dataframe arguments, the profile's seed reference, and the presence
+of a merge determine execution contracts. Read, transform, write, and workflow
+describe function signatures, not operator attributes.
 
 | Field | JSON type | Selector | Required | Default | Meaning |
 | --- | --- | --- | --- | --- | --- |
@@ -23,7 +22,7 @@ attributes.
 | `compute` | object | No | Yes | N/A | Function call. |
 | `compute.function` | string | No | Yes | N/A | ID of the function to call. Use the function ID without a selector. |
 | `compute.args` | object | Yes | No | `{}` | Values passed to the function. |
-| `is_workflow` | boolean | No | No | `false` | Marks an opaque workflow without dataframe inputs or outputs. Python authoring derives it for non-dataframe functions with no dataframe input. |
+| `is_workflow` | boolean | No | No | `false` | Marks an opaque workflow without dataframe inputs or outputs. |
 | `merge` | object or null | No | No | `null` | Optional function that combines the current dataset with the compute result. |
 | `merge.function` | string | No | Yes when `merge` is set | N/A | ID of the function that combines the data. |
 | `merge.args` | object | Yes | No | `{}` | Arguments including the current dataset and the compute result. |
@@ -83,8 +82,8 @@ function must return a dataframe containing the accumulated dataset and
 fragment columns, with no additional columns. Merge arguments cannot reference
 features.
 
-The built-in `merge_by_grain`, exposed as `merge.default()` in Python, aligns
-rows by target grain keys. Omission never selects it implicitly. See the
+The built-in `merge_by_grain` aligns rows by target grain keys. YAML can select
+it with `merge: default`. Omission never selects it implicitly. See the
 [Datasets and fragments](../concepts/dataset.md#fragments-and-datasets) for details.
 
 ### Grain relationships

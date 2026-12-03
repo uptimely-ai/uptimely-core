@@ -10,10 +10,6 @@ import pytest
 
 from uptimely import row_context as row_context_model
 from uptimely.spec import api, model
-from uptimely.spec.python import assembly
-from uptimely.spec.python import feature as python_feature
-from uptimely.spec.python import profile as python_profile
-from uptimely.spec.python import ref as python_ref
 from uptimely.spec.validation import spec as validation
 from uptimely.spec.validation.rules import (
     bindings,
@@ -145,23 +141,6 @@ def target(spec: model.Spec) -> model.Profile:
 
 def compute(spec: model.Spec) -> model.Operator:
     return target(spec).assembly["compute"]
-
-
-def _python_profile_with_missing_input() -> python_profile.Profile:
-    return python_profile.Profile(
-        id="source",
-        assembly=[
-            assembly.Operator(
-                id="compute",
-                inputs=[python_ref.input("missing")],
-                outputs=[python_feature.Feature(id="result")],
-                compute=assembly.Bind(
-                    python_ref.function("external:compute", returns="dataframe"),
-                    data=python_ref.profile().dataset,
-                ),
-            )
-        ],
-    )
 
 
 @pytest.mark.parametrize(
@@ -636,32 +615,3 @@ def test_load_spec_always_checks_document_structure(tmp_path: pathlib.Path, vali
 
     with pytest.raises(pydantic.ValidationError, match="spec_version"):
         api.load_spec(path, validate=validate)
-
-
-@pytest.mark.parametrize("validate", [False, True])
-def test_from_python_can_defer_semantic_validation(validate: bool) -> None:
-    profile = _python_profile_with_missing_input()
-
-    if validate:
-        with pytest.raises(ValueError, match="unknown input feature: missing"):
-            api.from_python(
-                profiles=[profile],
-                validate=validate,
-            )
-    else:
-        loaded = api.from_python(
-            profiles=[profile],
-            validate=validate,
-        )
-        with pytest.raises(ValueError, match="unknown input feature: missing"):
-            validation.validate_spec(loaded)
-
-
-@pytest.mark.parametrize("validate", [False, True])
-def test_from_python_always_checks_document_structure(validate: bool) -> None:
-    with pytest.raises(pydantic.ValidationError, match="unexpected"):
-        api.from_python(
-            profiles=[python_profile.Profile(id="source")],
-            functions={"invalid": {"unexpected": True}},
-            validate=validate,
-        )

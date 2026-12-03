@@ -3,7 +3,7 @@ from collections import abc
 import pytest
 
 from uptimely.spec import model as spec_model
-from uptimely.spec.python import Spec, assembly, dimension, merge, profile, ref
+from uptimely.spec.authoring import Spec, assembly, dimension, merge, profile, ref
 
 
 def _source(

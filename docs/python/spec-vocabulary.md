@@ -1,7 +1,6 @@
 # Spec vocabulary
 
 These modules provide shared types used when describing and checking a Spec.
-Most projects use the Python helpers in [Python authoring](../guides/python-authoring.md) instead.
 
 ## Function returns
 

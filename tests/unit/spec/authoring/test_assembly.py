@@ -5,9 +5,10 @@ import typing
 import polars as pl
 import pytest
 
+from uptimely.codebase.python import functions
 from uptimely.spec import arg_types
 from uptimely.spec import model as spec_model
-from uptimely.spec.python import assembly, feature, functions, ref, row_context
+from uptimely.spec.authoring import assembly, feature, ref, row_context
 
 
 @functions.function(returns="any")

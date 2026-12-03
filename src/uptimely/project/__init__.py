@@ -1,6 +1,6 @@
 """Project structure, defaults, and source environment."""
 
-from .defaults import DEFAULT_PROJECT_ROOT, DEFAULT_SPEC_ATTRIBUTE, DEFAULT_SRC_PATH
+from .defaults import DEFAULT_PROJECT_ROOT, DEFAULT_SRC_PATH
 from .paths import (
     ARTIFACTS_DIR,
     BUILD_EXECUTION_PLAN_FILE,
@@ -16,14 +16,12 @@ from .paths import (
     RUN_MANIFEST_FILE,
     RUN_OUTPUT_DIR,
     SPEC_JSON_ENTRY_FILE,
-    SPEC_PYTHON_ENTRY_FILE,
     SPEC_SOURCE_DIR,
     TEST_REPORT_FILE,
 )
 from .python_imports import expose
 from .spec_source import (
     JsonSpecSource,
-    PythonSpecSource,
     ResolvedSpecSource,
     SpecSourceResolver,
     YamlSpecSource,
@@ -41,17 +39,14 @@ __all__ = [
     "CONFIG_FILE",
     "DATA_DIR",
     "DEFAULT_PROJECT_ROOT",
-    "DEFAULT_SPEC_ATTRIBUTE",
     "DEFAULT_SRC_PATH",
     "EXPLORER_DATA_FILE",
     "FUNCTIONS_DIR",
     "JsonSpecSource",
-    "PythonSpecSource",
     "RUN_MANIFEST_FILE",
     "RUN_OUTPUT_DIR",
     "ResolvedSpecSource",
     "SPEC_JSON_ENTRY_FILE",
-    "SPEC_PYTHON_ENTRY_FILE",
     "SPEC_SOURCE_DIR",
     "TEST_REPORT_FILE",
     "SpecSourceResolver",

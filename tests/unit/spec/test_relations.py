@@ -6,7 +6,7 @@ from support import execution as execution_support
 
 from uptimely.compiler import compiler
 from uptimely.spec import model, serialization, validation
-from uptimely.spec.python import assembly, conversion, dimension, feature, merge, profile, ref
+from uptimely.spec.authoring import assembly, conversion, dimension, feature, merge, profile, ref
 from uptimely.spec.validation import errors
 
 

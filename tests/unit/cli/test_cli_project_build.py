@@ -265,17 +265,14 @@ def test_project_rebuild_replaces_previous_bundle(
     assert not (root / "artifacts/compile/execution_plan.json").exists()
 
 
-@pytest.mark.parametrize("source_kind", ["entrypoint", "json"])
 @pytest.mark.parametrize("debug", [False, True])
 def test_project_build_explicit_source_does_not_execute_workflow(
     tmp_path: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    source_kind: str,
     debug: bool,
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    monkeypatch.delitem(sys.modules, "declaration", raising=False)
     monkeypatch.delitem(sys.modules, "build_functions", raising=False)
     root = tmp_path / "project"
     root.mkdir()
@@ -313,26 +310,7 @@ def test_project_build_explicit_source_does_not_execute_workflow(
         ),
         encoding="utf-8",
     )
-    if source_kind != "json":
-        (root / "declaration.py").write_text(
-            "from uptimely.spec import python as api\n"
-            "from uptimely.spec.python import Bind, Feature, Operator, Profile\n"
-            "import build_functions\n"
-            "class Values(Profile):\n"
-            "    id = 'values'\n"
-            "    assembly = [Operator(\n"
-            "        id='read',\n"
-            "        outputs=[Feature(id='value')],\n"
-            "        compute=Bind(\n"
-            "            api.ref.function(build_functions.read, returns='dataframe'),\n"
-            "        ),\n"
-            "    )]\n"
-            "definition = api.Spec(profiles=[Values])\n",
-            encoding="utf-8",
-        )
-        arguments = ["--python-spec", "declaration:definition"]
-    else:
-        arguments = ["--json-spec", "source.json"]
+    arguments = ["--json-spec", "source.json"]
 
     if debug:
         arguments.extend(["--log-level", "debug"])
@@ -342,13 +320,12 @@ def test_project_build_explicit_source_does_not_execute_workflow(
     bundle = application.load_build_bundle(root)
     assert not result.err
     if debug:
-        spec_source = "declaration:definition" if source_kind != "json" else str(source)
         rows = [
             [cell.strip() for cell in line.split("|")[1:-1]]
             for line in result.out.splitlines()
             if line.startswith("|")
         ]
-        assert ["Spec", "Spec source", spec_source] in rows
+        assert ["Spec", "Spec source", str(source)] in rows
         assert ["Spec", "Number of functions", "1"] in rows
         assert ["Spec", "Number of profiles", "1"] in rows
         assert ["Spec", "Number of features", "1"] in rows

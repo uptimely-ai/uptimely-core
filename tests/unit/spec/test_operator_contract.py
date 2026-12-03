@@ -9,7 +9,7 @@ from uptimely import compiler, spec
 from uptimely.engine.runtime import bindings as bindings_module
 from uptimely.engine.runtime import state as state_module
 from uptimely.spec import model as spec_model
-from uptimely.spec.python import assembly, dimension, feature, merge, profile, ref
+from uptimely.spec.authoring import assembly, conversion, dimension, feature, merge, profile, ref
 
 workflow_events: list[str] = []
 
@@ -31,7 +31,7 @@ def test_feature_id_binding_orders_producer_before_consumer(
     engine_for_plan: execution_support.EngineFactory,
 ) -> None:
     workflow_events.clear()
-    document = spec.from_python(
+    document = conversion.to_model(
         profiles=[
             profile.Profile(
                 id="external",
@@ -64,7 +64,7 @@ def test_workflow_logical_features_order_execution_without_dataframes(
     engine_for_plan: execution_support.EngineFactory,
 ) -> None:
     workflow_events.clear()
-    document = spec.from_python(
+    document = conversion.to_model(
         profiles=[
             profile.Profile(
                 id="external",
@@ -104,7 +104,7 @@ def test_workflow_logical_features_order_execution_without_dataframes(
 
 
 def test_feature_graph_contains_workflow_without_logical_features() -> None:
-    document = spec.from_python(
+    document = conversion.to_model(
         profiles=[
             profile.Profile(
                 id="external",
@@ -172,7 +172,7 @@ def _spec() -> spec.Spec:
         id="id",
         resolutions=[dimension.Resolution(id="id", key="id", type="integer")],
     )
-    return spec.from_python(
+    return conversion.to_model(
         profiles=[
             profile.Profile(
                 id="observations",
@@ -413,7 +413,7 @@ def test_dimensional_operator_schedules_only_its_foreign_dataframe_dependency(
         id="region",
         resolutions=[dimension.Resolution(id="region", key="region", type="string")],
     )
-    spec_definition = spec.from_python(
+    spec_definition = conversion.to_model(
         profiles=[
             profile.Profile(
                 id="source",

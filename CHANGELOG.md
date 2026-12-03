@@ -8,6 +8,12 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 ## [Unreleased]
 
+### Breaking
+
+- Remove Python-authored Spec declarations and project-source support. Specs are
+  now authored in YAML or JSON, while Python remains supported for calculation
+  functions.
+
 ## [0.14.0] - 2026-12-01
 
 ### Added

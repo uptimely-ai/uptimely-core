@@ -7,9 +7,9 @@ import pydantic
 import pytest
 
 from uptimely import spec
-from uptimely.spec import python as python_spec
+from uptimely.spec import authoring as python_spec
 from uptimely.spec import serialization, validation
-from uptimely.spec.python import conversion
+from uptimely.spec.authoring import conversion
 
 
 def _document(profiles: object) -> dict[str, typing.Any]:

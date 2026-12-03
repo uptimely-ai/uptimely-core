@@ -1,9 +1,6 @@
 # Spec operations
 
-`uptimely.spec.api` provides functions to load a Spec or convert Python
-declarations.
-
-`from_python` accepts a sequence of Python profile declarations.
+`uptimely.spec.api` provides functions to load a Spec document.
 
 For loading and compilation examples, see
 [Python API examples](../guides/python-api-examples.md#loading-and-conversion).
@@ -18,7 +15,5 @@ For loading and compilation examples, see
       show_root_heading: false
       members:
         - load_spec
-        - load_python_spec
-        - from_python
 
 </div>

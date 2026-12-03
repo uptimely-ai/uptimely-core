@@ -52,8 +52,8 @@ def test_project_build_help(
         cli.main()
     assert error.value.code == 0
     result = capsys.readouterr()
-    assert "--python-spec MODULE:ATTRIBUTE" in result.out
     assert "--json-spec" in result.out
+    assert "--yaml-spec" in result.out
     assert "--project-root" in result.out
     assert "--features FEATURE" in result.out
     assert "--log-level" in result.out
@@ -65,10 +65,10 @@ def test_project_build_help(
     [
         [
             "build",
-            "--python-spec",
-            "module:attribute",
             "--json-spec",
             "source.json",
+            "--yaml-spec",
+            "source.yaml",
         ],
         ["build", "--output", "custom"],
         ["build", "--features"],

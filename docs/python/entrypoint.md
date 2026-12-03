@@ -7,11 +7,21 @@ Uptimely inspects function signatures before compilation and loads the function
 when the engine runs. Signature inspection is performed by the independent
 [Binding inspector](inspector.md), not by the compiler.
 
+Python calculation functions can use `uptimely.function` to attach reusable
+return, argument, and category metadata. Specs that reference these functions
+are authored in YAML or JSON.
+
 ```python
 # example
+from uptimely import function
 from uptimely.codebase.python import entrypoint
 
-function = entrypoint.Entrypoint("my_package.calculations:calculate").load()
+
+@function(category="calculate")
+def calculate() -> None: ...
+
+
+implementation = entrypoint.Entrypoint("my_package.calculations:calculate").load()
 ```
 
 Loading an entrypoint imports and runs the referenced module. Only load code
@@ -26,3 +36,10 @@ without importing the function module.
         - Entrypoint
         - Function
         - Module
+
+::: uptimely.codebase.python.functions
+    options:
+      heading_level: 2
+      show_root_heading: false
+      members:
+        - function

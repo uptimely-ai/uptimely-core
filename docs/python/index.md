@@ -5,13 +5,13 @@ hide:
 
 # Python API reference
 
-Find Python interfaces for authoring, building, and running analytics. The
+Find Python interfaces for loading, building, and running analytics. The
 reference pages show the public classes and functions, grouped by package.
 
 | Need | Reference |
 | --- | --- |
-| Declare profiles and calculations | [Python authoring](python.md) |
 | Load, validate, and write a Spec | [Spec](spec.md) |
+| Add reusable metadata to Python functions | [Python entrypoints](entrypoint.md) |
 | Resolve project paths, sources, and Python imports | [Project](project.md) |
 | Work with a configured project | [Application](application.md) |
 | Build or load a project bundle | [Builds and bundles](build.md) |
@@ -28,8 +28,9 @@ reference pages show the public classes and functions, grouped by package.
 | Use row windows in calculations | [Row-context utilities](row-context.md) |
 | Review shared argument and operator types | [Operator bindings](spec-vocabulary.md), [argument types](vocabulary-arguments.md), and [selectors](vocabulary-selectors.md) |
 
-Common classes are available from `uptimely`, including `Spec`, `Uptimely`,
-`Compiler`, and `Engine`. CLI commands and MCP tools have separate references.
+Common classes are available from `uptimely`, including `Uptimely`, `Compiler`,
+and `Engine`. Spec document models are in `uptimely.spec.model`. CLI commands
+and MCP tools have separate references.
 
 For a complete example, see the
 [repository examples](https://github.com/uptimely-ai/uptimely-core/tree/main/example).

@@ -1,10 +1,9 @@
-"""Python authoring declarations for spec."""
+"""Internal declaration helpers used to translate YAML specs."""
 
 from . import merge, ref
 from .assembly import Bind, Operator
 from .dimension import Dimension, Resolution
 from .feature import Feature, FeatureSet
-from .functions import function
 from .merge import default_merge
 from .profile import Order, Profile, ProfileRegistry
 from .references import Params
@@ -22,7 +21,6 @@ __all__ = [
     "Order",
     "Spec",
     "Params",
-    "function",
     "default_merge",
     "merge",
     "ref",

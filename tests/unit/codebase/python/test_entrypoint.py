@@ -8,7 +8,7 @@ from collections import abc
 import pytest
 
 from uptimely.codebase.python import entrypoint as shared_entrypoint
-from uptimely.spec.python import ref
+from uptimely.spec.authoring import ref
 
 pytestmark = pytest.mark.usefixtures("example_projects")
 

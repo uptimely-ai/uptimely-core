@@ -4,9 +4,9 @@ import typing
 import pytest
 
 from uptimely.spec import model
-from uptimely.spec.python import Profile, Resolution, Spec
-from uptimely.spec.python import dimension as dimension_api
-from uptimely.spec.python.dimension import Dimension
+from uptimely.spec.authoring import Profile, Resolution, Spec
+from uptimely.spec.authoring import dimension as dimension_api
+from uptimely.spec.authoring.dimension import Dimension
 from uptimely.spec.validation import errors, validate_spec
 from uptimely.spec.validation.rules import profiles as profile_rules
 from uptimely.spec.validation.rules import row_context as row_context_rules

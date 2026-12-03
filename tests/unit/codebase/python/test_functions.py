@@ -6,9 +6,11 @@ from collections.abc import Callable
 import polars as pl
 import pytest
 
+import uptimely
+from uptimely.codebase.python import functions
+from uptimely.spec import authoring
 from uptimely.spec import model as spec_model
-from uptimely.spec import python as authoring
-from uptimely.spec.python import functions, ref
+from uptimely.spec.authoring import ref
 
 
 def dataframe(value: pl.DataFrame) -> pl.DataFrame:
@@ -39,7 +41,7 @@ def args_callable(value: str) -> str:
     return value
 
 
-@authoring.function(returns="dataframe")
+@uptimely.function(returns="dataframe")
 def explicit_result(value: str) -> str:
     return value
 
@@ -56,9 +58,9 @@ def test_decorator_preserves_callable_identity() -> None:
 
 
 def test_public_decorator_and_module_exports_are_unambiguous() -> None:
-    module = importlib.import_module("uptimely.spec.python.functions")
-    assert authoring.functions is module
-    assert authoring.function is module.function
+    module = importlib.import_module("uptimely.codebase.python.functions")
+    assert functions is module
+    assert uptimely.function is module.function
 
 
 @pytest.mark.parametrize(

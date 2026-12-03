@@ -5,6 +5,7 @@ import uptimely.inspector as inspector
 import uptimely.plan as execution_plan
 import uptimely.spec as spec
 from uptimely.application import Params, ProjectConfig
+from uptimely.codebase.python import functions as function_metadata
 from uptimely.compiler.compiler import Compiler as CompilerImplementation
 from uptimely.compiler.graph import (
     InvocationGraph as InvocationGraphImplementation,
@@ -19,7 +20,6 @@ from uptimely.inspector import bindings as binding_inspector
 from uptimely.plan.models import ExecutionPlan, Invocation
 from uptimely.spec import feature_graph
 from uptimely.spec import model as spec_model
-from uptimely.spec import python as python_spec
 from uptimely.spec.feature_graph import (
     FeatureGraph,
     FeatureGraphBase,
@@ -46,9 +46,8 @@ def test_canonical_package_exports_preserve_object_identity() -> None:
     assert spec.Profile is ProfileModel
     assert spec.model.Profile is ProfileModel
     assert uptimely.load_spec is spec.load_spec
-    assert uptimely.from_python is spec.from_python
     assert uptimely.write_document is spec.write_document
-    assert uptimely.Dimension is python_spec.Dimension
+    assert uptimely.function is function_metadata.function
     assert uptimely.FeatureGraph is spec.FeatureGraph is FeatureGraph
     assert feature_graph.FeatureGraphBase is FeatureGraphBase
     assert feature_graph.FeatureGraphNodeMeta is FeatureGraphNodeMeta
@@ -66,18 +65,6 @@ def test_canonical_package_exports_preserve_object_identity() -> None:
     assert engine.EngineConfig is EngineConfig
     assert uptimely.application.Params is Params
     assert uptimely.application.ProjectConfig is ProjectConfig
-
-
-def test_root_authoring_exports_preserve_object_identity() -> None:
-    assert uptimely.Spec is python_spec.Spec
-    assert uptimely.Operator is python_spec.Operator
-    assert uptimely.Bind is python_spec.Bind is python_spec.assembly.Bind
-    assert uptimely.Profile is python_spec.Profile
-    assert python_spec.ProfileRegistry is python_spec.profile.ProfileRegistry
-    assert uptimely.Feature is python_spec.Feature
-    assert uptimely.Order is python_spec.Order
-    assert uptimely.function is python_spec.function
-    assert uptimely.ref is python_spec.ref
 
 
 def test_document_models_are_exported_from_focused_modules() -> None:

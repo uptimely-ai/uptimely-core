@@ -2,9 +2,8 @@
 
 import json
 
-from uptimely import default_merge, merge
 from uptimely.spec import model as spec_model
-from uptimely.spec.python import Spec, assembly, feature, profile, ref
+from uptimely.spec.authoring import Spec, assembly, feature, merge, profile, ref
 
 
 def _operator(operator_id: str, *, merge: assembly.Bind | None = None) -> assembly.Operator:
@@ -53,7 +52,7 @@ def test_default_merge_helper_returns_an_explicit_binding() -> None:
 
 
 def test_legacy_helper_remains_an_alias() -> None:
-    assert default_merge is merge.default
+    assert merge.default_merge is merge.default
 
 
 def test_json_round_trip_preserves_explicit_default_binding(tmp_path) -> None:

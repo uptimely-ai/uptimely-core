@@ -3,20 +3,21 @@ import typing
 
 import pytest
 
+from uptimely.codebase.python import functions as function_metadata
+from uptimely.spec import authoring
 from uptimely.spec import model as spec_model
-from uptimely.spec import python as authoring
-from uptimely.spec.python import conversion, merge, ref
+from uptimely.spec.authoring import conversion, merge, ref
 from uptimely.spec.validation import errors as validation_errors
 from uptimely.spec.validation import validate_spec
 
 
-@authoring.function(returns="dataframe")
+@function_metadata.function(returns="dataframe")
 def merge_frames(dataset: object | None, fragment: object) -> object:
     """Return the merged dataframe."""
     return dataset if dataset is not None else fragment
 
 
-@authoring.function(returns="dataframe")
+@function_metadata.function(returns="dataframe")
 def read_frames() -> object:
     """Return source observations."""
     return object()

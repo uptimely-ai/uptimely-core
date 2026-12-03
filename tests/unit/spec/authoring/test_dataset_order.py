@@ -8,8 +8,9 @@ import pytest
 from support import execution as execution_support
 
 from uptimely import compiler, spec
-from uptimely.spec import python as python_spec
+from uptimely.spec import authoring as python_spec
 from uptimely.spec import validation
+from uptimely.spec.authoring import conversion
 
 
 def _read_order_data() -> pl.DataFrame:
@@ -200,7 +201,7 @@ def test_profile_order_python_authoring_matches_json(
             python_spec.profile.Order(dimensions[1], "timestamp", direction="desc"),
         ],
     )
-    spec_definition = spec.from_python(profiles=[declaration], name="telemetry")
+    spec_definition = conversion.to_model(profiles=[declaration], name="telemetry")
     assert spec_definition.profiles["observations"].order == (
         _parse(tmp_path, ORDER).profiles["observations"].order
     )
@@ -220,14 +221,16 @@ def test_profile_order_python_authoring_validates_references() -> None:
         ],
     )
     with pytest.raises(validation.SpecError, match="order references a resolution"):
-        spec.from_python(
-            profiles=[
-                python_spec.profile.Profile(
-                    id="observations",
-                    grain=[machine.at("machine")],
-                    order=[python_spec.profile.Order(machine, "fleet", direction="asc")],
-                )
-            ]
+        validation.validate_spec(
+            conversion.to_model(
+                profiles=[
+                    python_spec.profile.Profile(
+                        id="observations",
+                        grain=[machine.at("machine")],
+                        order=[python_spec.profile.Order(machine, "fleet", direction="asc")],
+                    )
+                ]
+            )
         )
 
 
@@ -267,8 +270,8 @@ def test_profile_order_does_not_change_plan_or_sort_engine_rows(
             ),
         ],
     )
-    unordered = spec.from_python(profiles=[declaration])
-    ordered = spec.from_python(
+    unordered = conversion.to_model(profiles=[declaration])
+    ordered = conversion.to_model(
         profiles=[
             python_spec.profile.Profile(
                 id=declaration.id,
