@@ -50,6 +50,11 @@ def test_read_file_rejects_missing_columns_and_invalid_types(tmp_path: pathlib.P
         io.read_file(str(path), schema={"value": "float"}).collect()
 
 
+def test_read_file_validates_schema_before_reading(tmp_path: pathlib.Path) -> None:
+    with pytest.raises(ValueError, match="Unsupported column type for value: unknown"):
+        io.read_file(str(tmp_path / "missing.json"), schema={"value": "unknown"})
+
+
 @pytest.mark.parametrize("extension", ["csv", "json"])
 def test_write_file_creates_parent_and_writes_complete_profile(
     tmp_path: pathlib.Path, extension: str
@@ -70,3 +75,9 @@ def test_write_file_rejects_missing_features_and_unsupported_extensions(
         io.write_file(frame, ["efficiency"], str(tmp_path / "profile.csv"))
     with pytest.raises(ValueError, match="Unsupported file extension: .txt"):
         io.write_file(frame, [], str(tmp_path / "profile.txt"))
+
+
+def test_write_file_validates_features_before_collecting(tmp_path: pathlib.Path) -> None:
+    frame = pl.LazyFrame({"value": ["invalid"]}).select(pl.col("value").cast(pl.Int64))
+    with pytest.raises(ValueError, match="Missing profile features: efficiency"):
+        io.write_file(frame, ["efficiency"], str(tmp_path / "profile.csv"))

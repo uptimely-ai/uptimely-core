@@ -46,6 +46,7 @@ def read_pump_telemetry(
     ...     server_room_id="SR-A",
     ... )  # doctest: +SKIP
     """
+    ### COMPUTE ###
     pump_telemetry = (
         pl.read_json(pump_telemetry_source)
         .lazy()
@@ -116,15 +117,19 @@ def write_file(dataset: pl.LazyFrame, features: list[str], output: str) -> None:
     ...     "data/output/telemetry.csv",
     ... )  # doctest: +SKIP
     """
+    ### PREPARE ###
     output_path = pathlib.Path(output)
+
+    ### INPUT VALIDATION ###
     if output_path.suffix.lower() not in {".csv", ".json"}:
         raise ValueError(f"Unsupported file extension: {output_path.suffix}")
 
-    frame = dataset.collect()
-    missing_features = sorted(set(features) - set(frame.columns))
+    missing_features = sorted(set(features) - set(dataset.collect_schema().names()))
     if missing_features:
         raise ValueError("Missing profile features: " + ", ".join(missing_features))
 
+    ### COMPUTE ###
+    frame = dataset.collect()
     output_path.parent.mkdir(parents=True, exist_ok=True)
     if output_path.suffix.lower() == ".csv":
         frame.write_csv(output_path)
@@ -163,17 +168,19 @@ def read_file(
     ValueError
         If the file extension or a requested column type is unsupported.
     """
+    ### PREPARE ###
     path = pathlib.Path(source)
     suffix = path.suffix.lower()
-    if suffix == ".json":
-        dataset = pl.read_json(path).lazy()
-    elif suffix == ".csv":
-        dataset = pl.scan_csv(path)
-    else:
+
+    ### INPUT VALIDATION ###
+    if suffix not in {".json", ".csv"}:
         raise ValueError(f"Unsupported file extension: {suffix}")
     for column, dtype in schema.items():
         if dtype not in COLUMN_TYPES:
             raise ValueError(f"Unsupported column type for {column}: {dtype}")
+
+    ### COMPUTE ###
+    dataset = pl.read_json(path).lazy() if suffix == ".json" else pl.scan_csv(path)
     if schema:
         dataset = dataset.cast({column: COLUMN_TYPES[dtype] for column, dtype in schema.items()})
     if columns is not None:
@@ -202,10 +209,13 @@ def process_pump_external_workflow(source: str, output: str) -> None:
     --------
     >>> process_pump_external_workflow("input.csv", "results.csv")  # doctest: +SKIP
     """
+    ### PREPARE ###
+    output_path = pathlib.Path(output)
+
+    ### COMPUTE ###
     observations = pl.read_csv(source)
     result = observations.with_columns(
         (pl.col("measurement") / pl.col("reference_value")).alias("ratio")
     )
-    output_path = pathlib.Path(output)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     result.select("data_center_id", "server_room_id", "pump_id", "ratio").write_csv(output_path)

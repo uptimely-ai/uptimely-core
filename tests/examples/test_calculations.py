@@ -159,6 +159,19 @@ def test_aggregate_rejects_unsupported_method() -> None:
         analytics.aggregate(frame, {"temperature": "median"}, ["pump"])
 
 
+def test_aggregate_validates_all_methods_before_building_expressions(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    frame = pl.LazyFrame({"flow": [1.0], "temperature": [10.0]})
+
+    def unexpected_expression(*args: object, **kwargs: object) -> None:
+        pytest.fail("Aggregation expressions were built before validation completed")
+
+    monkeypatch.setattr(analytics.pl, "col", unexpected_expression)
+    with pytest.raises(ValueError, match="Unsupported aggregation method: median"):
+        analytics.aggregate(frame, {"flow": "max", "temperature": "median"}, [])
+
+
 @pytest.mark.parametrize("dimensions", [[], ["pump"]])
 def test_aggregate_multiple_methods_and_optional_renaming(dimensions: list[str]) -> None:
     frame = pl.LazyFrame(

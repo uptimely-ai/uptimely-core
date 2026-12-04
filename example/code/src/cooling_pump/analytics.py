@@ -47,8 +47,11 @@ def pump_mode(
     readings produce null unless the other reading establishes a warning.
     These limits are illustrative, not validated equipment limits.
     """
+    ### PREPARE ###
     temperature = pl.col(bearing_temperature)
     vibration = pl.col(vibration_rms)
+
+    ### COMPUTE ###
     temperature = pl.when(temperature.is_finite()).then(temperature)
     vibration = pl.when(vibration.is_finite()).then(vibration)
     warning = (temperature >= bearing_temperature_warning_limit) | (
@@ -89,6 +92,7 @@ def filter_rows(
     Filtered fragment with source keys and optional column renaming, including
     an empty fragment with the same schema when no rows match.
     """
+    ### COMPUTE ###
     return dataset.filter(pl.col(feature) == value).rename(rename)
 
 
@@ -113,6 +117,7 @@ def select_columns(
     -------
     Selected columns with optional renaming, preserving rows and nulls.
     """
+    ### COMPUTE ###
     # Example module import
     util.dummy_pass()
 
@@ -158,6 +163,7 @@ def aggregate(
     >>> aggregate(frame, {"flow": "max"}, [], {"flow": "max_flow"}).collect().to_dicts()
     [{'max_flow': 3.0}]
     """
+    ### INPUT VALIDATION ###
     if not aggregations:
         raise ValueError("At least one aggregation is required")
     unknown_columns = set(rename) - set(aggregations)
@@ -165,10 +171,13 @@ def aggregate(
         raise ValueError(
             f"Cannot rename non-aggregated columns: {', '.join(sorted(unknown_columns))}"
         )
-    expressions = []
-    for feature, method in aggregations.items():
+    for method in aggregations.values():
         if method not in SUPPORTED_AGGREGATIONS:
             raise ValueError(f"Unsupported aggregation method: {method}")
+
+    ### COMPUTE ###
+    expressions = []
+    for feature, method in aggregations.items():
         expressions.append(getattr(pl.col(feature), method)().alias(rename.get(feature, feature)))
     data_collapsed = (
         dataset.group_by(dimensions).agg(expressions) if dimensions else dataset.select(expressions)
@@ -212,6 +221,7 @@ def delta(
     >>> delta(frame, "temp", ["pump_id"], "ts", 1, "temp_delta").collect()["temp_delta"].to_list()
     [None, 1.5]
     """
+    ### COMPUTE ###
     data_vectorized = dataset.with_columns(
         pl.col(feature).diff(n=num_rows).over(partition_by, order_by=order_by).alias(output)
     )
@@ -254,6 +264,7 @@ def ratio(
     ... ].to_list()
     [0.5]
     """
+    ### COMPUTE ###
     numerator = functools.reduce(operator.mul, (pl.col(name) for name in numerator_features))
     denominator = functools.reduce(operator.mul, (pl.col(name) for name in denominator_features))
     data_vectorized = dataset.with_columns((scale * numerator / denominator).alias(output))
@@ -290,6 +301,7 @@ def subtract(
     >>> subtract(frame, "temperature", "ambient", "rise").collect()["rise"].to_list()
     [5.0]
     """
+    ### COMPUTE ###
     data_vectorized = dataset.with_columns((pl.col(feature) - pl.col(subtrahend)).alias(output))
     return data_vectorized
 
@@ -324,6 +336,7 @@ def extract_field(
     >>> extract_field(frame, "converged", "recommendation", "ok").collect()["ok"].to_list()
     [True]
     """
+    ### COMPUTE ###
     data_vectorized = dataset.with_columns(pl.col(column).struct.field(field).alias(output))
     return data_vectorized
 
@@ -365,8 +378,11 @@ def min_max_scale(
     >>> min_max_scale(frame, "score", 0.0, 1.0, [], "scaled").collect()["scaled"].to_list()
     [0.0, 0.5, 1.0]
     """
+    ### PREPARE ###
     _ = features
     column = pl.col(feature)
+
+    ### COMPUTE ###
     minimum = column.min()
     spread = column.max() - minimum
     expression = (
@@ -427,9 +443,14 @@ def operation_point_optimization(
     >>> result.collect()["recommendation"].to_list()[0]["converged"]
     True
     """
+    ### INPUT VALIDATION ###
     if method.lower() != "quantum":
         raise ValueError("Only 'quantum' method is supported.")
+
+    ### PREPARE ###
     pressure, flow, power, temperature, vibration = map(pl.col, optimization_features)
+
+    ### COMPUTE ###
     expression = pl.struct(
         recommended_flow_rate=flow,
         recommended_differential_pressure=pressure,
@@ -469,7 +490,10 @@ def pump_health_score(
     ... ].to_list()
     [0.25]
     """
+    ### PREPARE ###
     temperature_delta, vibration_delta, efficiency = map(pl.col, health_features)
+
+    ### COMPUTE ###
     data_vectorized = dataset.with_columns(
         (efficiency - temperature_delta.abs() / 10.0 - vibration_delta.abs() / 2.0).alias(output)
     )
@@ -493,4 +517,5 @@ def first_non_null_value(dataset: pl.LazyFrame, features: list[str], output: str
     -------
     Pump profile with the resolved capacity, preserving all source columns.
     """
+    ### COMPUTE ###
     return dataset.with_columns(pl.coalesce(features).alias(output))
