@@ -138,7 +138,7 @@ def test_test_command_uses_saved_source_and_preserves_run(
     example_project_factory: example_support.ProjectFactory,
 ) -> None:
     project, case_path, suite = _case_project(tmp_path, example_project_factory)
-    (project / "code" / "src" / "pump_analytics.py").write_text(
+    (project / "code" / "src" / "cooling_pump" / "analytics.py").write_text(
         'raise RuntimeError("live source must not be used")\n', encoding="utf-8"
     )
     test_data = project / "artifacts" / "test" / "data"
@@ -167,7 +167,7 @@ def test_test_command_uses_saved_source_and_preserves_run(
     assert saved_case["actual"] == saved_case["expected"]["return"]
     call = saved_case["call"]
     assert call == {
-        "function": "pump_analytics:aggregate",
+        "function": "cooling_pump.analytics:aggregate",
         "arguments": {
             "dataset": "$dataset",
             "aggregations": {"bearing_temperature": "max"},
@@ -190,7 +190,7 @@ def test_test_command_builds_before_running_cases(
     example_project_factory: example_support.ProjectFactory,
 ) -> None:
     project, case_path, suite = _case_project(tmp_path, example_project_factory)
-    source = project / "code" / "src" / "pump_analytics.py"
+    source = project / "code" / "src" / "cooling_pump" / "analytics.py"
     original = "getattr(pl.col(feature), method)().alias(rename.get(feature, feature))"
     changed = "(getattr(pl.col(feature), method)() + 1.0).alias(rename.get(feature, feature))"
     content = source.read_text(encoding="utf-8")

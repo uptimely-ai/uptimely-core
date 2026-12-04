@@ -5,9 +5,8 @@ import pathlib
 import tomllib
 
 import polars as pl
-import pump_analytics as analytics
-import pump_io as io
 import pytest
+from cooling_pump import analytics, io
 from support import examples as example_support
 from support import execution as execution_support
 

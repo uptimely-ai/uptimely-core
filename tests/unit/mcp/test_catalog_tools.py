@@ -157,7 +157,7 @@ async def test_describe_function_reports_bindings_and_derived_operator_usage(
     definition.functions.root["external_audit"] = spec_model.FunctionTemplate(
         id="external_audit",
         returns="any",
-        entrypoint="pump_analytics:aggregate",
+        entrypoint="cooling_pump.analytics:aggregate",
     )
     profile = definition.profiles["pump_telemetry"]
     profile.assembly["external_audit"] = spec_model.Operator(

@@ -2,8 +2,7 @@
 
 import inspect
 
-import pump_analytics as analytics
-import pump_io as io
+from cooling_pump import analytics, io
 
 from uptimely.explorer.sections import spec as spec_section
 

@@ -48,7 +48,7 @@ def _unknown_result_spec_configuration() -> dict:
     profile["features"]["unknown_start_output"] = {"type": "float"}
     profile["features"]["unknown_chain_output"] = {"type": "float"}
     profile["features"]["unknown_source_output"] = {"type": "float"}
-    entrypoint = "pump_util:dummy_pass"
+    entrypoint = "cooling_pump.util:dummy_pass"
     _add_unknown_result_operator(
         configuration,
         "unknown_start",
@@ -304,7 +304,7 @@ def test_compiler_emits_conform_invocation_with_its_dataset_dependency() -> None
     definition.functions.root["conform_auxiliary"] = spec_model.FunctionTemplate(
         id="conform_auxiliary",
         returns="dataframe",
-        entrypoint="pump_analytics:aggregate",
+        entrypoint="cooling_pump.analytics:aggregate",
         validate_signature=False,
         args={
             "source": spec_model.Argument(id="source", type="dataframe"),

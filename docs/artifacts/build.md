@@ -11,7 +11,10 @@ artifacts/
     ├── explorer.json
     ├── packages/
     │   └── project/
-    │       └── pump_analytics.py
+    │       └── cooling_pump/
+    │           ├── analytics.py
+    │           └── validation/
+    │               └── __init__.py
     └── runtime/
         └── pyproject.toml
 ```

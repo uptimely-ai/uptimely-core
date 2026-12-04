@@ -114,7 +114,7 @@ def test_project_build_packages_python_source_and_runtime_definition(
     }
     source = build.source_path
     assert source is not None
-    assert (source / "pump_analytics.py").is_file()
+    assert (source / "cooling_pump" / "analytics.py").is_file()
     assert build.requirements_file is not None
     assert build.requirements_file.read_bytes() == runtime
     assert not (build.root / "poetry.lock").exists()
