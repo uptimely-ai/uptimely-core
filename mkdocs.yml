@@ -102,8 +102,8 @@ nav:
         - Profile: concepts/profiles.md
         - Function templates: concepts/function-template.md
       - Codebase:
-          - Function: concepts/functions.md
-          - Dataframe: concepts/dataframe.md
+        - Function: concepts/functions.md
+        - Dataframe: concepts/dataframe.md
       - Build:
         - Inspector: concepts/inspector.md
         - Compiler: concepts/compiler.md
@@ -130,10 +130,15 @@ nav:
       - Basics:
           - YAML authoring: guides/yaml-authoring.md
           - Python API examples: guides/python-api-examples.md
-          - Validate execution: guides/runtime-validation.md
           - Preview results: guides/preview.md
-          - Diagnostics: guides/logging.md
+          - CLI diagnostics: guides/logging.md
           - Browse explorer: guides/explorer.md
+      - Validation:
+          - Overview: guides/validation-overview.md
+          - Spec validation: guides/spec-validation.md
+          - Implementation inspection: guides/inspection.md
+          - Runtime validation: guides/runtime-validation.md
+          - Automated tests: guides/automated-tests.md
       - Scaling up:
           - Reusing spec: guides/spec-reuse.md
           - Arrow interoperability: guides/arrow-interoperability.md
