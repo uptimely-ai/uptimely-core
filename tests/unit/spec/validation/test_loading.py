@@ -20,7 +20,7 @@ from uptimely.spec.validation.rules import (
 )
 from uptimely.spec.validation.rules import functions as function_rules
 from uptimely.spec.validation.rules.operators import contracts as operator_contracts
-from uptimely.spec.validation.rules.operators import dependencies
+from uptimely.spec.validation.rules.operators import dependencies, grain_relationships
 from uptimely.spec.validation.rules.operators import inputs as operator_inputs
 from uptimely.spec.validation.rules.operators import outputs as operator_outputs
 
@@ -237,7 +237,7 @@ def compute(spec: model.Spec) -> model.Operator:
             "multiple operator",
         ),
         (
-            operator_outputs.validate_collapse_output,
+            grain_relationships.validate_collapse_output,
             "collapse",
             lambda s: setattr(compute(s).interface, "outputs", ["$features.machine"]),
             "non-dimension feature",
@@ -302,31 +302,31 @@ def compute(spec: model.Spec) -> model.Operator:
             "requires argument type",
         ),
         (
-            operator_inputs.validate_source_feature,
+            grain_relationships.validate_source_feature,
             "collapse",
             lambda s: compute(s).interface.inputs.clear(),
             "must reference a source feature",
         ),
         (
-            operator_inputs.validate_feature_owner,
+            grain_relationships.validate_feature_owner,
             "collapse",
             lambda s: compute(s).interface.inputs.append("$features.missing"),
             "unknown input",
         ),
         (
-            operator_inputs.validate_source_count,
+            grain_relationships.validate_source_count,
             "collapse",
             lambda s: compute(s).interface.inputs.append("$features.x"),
             "belong to one profile",
         ),
         (
-            operator_inputs.validate_source_target,
+            grain_relationships.validate_source_target,
             "collapse",
             lambda s: setattr(compute(s).interface, "inputs", ["$features.x"]),
             "target profile",
         ),
         (
-            operator_inputs.validate_grouping_dimensions,
+            grain_relationships.validate_grouping_dimensions,
             "collapse",
             lambda s: (
                 s.dimensions["machine"].resolutions["machine"].__setattr__("parent", "fleet"),
@@ -342,7 +342,7 @@ def compute(spec: model.Spec) -> model.Operator:
             "grouping keys",
         ),
         (
-            operator_inputs.validate_source_features,
+            grain_relationships.validate_source_features,
             "collapse",
             lambda s: (
                 s.profiles["target"].features.update({"other": model.Feature(id="other")}),
@@ -352,7 +352,7 @@ def compute(spec: model.Spec) -> model.Operator:
             "outside source",
         ),
         (
-            operator_inputs.validate_source_dimensions,
+            grain_relationships.validate_source_dimensions,
             "collapse",
             lambda s: (
                 s.dimensions.update(
@@ -428,7 +428,7 @@ def compute(spec: model.Spec) -> model.Operator:
             "cannot declare",
         ),
         (
-            operator_contracts.validate_dimension_change,
+            grain_relationships.validate_dimension_change,
             "collapse",
             lambda s: (
                 s.dimensions.update(
@@ -450,7 +450,7 @@ def compute(spec: model.Spec) -> model.Operator:
             "unrelated grain relationship",
         ),
         (
-            operator_contracts.validate_dimension_change,
+            grain_relationships.validate_dimension_change,
             "conform",
             lambda s: (
                 s.dimensions.update(
@@ -475,7 +475,7 @@ def compute(spec: model.Spec) -> model.Operator:
             "unrelated grain relationship",
         ),
         (
-            operator_contracts.validate_dimension_expansion_input,
+            grain_relationships.validate_dimension_expansion_input,
             "expand",
             lambda s: compute(s).interface.inputs.clear(),
             "lower-dimensional",

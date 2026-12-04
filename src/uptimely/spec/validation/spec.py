@@ -17,7 +17,7 @@ from .rules import (
     row_context,
 )
 from .rules.operators import contracts as operator_contracts
-from .rules.operators import dependencies
+from .rules.operators import dependencies, grain_relationships
 from .rules.operators import inputs as operator_inputs
 from .rules.operators import outputs as operator_outputs
 
@@ -57,14 +57,14 @@ DECLARATION_CHECKS: tuple[Validator, ...] = (
     operator_outputs.validate_nonproducing_outputs,
     operator_outputs.validate_dimension_collision,
     operator_inputs.validate_input_scope,
-    operator_inputs.validate_source_feature,
+    grain_relationships.validate_source_feature,
     operator_contracts.validate_input_feature_source_count,
     operator_contracts.validate_feature_input_scope,
     bindings.validate_arguments,
     profile_identity.validate_order_dimension,
-    operator_outputs.validate_collapse_output,
+    grain_relationships.validate_collapse_output,
     operator_outputs.validate_output_feature,
-    operator_inputs.validate_feature_owner,
+    grain_relationships.validate_feature_owner,
     bindings.validate_selector_type,
     bindings.validate_selector_metadata,
     bindings.validate_merge_dataset,
@@ -72,23 +72,23 @@ DECLARATION_CHECKS: tuple[Validator, ...] = (
     operator_contracts.validate_dataframe_argument_profile_reference,
     operator_outputs.validate_current_feature_selector,
     operator_outputs.validate_unique_producer,
-    operator_inputs.validate_source_count,
+    grain_relationships.validate_source_count,
     operator_contracts.validate_dataframe_argument_selector,
-    operator_inputs.validate_source_target,
-    operator_inputs.validate_grouping_dimensions,
-    operator_inputs.validate_source_features,
-    operator_inputs.validate_source_dimensions,
+    grain_relationships.validate_source_target,
+    grain_relationships.validate_grouping_dimensions,
+    grain_relationships.validate_source_features,
+    grain_relationships.validate_source_dimensions,
     row_context.validate_row_context_profile_order,
     row_context.validate_dimension,
     operator_contracts.validate_dataframe_argument_profile_source,
     row_context.validate_dimension_type,
     row_context.validate_dimension_order,
     operator_contracts.validate_matching_keys,
-    operator_contracts.validate_dimension_change,
+    grain_relationships.validate_dimension_change,
     operator_contracts.validate_foreign_profile_argument,
     operator_contracts.validate_dataframe_argument_feature_source,
     operator_contracts.validate_dataframe_argument_features,
-    operator_contracts.validate_dimension_expansion_input,
+    grain_relationships.validate_dimension_expansion_input,
 )
 
 GRAPH_CHECKS: tuple[Validator, ...] = (dependencies.validate_operator_cycle,)

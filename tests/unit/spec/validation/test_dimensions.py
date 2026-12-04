@@ -10,7 +10,7 @@ from uptimely.spec.authoring.dimension import Dimension
 from uptimely.spec.validation import errors, validate_spec
 from uptimely.spec.validation.rules import profiles as profile_rules
 from uptimely.spec.validation.rules import row_context as row_context_rules
-from uptimely.spec.validation.rules.operators import contracts
+from uptimely.spec.validation.rules.operators import grain_relationships
 
 Document = dict[str, typing.Any]
 
@@ -281,7 +281,7 @@ def test_collapse_accepts_a_target_resolution_in_the_source_parent_chain() -> No
     document = _collapse_spec("fleet")
 
     assert document.grain_refines("target", "source")
-    assert contracts.validate_dimension_change(document) is None
+    assert grain_relationships.validate_dimension_change(document) is None
 
 
 def test_collapse_rejects_an_unrelated_target_resolution() -> None:
@@ -289,7 +289,7 @@ def test_collapse_rejects_an_unrelated_target_resolution() -> None:
 
     assert not document.grain_refines("target", "source")
     with pytest.raises(ValueError, match="unrelated grain relationship"):
-        contracts.validate_dimension_change(document)
+        grain_relationships.validate_dimension_change(document)
 
 
 def test_python_spec_infers_dimensions_and_resolutions_from_profile_grain() -> None:

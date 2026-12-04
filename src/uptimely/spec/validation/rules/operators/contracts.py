@@ -8,10 +8,6 @@ from uptimely.spec.validation import errors
 
 logger = logging.getLogger(__name__)
 
-EXPAND_INPUT_ERROR = (
-    "Expand operator must reference a declared feature from a lower-dimensional foreign profile"
-)
-
 
 def validate_dataframe_argument_profile_reference(spec: spec_model.Spec) -> None:
     """Require each dataframe argument to reference a profile."""
@@ -176,53 +172,6 @@ def validate_feature_input_scope(spec: spec_model.Spec) -> None:
         ):
             raise errors.SpecError(
                 f"Operator {key[1]} cannot declare feature inputs without a dataframe source",
-                code="invalid_mapping_feature_inputs",
-                path=(*spec.operator_paths[key], "interface", "inputs"),
-            )
-
-
-def validate_dimension_change(spec: spec_model.Spec) -> None:
-    """Reject dataframe sources with unresolved or unrelated target grains."""
-    logger.debug("Check dataframe source and target grain relationships")
-    for key, operator in spec.operator_items:
-        function = spec.functions.root.get(operator.compute.function)
-        if function is None or function.returns != "dataframe":
-            continue
-        relationships = operator.grain_relationships(spec, key)
-        for source_key in spec.dataframe_argument_profiles[key]:
-            relationship = relationships.get(source_key)
-            if relationship in {"same", "expand", "collapse"}:
-                continue
-            raise errors.SpecError(
-                f"Operator {key[1]} source profile {source_key} has an "
-                f"{relationship or 'unresolved'} grain relationship to target {key[0]}",
-                code="invalid_mapping_dimensions",
-                path=(*spec.operator_paths[key], "compute", "args"),
-            )
-
-
-def validate_dimension_expansion_input(spec: spec_model.Spec) -> None:
-    """Require dimensional expansion to use a feature from a lower-dimensional source."""
-    logger.debug("Check dimensional expansion inputs come from lower-dimensional sources")
-    for key, operator in spec.operator_items:
-        function = spec.functions.root.get(operator.compute.function)
-        if function is None or function.returns != "dataframe":
-            continue
-        relationships = operator.grain_relationships(spec, key)
-        lower = {
-            source
-            for source in spec.dataframe_argument_profiles[key]
-            if relationships.get(source) == "expand"
-        }
-        if not lower:
-            continue
-        if not any(
-            owner in lower
-            for feature in operator.input_features
-            for owner in spec.feature_owners.get(feature, [])
-        ):
-            raise errors.SpecError(
-                EXPAND_INPUT_ERROR,
                 code="invalid_mapping_feature_inputs",
                 path=(*spec.operator_paths[key], "interface", "inputs"),
             )

@@ -13,6 +13,7 @@ from uptimely.spec.validation.rules import (
 )
 from uptimely.spec.validation.rules import features as feature_rules
 from uptimely.spec.validation.rules.operators import contracts as contracts_validation
+from uptimely.spec.validation.rules.operators import grain_relationships
 from uptimely.spec.validation.rules.operators import inputs as operator_inputs
 
 SPEC_PATH = example_support.EXAMPLES_ROOT / "artifacts/build/spec.json"
@@ -90,10 +91,10 @@ def test_collapse_rules_report_their_own_fault_without_validating_bindings(
     else:
         document = spec.Spec.model_validate(configuration)
     with pytest.raises(ValueError, match=message):
-        operator_inputs.validate_source_feature(document)
-        operator_inputs.validate_feature_owner(document)
-        operator_inputs.validate_source_count(document)
-        operator_inputs.validate_source_target(document)
+        grain_relationships.validate_source_feature(document)
+        grain_relationships.validate_feature_owner(document)
+        grain_relationships.validate_source_count(document)
+        grain_relationships.validate_source_target(document)
     with pytest.raises(validation.SpecError, match="unknown arguments: unexpected"):
         bindings.validate_arguments(document)
 
@@ -114,7 +115,7 @@ def test_independent_rules_report_grouping_and_dimension_reference_faults() -> N
     operator["compute"]["args"]["unexpected"] = "$dimensions.missing"
     document = spec.Spec.model_validate(configuration)
     with pytest.raises(ValueError, match="grouping keys must exist in source"):
-        operator_inputs.validate_grouping_dimensions(document)
+        grain_relationships.validate_grouping_dimensions(document)
     with pytest.raises(validation.SpecError, match="unknown dimension: missing"):
         operator_inputs.validate_dimension_reference(document)
 

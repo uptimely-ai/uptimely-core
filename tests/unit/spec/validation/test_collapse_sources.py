@@ -7,7 +7,7 @@ from support import examples as example_support
 
 from uptimely import spec
 from uptimely.spec import validation
-from uptimely.spec.validation.rules.operators import inputs as operator_inputs
+from uptimely.spec.validation.rules.operators import grain_relationships
 
 SPEC_PATH = example_support.EXAMPLES_ROOT / "artifacts/build/spec.json"
 pytestmark = pytest.mark.usefixtures("example_projects")
@@ -46,9 +46,9 @@ def test_collapse_source_discovery_retains_invalid_candidates(
     source = facts[key]
 
     def validate_source() -> None:
-        operator_inputs.validate_source_feature(document)
-        operator_inputs.validate_feature_owner(document)
-        operator_inputs.validate_source_count(document)
+        grain_relationships.validate_source_feature(document)
+        grain_relationships.validate_feature_owner(document)
+        grain_relationships.validate_source_count(document)
 
     if message is not None:
         with pytest.raises(ValueError, match=message):
