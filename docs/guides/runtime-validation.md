@@ -1,9 +1,9 @@
 # Validate execution
 
-Runtime validation checks the data passed between functions against the
-analytical contracts in the saved plan. Use it to find missing columns,
-duplicate identifiers, unexpected types, and calculations that change data
-they promised to preserve.
+During an end-to-end run, the Engine can validate data passed between
+functions against the analytical contracts in the saved plan. These checks
+help find missing columns, duplicate identifiers, unexpected types, and
+calculations that change data they promised to preserve.
 
 ## Enable validation
 
@@ -32,9 +32,10 @@ checks or the [Python runtime preflight](python-setup.md#python-runtime-prefligh
 
 ## What is checked
 
-Checks follow each invocation's declared contract, not assumptions about what
-a function name means. Every validated invocation must have analytical
-semantics in the plan.
+At each computation step, the Engine checks that functions receive the expected input data and columns, and return results with the expected columns. It also checks that
+identifiers are valid and that operations preserve rows or existing data when
+their contract promises to do so. Merge results are checked for the expected
+combined columns.
 
 | Area | Checks |
 | --- | --- |
