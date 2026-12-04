@@ -82,9 +82,9 @@ def test_feature_graph_connects_operator_to_feature_outputs() -> None:
     )
 
     operator_function_ids = {operator.compute.function for operator in feature_graph.operators}
-    assert "aggregate" in operator_function_ids
-    assert "min_max_scale" in operator_function_ids
-    assert "extract_field" in operator_function_ids
+    assert "pump_analytics:aggregate" in operator_function_ids
+    assert "pump_analytics:min_max_scale" in operator_function_ids
+    assert "pump_analytics:extract_field" in operator_function_ids
     assert "LazyFrame.with_columns" in operator_function_ids
     assert "extract_converged_flag" not in operator_function_ids
     assert "extract_convergence_flag" not in operator_function_ids
@@ -92,7 +92,7 @@ def test_feature_graph_connects_operator_to_feature_outputs() -> None:
         node
         for node in feature_graph.graph
         if isinstance(node.reference, models.OperatorNode)
-        and node.reference.function.id == "extract_field"
+        and node.reference.function.id == "pump_analytics:extract_field"
     ]
     recommendation_outputs = {
         neighbor.reference.name

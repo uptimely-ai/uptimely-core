@@ -59,7 +59,7 @@ def test_hourly_warning_aggregates_all_measurements_in_one_operator(
         invocation
         for invocation in pump_bundle.execution_plan.invocations
         if invocation.semantics.profile_id == profile_id
-        and invocation.semantics.function_id == "aggregate"
+        and invocation.semantics.function_id == "pump_analytics:aggregate"
     ]
 
     assert len(invocations) == 1
@@ -197,17 +197,17 @@ def test_each_profile_publishes_its_features_with_the_shared_writer(
             for invocation in pump_bundle.execution_plan.invocations
             if (
                 invocation.semantics.profile_id == profile_id
-                and invocation.semantics.function_id == "write_file"
+                and invocation.semantics.function_id == "pump_io:write_file"
                 and invocation.semantics.is_sink
             )
         )
-        assert writer.semantics.function_id == "write_file"
+        assert writer.semantics.function_id == "pump_io:write_file"
         assert set(writer.arguments["features"]) == feature_ids
         assert writer.arguments["output"] == f"$paths.{output_path}"
 
     assert not any(
         invocation.semantics.profile_id == "pump_telemetry_when_warning"
-        and invocation.semantics.function_id == "write_file"
+        and invocation.semantics.function_id == "pump_io:write_file"
         and invocation.semantics.is_sink
         for invocation in pump_bundle.execution_plan.invocations
     )

@@ -24,7 +24,7 @@ def isolate_package_index() -> abc.Iterator[None]:
 
 def test_inspector_reports_unreadable_function_signatures() -> None:
     spec_definition = spec.load_spec(SPEC_PATH)
-    spec_definition.functions["ratio"].entrypoint = "invalid-entrypoint"
+    spec_definition.functions["pump_analytics:ratio"].entrypoint = "invalid-entrypoint"
 
     with pytest.raises(ValueError, match="Invalid entrypoint 'invalid-entrypoint'"):
         BindingInspection.inspect_spec(spec_definition)
@@ -32,8 +32,10 @@ def test_inspector_reports_unreadable_function_signatures() -> None:
 
 def test_inspector_still_checks_other_functions_when_a_signature_is_disabled() -> None:
     spec_definition = spec.load_spec(SPEC_PATH)
-    spec_definition.functions["ratio"].validate_signature = False
-    spec_definition.functions["aggregate"].entrypoint = "uptimely_test_missing_dependency:calculate"
+    spec_definition.functions["pump_analytics:ratio"].validate_signature = False
+    spec_definition.functions[
+        "pump_analytics:aggregate"
+    ].entrypoint = "uptimely_test_missing_dependency:calculate"
 
     with pytest.raises(
         ValueError, match="Could not read signature.*uptimely_test_missing_dependency"
@@ -53,7 +55,7 @@ def test_inspector_skips_disabled_return_annotation_validation(
     )
     monkeypatch.syspath_prepend(str(tmp_path))
     spec_definition = spec.load_spec(SPEC_PATH)
-    function = spec_definition.functions["ratio"]
+    function = spec_definition.functions["pump_analytics:ratio"]
     function.entrypoint = f"{package_name}.calculation:calculate"
     function.validate_signature = False
 
@@ -79,7 +81,9 @@ def test_inspector_reports_unresolved_signature_annotations(
     )
     monkeypatch.syspath_prepend(str(tmp_path))
     spec_definition = spec.load_spec(SPEC_PATH)
-    spec_definition.functions["ratio"].entrypoint = f"{package_name}.calculation:calculate"
+    spec_definition.functions[
+        "pump_analytics:ratio"
+    ].entrypoint = f"{package_name}.calculation:calculate"
 
     with pytest.raises(ValueError, match="Could not read signature.*MissingAnnotation"):
         BindingInspection.inspect_spec(spec_definition)
@@ -102,7 +106,9 @@ def test_inspector_reports_uninspectable_signatures(
     )
     monkeypatch.syspath_prepend(str(tmp_path))
     spec_definition = spec.load_spec(SPEC_PATH)
-    spec_definition.functions["ratio"].entrypoint = f"{package_name}.calculation:calculate"
+    spec_definition.functions[
+        "pump_analytics:ratio"
+    ].entrypoint = f"{package_name}.calculation:calculate"
 
     with pytest.raises(ValueError, match="Could not read signature"):
         BindingInspection.inspect_spec(spec_definition)

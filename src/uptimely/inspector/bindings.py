@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 
 _ATOMIC_ANNOTATION_TYPES: typing.Final[dict[str, type[object]]] = {
     arg_types.STRING: str,
+    arg_types.COLUMN_NAME: str,
     arg_types.INTEGER: int,
     arg_types.FLOAT: float,
     arg_types.BOOLEAN: bool,

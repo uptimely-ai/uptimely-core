@@ -243,7 +243,7 @@ def test_collapse_inferred_dimensions_must_exist_in_source(tmp_path: pathlib.Pat
 
 def test_collapse_catalog_requires_function_entrypoint(tmp_path: pathlib.Path) -> None:
     configuration = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
-    configuration["functions"]["aggregate"].pop("entrypoint")
+    configuration["functions"]["pump_analytics:aggregate"].pop("entrypoint")
     path = tmp_path / "missing_entrypoint.json"
     path.write_text(json.dumps(configuration), encoding="utf-8")
     with pytest.raises(ValueError, match="entrypoint"):
@@ -263,7 +263,7 @@ def test_function_contract_validates_dataframe_inputs_and_return(
     configuration = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
     if field == "returns":
         configuration["functions"]["invalid_aggregate"] = {
-            **configuration["functions"]["aggregate"],
+            **configuration["functions"]["pump_analytics:aggregate"],
             field: value,
         }
         configuration["profiles"]["pump"]["assembly"]["bearing_temperature_by_pump"]["compute"][

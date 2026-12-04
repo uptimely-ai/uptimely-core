@@ -78,7 +78,7 @@ async def test_list_functions_returns_callable_contracts(state: mcp_state.Server
     """list_functions returns each function id, category, and return contract."""
     payload = await _call(state, "list_functions")
     assert {
-        "id": "pump_health_score",
+        "id": "pump_analytics:pump_health_score",
         "category": "calculate",
         "returns": "dataframe",
     } in payload
@@ -88,10 +88,12 @@ async def test_list_functions_returns_callable_contracts(state: mcp_state.Server
 async def test_describe_function_resolves_signature(state: mcp_state.ServerState) -> None:
     """describe_function returns declared args and the resolved Python signature."""
     operator_id = _operator_id_for_output(state, "pump_telemetry", "pump_health_score")
-    payload = await _call(state, "describe_function", {"function_id": "pump_health_score"})
+    payload = await _call(
+        state, "describe_function", {"function_id": "pump_analytics:pump_health_score"}
+    )
     assert payload["category"] == "calculate"
     assert payload["entrypoint"].endswith(":pump_health_score")
-    assert payload["declared_args"]["health_features"]["type"] == "array[string]"
+    assert payload["declared_args"]["health_features"]["type"] == "array[column_name]"
     assert payload["python_signature_validation"] == "enabled"
     assert payload["python_signature"]["returns"] == "polars.LazyFrame"
     assert payload["declared_returns"] == "dataframe"
@@ -131,7 +133,7 @@ async def test_describe_function_skips_disabled_signature_without_importing_pare
 
     bundle = state.load_bundle()
     definition = bundle.spec_definition.model_copy(deep=True)
-    function = definition.functions["pump_health_score"]
+    function = definition.functions["pump_analytics:pump_health_score"]
     function.entrypoint = "mcp_signature_validation_fixture.calculation:calculate"
     function.validate_signature = False
     state.bundle = dataclasses.replace(bundle, spec_definition=definition)
@@ -143,7 +145,7 @@ async def test_describe_function_skips_disabled_signature_without_importing_pare
     assert described["python_signature"] is None
     assert described["entrypoint"] == function.entrypoint
     assert described["declared_returns"] == "dataframe"
-    assert described["declared_args"]["health_features"]["type"] == "array[string]"
+    assert described["declared_args"]["health_features"]["type"] == "array[column_name]"
 
 
 @pytest.mark.anyio
@@ -227,7 +229,7 @@ async def test_describe_feature_reports_dependencies(
 ) -> None:
     """describe_feature reports direct, transitive, and input dependencies."""
     payload = await _call(state, "describe_feature", {"feature_id": "pump_health_score"})
-    assert payload["function"] == "pump_health_score"
+    assert payload["function"] == "pump_analytics:pump_health_score"
     assert payload["profile"] == "pump_telemetry"
     assert payload["direct_dependencies"] == [
         "bearing_temperature_delta",
@@ -367,7 +369,7 @@ async def test_list_operators_reports_bindings_and_scope(state: mcp_state.Server
     assert operator == {
         "profile": "pump_telemetry",
         "operator": operator_id,
-        "bindings": {"compute": "pump_health_score"},
+        "bindings": {"compute": "pump_analytics:pump_health_score"},
         "input_features": [
             "bearing_temperature_delta",
             "vibration_delta",

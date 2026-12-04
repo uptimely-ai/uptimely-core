@@ -196,7 +196,9 @@ def test_project_build_uses_configured_dataframe_classes(
         updated.replace(") -> pl.LazyFrame:", ") -> custom_frames.CustomFrame:"),
         encoding="utf-8",
     )
-    with pytest.raises(application_module.ProjectBuildError, match="Explicit returns metadata"):
+    with pytest.raises(
+        application_module.ProjectBuildError, match="expected a registered dataframe class"
+    ):
         application_module.Uptimely(root).build()
 
     config = root / "uptimely.toml"
@@ -210,7 +212,7 @@ def test_project_build_uses_configured_dataframe_classes(
     app = application_module.Uptimely(root)
     build = app.build(src_path=pathlib.Path("code/src"))
 
-    assert build.spec_definition.functions["read_file"].returns == "dataframe"
+    assert build.spec_definition.functions["pump_io:read_file"].returns == "dataframe"
 
 
 def test_project_config_rejects_multiple_spec_sources_and_invalid_preview_rows(

@@ -110,7 +110,7 @@ def test_build_snapshot_preserves_complete_function_example(
         (example_projects / application.EXPLORER_DATA_FILE).read_text(encoding="utf-8")
     )
     configuration = snapshot["catalogs"]["configuration"]["functions"]
-    function = configuration["operation_point_optimization"]
+    function = configuration["pump_analytics:operation_point_optimization"]
     examples = function["doc"]["examples"]
 
     assert len(examples) == 1
@@ -118,9 +118,9 @@ def test_build_snapshot_preserves_complete_function_example(
     assert '\n)\nfeatures = ["pressure", "flow", "power", "temp", "vib"]\n' in examples[0]
     assert examples[0].endswith('["converged"]\nTrue')
     assert (
-        snapshot["catalogs"]["function_groups"]["estimate"]["operation_point_optimization"]["doc"][
-            "examples"
-        ]
+        snapshot["catalogs"]["function_groups"]["estimate"][
+            "pump_analytics:operation_point_optimization"
+        ]["doc"]["examples"]
         == examples
     )
 
@@ -187,15 +187,15 @@ def test_topology_shows_logical_score_inputs_not_same_stage_dataframe_order(
         node["function_id"]: node
         for node in topology["nodes"]
         if node["profile_id"] == "pump_telemetry"
-        and node["function_id"] in {"ratio", "pump_health_score"}
+        and node["function_id"] in {"pump_analytics:ratio", "pump_analytics:pump_health_score"}
     }
     deltas = [
         node
         for node in topology["nodes"]
-        if node["profile_id"] == "pump_telemetry" and node["function_id"] == "delta"
+        if node["profile_id"] == "pump_telemetry" and node["function_id"] == "pump_analytics:delta"
     ]
-    ratio = nodes["ratio"]
-    score = nodes["pump_health_score"]
+    ratio = nodes["pump_analytics:ratio"]
+    score = nodes["pump_analytics:pump_health_score"]
     assert len(deltas) == 2
     assert all(delta["stage"] == ratio["stage"] for delta in deltas)
     links = {(link["source"], link["target"]) for link in topology["links"]}
@@ -207,7 +207,7 @@ def test_topology_shows_logical_score_inputs_not_same_stage_dataframe_order(
     score_operator = next(
         node
         for node in feature_graph["nodes"]
-        if node.get("is_operator") and node.get("function_id") == "pump_health_score"
+        if node.get("is_operator") and node.get("function_id") == "pump_analytics:pump_health_score"
     )
     features_by_id = {node["id"]: node.get("feature_id") for node in feature_graph["nodes"]}
     assert {
@@ -226,27 +226,35 @@ def test_presentation_captures_project_source_in_catalog_and_snapshot(
         pump_bundle.spec_definition, pump_bundle.execution_plan, project_root=root
     )
     serialized = json.loads(presentation.serialize_presentation_data(data))
-    function = serialized["catalogs"]["configuration"]["functions"]["ratio"]
+    function = serialized["catalogs"]["configuration"]["functions"]["pump_analytics:ratio"]
     assert function["source_origin"] == "project"
-    assert serialized["catalogs"]["function_groups"]["calculate"]["ratio"]["source_origin"] == (
-        "project"
+    assert (
+        serialized["catalogs"]["function_groups"]["calculate"]["pump_analytics:ratio"][
+            "source_origin"
+        ]
+        == "project"
     )
 
 
 def test_presentation_captures_installed_distribution_origin(
     pump_bundle: application.BuildBundle, tmp_path: pathlib.Path
 ) -> None:
-    pump_bundle.spec_definition.functions["ratio"].entrypoint = "polars:thread_pool_size"
+    pump_bundle.spec_definition.functions[
+        "pump_analytics:ratio"
+    ].entrypoint = "polars:thread_pool_size"
 
     data = presentation.build_presentation_data(
         pump_bundle.spec_definition, pump_bundle.execution_plan, project_root=tmp_path
     )
     serialized = json.loads(presentation.serialize_presentation_data(data))
-    function = serialized["catalogs"]["configuration"]["functions"]["ratio"]
+    function = serialized["catalogs"]["configuration"]["functions"]["pump_analytics:ratio"]
     assert function["source_origin"] == "third_party"
     assert function["source_distribution"] == "polars"
-    assert serialized["catalogs"]["function_groups"]["calculate"]["ratio"]["source_origin"] == (
-        "third_party"
+    assert (
+        serialized["catalogs"]["function_groups"]["calculate"]["pump_analytics:ratio"][
+            "source_origin"
+        ]
+        == "third_party"
     )
 
 
@@ -258,14 +266,14 @@ def test_reexport_uses_implementation_origin_not_local_module(
     )
     monkeypatch.syspath_prepend(str(tmp_path))
     pump_bundle.spec_definition.functions[
-        "ratio"
+        "pump_analytics:ratio"
     ].entrypoint = "reexport_provenance_fixture:calculate"
 
     data = presentation.build_presentation_data(
         pump_bundle.spec_definition, pump_bundle.execution_plan, project_root=tmp_path
     )
 
-    function = data["catalogs"]["configuration"]["functions"]["ratio"]
+    function = data["catalogs"]["configuration"]["functions"]["pump_analytics:ratio"]
     assert function["source_origin"] == "third_party"
     assert function["source_distribution"] == "polars"
 
@@ -282,7 +290,7 @@ def test_project_build_persists_source_origin(
     )
     monkeypatch.syspath_prepend(str(tmp_path))
     pump_bundle.spec_definition.functions[
-        "ratio"
+        "pump_analytics:ratio"
     ].entrypoint = "source_provenance_fixture:calculate"
     source = tmp_path / "source.json"
     spec.write_document(pump_bundle.spec_definition, source)
@@ -290,7 +298,13 @@ def test_project_build_persists_source_origin(
     application.build(tmp_path, json_spec=source)
 
     snapshot = json.loads((tmp_path / application.EXPLORER_DATA_FILE).read_text(encoding="utf-8"))
-    assert snapshot["catalogs"]["configuration"]["functions"]["ratio"]["source_origin"] == "project"
-    assert snapshot["catalogs"]["function_groups"]["calculate"]["ratio"]["source_origin"] == (
-        "project"
+    assert (
+        snapshot["catalogs"]["configuration"]["functions"]["pump_analytics:ratio"]["source_origin"]
+        == "project"
+    )
+    assert (
+        snapshot["catalogs"]["function_groups"]["calculate"]["pump_analytics:ratio"][
+            "source_origin"
+        ]
+        == "project"
     )
