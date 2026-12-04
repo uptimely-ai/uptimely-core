@@ -5,8 +5,8 @@ import datetime
 import json
 import pathlib
 
-import pump_analytics as analytics
 import pytest
+from cooling_pump import analytics
 from support import examples as example_support
 
 from uptimely import application, spec

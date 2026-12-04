@@ -42,10 +42,10 @@ reading data or by transforming another profile.
 | --- | --- |
 | `data/input/` | Synthetic telemetry, asset metadata, constants, and external workflow inputs. |
 | `data/output/` | Materialized profile results written by the workflow. |
-| `code/src/pump_analytics.py` | Analytical calculations and profile transformations. |
-| `code/src/pump_io.py` | Input readers, output writers, and the sample external workflow. |
-| `code/src/pump_merge.py` | Custom merge for external measurements. |
-| `code/src/pump_util.py` | Small helper used by the analytical functions. |
+| `code/src/cooling_pump/analytics.py` | Analytical calculations and profile transformations. |
+| `code/src/cooling_pump/io.py` | Input readers, output writers, and the sample external workflow. |
+| `code/src/cooling_pump/merge.py` | Custom merge for external measurements. |
+| `code/src/cooling_pump/util.py` | Small helper used by the analytical functions. |
 | `code/pyproject.toml` | Python runtime dependencies. |
 | `code/init.sh` | Installs uv if needed and syncs the code development environment. |
 | `code/.devcontainer/` | Development container configuration. |

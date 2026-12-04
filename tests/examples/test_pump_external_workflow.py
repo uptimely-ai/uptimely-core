@@ -4,8 +4,8 @@ import pathlib
 import tomllib
 
 import polars as pl
-import pump_merge as merge
 import pytest
+from cooling_pump import merge
 from support import examples as example_support
 from support import execution as execution_support
 
@@ -110,7 +110,7 @@ def test_selected_workflow_ignores_returns_and_reports_failures(
     fails: bool,
 ) -> None:
     root = example_project_factory(tmp_path / "example", features=("measurement",))
-    source = root / "code" / "src" / "pump_io.py"
+    source = root / "code" / "src" / "cooling_pump" / "io.py"
     statement = "raise RuntimeError('workflow failed')" if fails else "return {'ignored': True}"
     source.write_text(
         source.read_text(encoding="utf-8")
@@ -122,7 +122,7 @@ def test_selected_workflow_ignores_returns_and_reports_failures(
     workflow = next(
         item for item in bundle.execution_plan.invocations if item.semantics.is_workflow
     )
-    result = app.run(src_path=source.parent)
+    result = app.run(src_path=source.parents[1])
     assert result.invocation_statuses[workflow.id] == ("failed" if fails else "succeeded")
     if fails:
         assert "workflow failed" in result.failures[workflow.id]
@@ -141,7 +141,7 @@ def test_saved_build_keeps_running_bundled_workflow_after_source_edit(
     expected = output.read_bytes()
     output.unlink()
 
-    source = root / "code" / "src" / "pump_io.py"
+    source = root / "code" / "src" / "cooling_pump" / "io.py"
     source.write_text("raise RuntimeError('edited after build')\n", encoding="utf-8")
 
     assert app.run().failures == {}

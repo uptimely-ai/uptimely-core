@@ -12,7 +12,7 @@ LazyFrame.with_columns:
 pump_analytics:pump_mode:
   category: calculate
   returns: dataframe
-  entrypoint: pump_analytics:pump_mode
+  entrypoint: cooling_pump.analytics:pump_mode
   args:
     dataset:
       type: dataframe
@@ -31,7 +31,7 @@ pump_analytics:pump_mode:
 pump_analytics:filter_rows:
   category: select
   returns: dataframe
-  entrypoint: pump_analytics:filter_rows
+  entrypoint: cooling_pump.analytics:filter_rows
   args:
     dataset:
       type: dataframe
@@ -46,7 +46,7 @@ pump_analytics:filter_rows:
 pump_analytics:select_columns:
   category: select
   returns: dataframe
-  entrypoint: pump_analytics:select_columns
+  entrypoint: cooling_pump.analytics:select_columns
   args:
     dataset:
       type: dataframe
@@ -59,7 +59,7 @@ pump_analytics:select_columns:
 pump_analytics:aggregate:
   category: aggregate
   returns: dataframe
-  entrypoint: pump_analytics:aggregate
+  entrypoint: cooling_pump.analytics:aggregate
   args:
     dataset:
       type: dataframe
@@ -74,7 +74,7 @@ pump_analytics:aggregate:
 pump_analytics:delta:
   category: calculate
   returns: dataframe
-  entrypoint: pump_analytics:delta
+  entrypoint: cooling_pump.analytics:delta
   args:
     dataset:
       type: dataframe
@@ -93,7 +93,7 @@ pump_analytics:delta:
 pump_analytics:ratio:
   category: calculate
   returns: dataframe
-  entrypoint: pump_analytics:ratio
+  entrypoint: cooling_pump.analytics:ratio
   args:
     dataset:
       type: dataframe
@@ -110,7 +110,7 @@ pump_analytics:ratio:
 pump_analytics:subtract:
   category: calculate
   returns: dataframe
-  entrypoint: pump_analytics:subtract
+  entrypoint: cooling_pump.analytics:subtract
   args:
     dataset:
       type: dataframe
@@ -125,7 +125,7 @@ pump_analytics:subtract:
 pump_analytics:extract_field:
   category: select
   returns: dataframe
-  entrypoint: pump_analytics:extract_field
+  entrypoint: cooling_pump.analytics:extract_field
   args:
     dataset:
       type: dataframe
@@ -140,7 +140,7 @@ pump_analytics:extract_field:
 pump_analytics:min_max_scale:
   category: calculate
   returns: dataframe
-  entrypoint: pump_analytics:min_max_scale
+  entrypoint: cooling_pump.analytics:min_max_scale
   args:
     dataset:
       type: dataframe
@@ -159,7 +159,7 @@ pump_analytics:min_max_scale:
 pump_analytics:operation_point_optimization:
   category: estimate
   returns: dataframe
-  entrypoint: pump_analytics:operation_point_optimization
+  entrypoint: cooling_pump.analytics:operation_point_optimization
   args:
     dataset:
       type: dataframe
@@ -176,7 +176,7 @@ pump_analytics:operation_point_optimization:
 pump_analytics:pump_health_score:
   category: calculate
   returns: dataframe
-  entrypoint: pump_analytics:pump_health_score
+  entrypoint: cooling_pump.analytics:pump_health_score
   args:
     dataset:
       type: dataframe
@@ -189,7 +189,7 @@ pump_analytics:pump_health_score:
 pump_analytics:first_non_null_value:
   category: calculate
   returns: dataframe
-  entrypoint: pump_analytics:first_non_null_value
+  entrypoint: cooling_pump.analytics:first_non_null_value
   args:
     dataset:
       type: dataframe
@@ -202,7 +202,7 @@ pump_analytics:first_non_null_value:
 pump_io:read_pump_telemetry:
   category: read
   returns: dataframe
-  entrypoint: pump_io:read_pump_telemetry
+  entrypoint: cooling_pump.io:read_pump_telemetry
   args:
     pump_telemetry_source:
       type: string
@@ -213,7 +213,7 @@ pump_io:read_pump_telemetry:
 pump_io:write_file:
   category: write
   returns: none
-  entrypoint: pump_io:write_file
+  entrypoint: cooling_pump.io:write_file
   args:
     dataset:
       type: dataframe
@@ -226,7 +226,7 @@ pump_io:write_file:
 pump_io:read_file:
   category: read
   returns: dataframe
-  entrypoint: pump_io:read_file
+  entrypoint: cooling_pump.io:read_file
   args:
     source:
       type: string
@@ -239,7 +239,7 @@ pump_io:read_file:
 pump_io:process_pump_external_workflow:
   category: workflow
   returns: any
-  entrypoint: pump_io:process_pump_external_workflow
+  entrypoint: cooling_pump.io:process_pump_external_workflow
   args:
     source:
       type: string
@@ -250,7 +250,7 @@ pump_io:process_pump_external_workflow:
 pump_merge:merge_pump_inputs:
   category: merge
   returns: dataframe
-  entrypoint: pump_merge:merge_pump_inputs
+  entrypoint: cooling_pump.merge:merge_pump_inputs
   args:
     dataset:
       type: dataframe | null

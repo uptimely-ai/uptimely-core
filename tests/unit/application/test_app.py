@@ -189,7 +189,7 @@ def test_project_build_uses_configured_dataframe_classes(
     (source / "custom_frames.py").write_text(
         "import polars as pl\nclass CustomFrame(pl.LazyFrame):\n    pass\n", encoding="utf-8"
     )
-    io_file = source / "pump_io.py"
+    io_file = source / "cooling_pump" / "io.py"
     original = io_file.read_text(encoding="utf-8")
     updated = original.replace("import polars as pl", "import polars as pl\nimport custom_frames")
     io_file.write_text(

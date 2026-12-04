@@ -126,10 +126,12 @@ def test_project_build_examples(
         "explorer.json",
         "spec.json",
         "packages/project/__init__.py",
-        "packages/project/pump_analytics.py",
-        "packages/project/pump_io.py",
-        "packages/project/pump_merge.py",
-        "packages/project/pump_util.py",
+        "packages/project/cooling_pump/__init__.py",
+        "packages/project/cooling_pump/analytics.py",
+        "packages/project/cooling_pump/io.py",
+        "packages/project/cooling_pump/merge.py",
+        "packages/project/cooling_pump/util.py",
+        "packages/project/cooling_pump/validation/__init__.py",
         "runtime/pyproject.toml",
     }
     assert bundle.manifest.artifacts.execution_plan == "plan.json"

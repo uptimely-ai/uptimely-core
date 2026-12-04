@@ -123,7 +123,7 @@ profiles:
     grain: [machine.pump]
     assembly:
       aggregate:
-        function: pump_analytics:aggregate
+        function: cooling_pump.analytics:aggregate
         input: readings
         merge: default
         args:
@@ -150,7 +150,7 @@ profiles:
     assert operator.merge is not None
     assert operator.merge.function == "merge_by_grain"
     function = document.functions["aggregate"]
-    assert function.entrypoint == "pump_analytics:aggregate"
+    assert function.entrypoint == "cooling_pump.analytics:aggregate"
     assert function.returns == "dataframe"
     assert function.args["dataset"].type == "dataframe"
 
@@ -161,7 +161,7 @@ def test_concise_operator_supports_explicit_function_alias(tmp_path: pathlib.Pat
         """
 functions:
   my_aggregate:
-    entrypoint: pump_analytics:aggregate
+    entrypoint: cooling_pump.analytics:aggregate
     returns: dataframe
     args:
       dataset: {type: dataframe}
@@ -185,7 +185,7 @@ profiles:
     )
     document = yaml_spec.load_spec(source, validate=False)
     assert document.profiles["summary"].assembly["calculate"].compute.function == "my_aggregate"
-    assert document.functions["my_aggregate"].entrypoint == "pump_analytics:aggregate"
+    assert document.functions["my_aggregate"].entrypoint == "cooling_pump.analytics:aggregate"
 
 
 def test_feature_metadata_reference_is_not_a_data_dependency(tmp_path: pathlib.Path) -> None:
@@ -198,7 +198,7 @@ profiles:
       temperature: {}
     assembly:
       extract:
-        function: pump_analytics:extract_field
+        function: cooling_pump.analytics:extract_field
         args:
           column: "$input.temperature"
           field: "$features.metadata.name"
@@ -215,7 +215,7 @@ profiles:
     [
         ("function: builtins:len\ninput: readings", "Cannot determine the single dataframe"),
         (
-            "function: pump_analytics:aggregate\nargs:\n  aggregations:\n"
+            "function: cooling_pump.analytics:aggregate\nargs:\n  aggregations:\n"
             '    "$input.temperature": max\n    temperature: min',
             "Duplicate argument key",
         ),
@@ -240,13 +240,13 @@ def test_concise_operator_reports_function_id_collision(tmp_path: pathlib.Path) 
         """
 functions:
   aggregate:
-    entrypoint: pump_io:read_file
+    entrypoint: cooling_pump.io:read_file
     returns: dataframe
 profiles:
   summary:
     assembly:
       calculate:
-        function: pump_analytics:aggregate
+        function: cooling_pump.analytics:aggregate
         input: readings
         args:
           aggregations: {"$input.temperature": max}
@@ -267,19 +267,19 @@ profiles:
   summary:
     assembly:
       select:
-        function: pump_analytics:select_columns
+        function: cooling_pump.analytics:select_columns
         args:
           columns: ["$input.temperature"]
           rename: {temperature: "$output.maximum"}
       write:
-        function: pump_io:write_file
+        function: cooling_pump.io:write_file
         args:
           features: ["$input.maximum"]
           output: result.csv
   readings:
     assembly:
       read:
-        function: pump_io:read_file
+        function: cooling_pump.io:read_file
         outputs: [temperature]
         args:
           source: readings.csv
@@ -309,7 +309,7 @@ profiles:
   summary:
     assembly:
       select:
-        function: pump_analytics:select_columns
+        function: cooling_pump.analytics:select_columns
         inputs: [pump_id, temperature]
         args:
           columns: [pump_id, temperature]
@@ -330,14 +330,14 @@ profiles:
   summary:
     assembly:
       select:
-        function: pump_analytics:select_columns
+        function: cooling_pump.analytics:select_columns
         args:
           columns: ["$input.temperature"]
           rename: {}
   readings:
     assembly:
       select:
-        function: pump_analytics:extract_field
+        function: cooling_pump.analytics:extract_field
         args:
           dataset: "$profiles.raw.dataset"
           column: value
@@ -380,7 +380,7 @@ def test_unresolved_dataframe_source_requires_explicit_binding(
 {profiles}  summary:
     assembly:
       select:
-        function: pump_analytics:select_columns
+        function: cooling_pump.analytics:select_columns
         inputs: {inputs}
         args:
           columns: []
@@ -402,7 +402,7 @@ profiles:
   summary:
     assembly:
       select:
-        function: pump_analytics:select_columns
+        function: cooling_pump.analytics:select_columns
         args:
           dataset: "$profiles.readings.dataset"
           columns: []
@@ -421,7 +421,7 @@ def test_multiple_dataframe_arguments_require_explicit_bindings(tmp_path: pathli
         """
 functions:
   combine:
-    entrypoint: pump_analytics:select_columns
+    entrypoint: cooling_pump.analytics:select_columns
     returns: dataframe
     validate_signature: false
     args:
