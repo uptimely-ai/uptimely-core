@@ -15,7 +15,7 @@ from uptimely.spec.validation.rules import (
 )
 from uptimely.spec.validation.rules import functions as function_rules
 from uptimely.spec.validation.rules.operators import contracts as operator_contracts
-from uptimely.spec.validation.rules.operators import dependencies
+from uptimely.spec.validation.rules.operators import dependencies, grain_relationships
 from uptimely.spec.validation.rules.operators import inputs as operator_inputs
 from uptimely.spec.validation.rules.operators import outputs as operator_outputs
 
@@ -148,7 +148,7 @@ def test_dimension_change_uses_dimension_identities_not_cardinality() -> None:
     assert len(spec.profiles["source"].dimension_ids) == len(spec.profiles["target"].dimension_ids)
 
     with pytest.raises(ValueError, match="unrelated grain relationship"):
-        operator_contracts.validate_dimension_change(spec)
+        grain_relationships.validate_dimension_change(spec)
 
     key = ("target", "compute")
     assert spec.operators_by_key[key].grain_relationships(spec, key)["source"] == "unrelated"
@@ -240,6 +240,7 @@ def test_source_discovery_does_not_choose_an_ambiguous_owner(
 def test_every_rule_is_registered_in_one_validation_group() -> None:
     modules = (
         operator_contracts,
+        grain_relationships,
         operator_inputs,
         operator_outputs,
         bindings,

@@ -6,6 +6,8 @@ import warnings
 from uptimely.spec import model as spec_model
 from uptimely.spec.validation import errors
 
+from . import grain_relationships
+
 logger = logging.getLogger(__name__)
 
 
@@ -133,20 +135,6 @@ def validate_unique_producer(spec: spec_model.Spec) -> None:
             producers[producer_key] = key[1]
 
 
-def validate_collapse_output(spec: spec_model.Spec) -> None:
-    """Require collapse to produce a non-dimension feature."""
-    logger.debug("Check collapse operator produce non-dimension features")
-    for key, operator in spec.operator_items:
-        function = spec.functions.root.get(operator.compute.function)
-        if (
-            function is not None
-            and function.returns == "dataframe"
-            and _has_dataframe_grain_relationship(spec, key, "collapse")
-            and not (set(operator.output_features) - set(spec.identifiers_by_profile[key[0]]))
-        ):
-            raise ValueError(f"Collapse operator {key[1]} must produce a non-dimension feature")
-
-
 def validate_current_feature_selector(spec: spec_model.Spec) -> None:
     """Reject ambiguous current-feature selectors on multi-output calculations."""
     logger.debug("Check current-feature selectors are unambiguous")
@@ -155,30 +143,18 @@ def validate_current_feature_selector(spec: spec_model.Spec) -> None:
         if function is None or function.returns != "dataframe":
             continue
         if key[0] not in spec.dataframe_argument_profiles[key] and (
-            not _has_dataframe_grain_relationship(spec, key, "collapse")
+            not grain_relationships.has_dataframe_grain_relationship(spec, key, "collapse")
         ):
             continue
         count = (
             len(set(operator.output_features) - set(spec.identifiers_by_profile[key[0]]))
-            if _has_dataframe_grain_relationship(spec, key, "collapse")
+            if grain_relationships.has_dataframe_grain_relationship(spec, key, "collapse")
             else len(operator.output_features)
         )
         if count > 1 and operator.compute.uses_current_feature:
             raise ValueError(
                 f"Operator {key[1]} cannot use $features.@ when it produces multiple features"
             )
-
-
-def _has_dataframe_grain_relationship(
-    spec: spec_model.Spec, key: spec_model.OperatorKey, relationship: str
-) -> bool:
-    """Return whether a dataframe argument has the selected source-to-target grain relation."""
-    operator = spec.operators_by_key[key]
-    relationships = operator.grain_relationships(spec, key)
-    return any(
-        relationships.get(source) == relationship
-        for source in spec.dataframe_argument_profiles[key]
-    )
 
 
 def warn_unproduced_features(spec: spec_model.Spec) -> None:
