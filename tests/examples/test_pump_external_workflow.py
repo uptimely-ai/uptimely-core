@@ -77,7 +77,7 @@ def test_pump_external_workflow_runs_with_its_own_paths(
     workflow = next(
         invocation
         for invocation in saved_plan.invocations
-        if invocation.semantics.function_id == "process_pump_external_workflow"
+        if invocation.semantics.function_id == "pump_io:process_pump_external_workflow"
     )
     assert workflow.semantics.is_workflow
     assert workflow.arguments == {

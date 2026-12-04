@@ -41,7 +41,7 @@ async def test_targeted_execution_reports_not_supported(state: mcp_state.ServerS
             "execute_operator",
             {"profile_id": "pump_telemetry", "operator_id": operator_id},
         ),
-        ("execute_function", {"function_id": "pump_health_score"}),
+        ("execute_function", {"function_id": "pump_analytics:pump_health_score"}),
     ]
     async with fastmcp_.Client(server.create_server(state)) as client:
         for tool, arguments in requests:
@@ -55,16 +55,16 @@ async def test_execute_function_requires_unambiguous_usage(
 ) -> None:
     async with fastmcp_.Client(server.create_server(state)) as client:
         with pytest.raises(Exception, match="Ambiguous function"):
-            await client.call_tool("execute_function", {"function_id": "aggregate"})
+            await client.call_tool("execute_function", {"function_id": "pump_analytics:aggregate"})
 
     definition = state.load_bundle().spec_definition
-    profile_id, operator_id = definition.operators_by_function["aggregate"][0]
+    profile_id, operator_id = definition.operators_by_function["pump_analytics:aggregate"][0]
     async with fastmcp_.Client(server.create_server(state)) as client:
         with pytest.raises(Exception, match="Targeted execution is not yet supported"):
             await client.call_tool(
                 "execute_function",
                 {
-                    "function_id": "aggregate",
+                    "function_id": "pump_analytics:aggregate",
                     "profile_id": profile_id,
                     "operator_id": operator_id,
                     "max_rows": 1,
@@ -79,7 +79,7 @@ async def test_execute_function_requires_unambiguous_usage(
         ("execute_function", {"function_id": "unknown"}, "Unknown function"),
         (
             "execute_function",
-            {"function_id": "pump_health_score", "profile_id": "unknown"},
+            {"function_id": "pump_analytics:pump_health_score", "profile_id": "unknown"},
             "No matching operator usage",
         ),
         (

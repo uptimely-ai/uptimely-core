@@ -90,6 +90,11 @@ def nested_arguments(values: list[int], options: dict[str, list[int]]) -> DataFr
     return DataFrame()
 
 
+def column_name_arguments(column: str, columns: list[str]) -> DataFrame:
+    assert column and columns
+    return DataFrame()
+
+
 @functools.wraps(typed_dataframe)
 def wrapped_dataframe(*args: object, **kwargs: object) -> object:
     assert args or kwargs
@@ -329,6 +334,14 @@ def test_nested_declared_argument_types_are_compared_recursively() -> None:
     signature = _signature("nested_arguments")
 
     inspector.BindingInspection(function, signature).inspect()
+
+
+def test_column_name_argument_types_use_string_annotations() -> None:
+    function = _function_template(
+        arguments={"column": "column_name", "columns": "array[column_name]"}
+    )
+
+    inspector.BindingInspection(function, _signature("column_name_arguments")).inspect()
 
 
 def test_supported_argument_annotation_must_match_declared_type() -> None:

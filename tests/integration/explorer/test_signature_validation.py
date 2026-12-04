@@ -33,7 +33,7 @@ def test_disabled_signature_does_not_import_entrypoint_module(
     monkeypatch.syspath_prepend(str(tmp_path))
 
     definition = spec.load_spec(SPEC_PATH)
-    function = definition.functions["ratio"]
+    function = definition.functions["pump_analytics:ratio"]
     function.entrypoint = "signature_validation_fixture.calculation:calculate"
     function.validate_signature = False
 
@@ -42,7 +42,7 @@ def test_disabled_signature_does_not_import_entrypoint_module(
         item for item in compiled.invocations if item.semantics.function_id == function.id
     )
     data = presentation.build_presentation_data(definition, compiled, project_root=tmp_path)
-    function_data = data["catalogs"]["configuration"]["functions"]["ratio"]
+    function_data = data["catalogs"]["configuration"]["functions"]["pump_analytics:ratio"]
     step = next(
         step
         for stage in data["stages"]

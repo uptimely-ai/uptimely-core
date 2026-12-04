@@ -167,7 +167,7 @@ def validate_selector_type(spec: spec_model.Spec) -> None:
     logger.debug("Check binding selector argument types")
     for path, argument, argument_type in spec.binding_arguments_with_paths:
         expected = argument.required_type(argument_type)
-        if expected is None or argument_type == expected:
+        if expected is None or arg_types.accepts_type(expected, argument_type):
             continue
 
         raise errors.SpecError(

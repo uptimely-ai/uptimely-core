@@ -119,7 +119,7 @@ def test_spec_rejects_unknown_write_function(tmp_path: pathlib.Path) -> None:
     writer_id = next(
         operator_id
         for operator_id, operator in profile["assembly"].items()
-        if operator["compute"]["function"] == "write_file"
+        if operator["compute"]["function"] == "pump_io:write_file"
     )
     profile["assembly"][writer_id]["compute"]["function"] = "missing_write"
 
@@ -136,7 +136,7 @@ def test_spec_rejects_undeclared_binding_arguments(tmp_path: pathlib.Path) -> No
 
     with pytest.raises(
         ValueError,
-        match="Binding for function read_pump_telemetry has unknown arguments: unexpected",
+        match="Binding for function pump_io:read_pump_telemetry has unknown arguments: unexpected",
     ):
         spec.load_spec(_write_configuration(tmp_path, configuration, "arguments.json"))
 

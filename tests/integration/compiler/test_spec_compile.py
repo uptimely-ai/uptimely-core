@@ -110,7 +110,7 @@ def test_profile_dimension_selector_is_resolved_in_the_portable_plan(
     tmp_path: pathlib.Path,
 ) -> None:
     configuration = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
-    function = configuration["functions"]["read_pump_telemetry"]
+    function = configuration["functions"]["pump_io:read_pump_telemetry"]
     function["validate_signature"] = False
     function["args"]["keys"] = {"type": "array[string]"}
     function["args"]["source_keys"] = {"type": "array[string]"}
@@ -127,7 +127,9 @@ def test_profile_dimension_selector_is_resolved_in_the_portable_plan(
     definition = spec.load_spec(path)
     plan = compiler.Compiler().compile(definition)
     invocation = next(
-        item for item in plan.invocations if item.semantics.function_id == "read_pump_telemetry"
+        item
+        for item in plan.invocations
+        if item.semantics.function_id == "pump_io:read_pump_telemetry"
     )
     expected = definition.identifiers_by_profile["pump_telemetry"]
     expected_source = definition.identifiers_by_profile["pump"]
@@ -138,7 +140,7 @@ def test_profile_dimension_selector_is_resolved_in_the_portable_plan(
     portable_invocation = next(
         item
         for item in portable["invocations"]
-        if item["semantics"]["function_id"] == "read_pump_telemetry"
+        if item["semantics"]["function_id"] == "pump_io:read_pump_telemetry"
     )
     assert portable_invocation["arguments"]["keys"] == expected
     assert portable_invocation["arguments"]["source_keys"] == expected_source
@@ -168,7 +170,7 @@ def test_compiler_keeps_reused_function_operators_as_distinct_invocations() -> N
     invocations = [
         invocation
         for invocation in plan.invocations
-        if invocation.semantics.function_id == "extract_field"
+        if invocation.semantics.function_id == "pump_analytics:extract_field"
     ]
 
     assert {
@@ -270,7 +272,7 @@ def test_compiler_emits_conform_invocation_with_its_dataset_dependency() -> None
             "read_auxiliary": spec_model.Operator(
                 id="read_auxiliary",
                 compute=spec_model.Binding(
-                    function="read_pump_telemetry",
+                    function="pump_io:read_pump_telemetry",
                     args=dict(read_operator.compute.args),
                 ),
                 interface=spec_model.Interface(outputs=["$features.auxiliary_value"]),
@@ -595,7 +597,7 @@ def test_unknown_result_annotations_do_not_constrain_compilation(
 
 
 def test_controlled_function_return_annotations_remain_validated() -> None:
-    function = spec.load_spec(SPEC_PATH).functions["ratio"]
+    function = spec.load_spec(SPEC_PATH).functions["pump_analytics:ratio"]
 
     with pytest.raises(ValueError, match="expected a registered dataframe class"):
         inspector.BindingInspection(
@@ -627,7 +629,7 @@ def test_compiler_feature_subset_contains_requested_output_and_ancestors() -> No
         for invocation in subset.invocations
         if stage_by_id[invocation.id] < stage_by_id[normalized.id]
     }
-    assert {("merge", "merge_by_grain"), ("compute", "read_file")} <= ancestors
+    assert {("merge", "merge_by_grain"), ("compute", "pump_io:read_file")} <= ancestors
     assert {
         invocation.semantics.operator_id
         for invocation in subset.invocations

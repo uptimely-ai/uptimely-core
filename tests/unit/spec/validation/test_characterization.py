@@ -218,7 +218,7 @@ def test_nested_binding_selectors_preserve_expected_argument_type(
     argument_type: str, argument_value: list[str] | dict[str, list[str]]
 ) -> None:
     configuration = _configuration()
-    function = configuration["functions"]["ratio"]
+    function = configuration["functions"]["pump_analytics:ratio"]
     function["args"]["numerator_features"]["type"] = argument_type
     operator_id = _operator_key(configuration, "pump_telemetry", "pressure_flow_efficiency")
     binding = configuration["profiles"]["pump_telemetry"]["assembly"][operator_id]["compute"]
@@ -314,7 +314,7 @@ def test_new_document_validation_observes_an_edit() -> None:
 
 def test_document_validation_rejects_blank_calculation_function_id() -> None:
     configuration = _configuration()
-    configuration["functions"][" "] = configuration["functions"].pop("ratio")
+    configuration["functions"][" "] = configuration["functions"].pop("pump_analytics:ratio")
     operator_id = _operator_key(configuration, "pump_telemetry", "pressure_flow_efficiency")
     operator = configuration["profiles"]["pump_telemetry"]["assembly"][operator_id]
     operator["compute"]["function"] = " "

@@ -59,6 +59,7 @@ Common argument type expressions are:
 | Type | Meaning |
 | --- | --- |
 | `string` | String value. |
+| `column_name` | String naming a dataframe column. Implementations still receive a string. |
 | `integer` | Integer value. |
 | `float` | Floating-point value. |
 | `boolean` | Boolean value. |
@@ -73,10 +74,10 @@ Homogeneous collections use recursive type expressions:
 {
   "args": {
     "dataset": {"type": "dataframe"},
-    "column": {"type": "string"},
+    "column": {"type": "column_name"},
     "window": {"type": "string"},
     "output": {"type": "string"},
-    "partition_by": {"type": "array[string]"},
+    "partition_by": {"type": "array[column_name]"},
     "limits": {"type": "object{str: float}"}
   }
 }
@@ -86,3 +87,6 @@ Use plain `array` or `object` for heterogeneous or unspecified contents.
 Argument types describe values passed to a function, not which features it
 uses.
 Nested expressions such as `object{str: array[string]}` are supported.
+`column_name` can also be used inside homogeneous arrays and object values.
+It describes the argument's meaning and does not check whether that column is
+present in a dataframe.

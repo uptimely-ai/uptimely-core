@@ -6,7 +6,7 @@ LazyFrame.with_columns:
     self:
       type: dataframe
     recommended_flow_rate:
-      type: string
+      type: column_name
   description: Add columns to this LazyFrame.
 
 pump_analytics:pump_mode:
@@ -17,11 +17,11 @@ pump_analytics:pump_mode:
     dataset:
       type: dataframe
     bearing_temperature:
-      type: string
+      type: column_name
     vibration_rms:
-      type: string
+      type: column_name
     output:
-      type: string
+      type: column_name
     bearing_temperature_warning_limit:
       type: float
     vibration_warning_limit:
@@ -36,11 +36,11 @@ pump_analytics:filter_rows:
     dataset:
       type: dataframe
     feature:
-      type: string
+      type: column_name
     value:
       type: string
     rename:
-      type: "object{str: string}"
+      type: "object{str: column_name}"
   description: Filter rows by a feature value and optionally rename columns.
 
 pump_analytics:select_columns:
@@ -51,9 +51,9 @@ pump_analytics:select_columns:
     dataset:
       type: dataframe
     columns:
-      type: array[string]
+      type: array[column_name]
     rename:
-      type: "object{str: string}"
+      type: "object{str: column_name}"
   description: Select columns and optionally rename them.
 
 pump_analytics:aggregate:
@@ -66,9 +66,9 @@ pump_analytics:aggregate:
     aggregations:
       type: "object{str: string}"
     dimensions:
-      type: array[string]
+      type: array[column_name]
     rename:
-      type: "object{str: string}"
+      type: "object{str: column_name}"
   description: Aggregate selected columns by the requested dimensions.
 
 pump_analytics:delta:
@@ -79,15 +79,15 @@ pump_analytics:delta:
     dataset:
       type: dataframe
     feature:
-      type: string
+      type: column_name
     partition_by:
-      type: array[string]
+      type: array[column_name]
     order_by:
-      type: string
+      type: column_name
     num_rows:
       type: integer
     output:
-      type: string
+      type: column_name
   description: Calculate an ordered difference within each partition.
 
 pump_analytics:ratio:
@@ -98,11 +98,11 @@ pump_analytics:ratio:
     dataset:
       type: dataframe
     numerator_features:
-      type: array[string]
+      type: array[column_name]
     denominator_features:
-      type: array[string]
+      type: array[column_name]
     output:
-      type: string
+      type: column_name
     scale:
       type: float
   description: Calculate a scaled ratio from feature products.
@@ -115,11 +115,11 @@ pump_analytics:subtract:
     dataset:
       type: dataframe
     feature:
-      type: string
+      type: column_name
     subtrahend:
-      type: string
+      type: column_name
     output:
-      type: string
+      type: column_name
   description: Subtract one feature column from another.
 
 pump_analytics:extract_field:
@@ -132,9 +132,9 @@ pump_analytics:extract_field:
     field:
       type: string
     column:
-      type: string
+      type: column_name
     output:
-      type: string
+      type: column_name
   description: Extract a field from a struct column.
 
 pump_analytics:min_max_scale:
@@ -145,15 +145,15 @@ pump_analytics:min_max_scale:
     dataset:
       type: dataframe
     feature:
-      type: string
+      type: column_name
     lower_bound:
       type: float
     upper_bound:
       type: float
     features:
-      type: array[string]
+      type: array[column_name]
     output:
-      type: string
+      type: column_name
   description: Scale a feature to a bounded range.
 
 pump_analytics:operation_point_optimization:
@@ -164,9 +164,9 @@ pump_analytics:operation_point_optimization:
     dataset:
       type: dataframe
     optimization_features:
-      type: array[string]
+      type: array[column_name]
     output:
-      type: string
+      type: column_name
     bearing_temperature_warning_limit:
       type: float
     vibration_warning_limit:
@@ -181,9 +181,9 @@ pump_analytics:pump_health_score:
     dataset:
       type: dataframe
     health_features:
-      type: array[string]
+      type: array[column_name]
     output:
-      type: string
+      type: column_name
   description: Calculate an illustrative cooling-pump health score.
 
 pump_analytics:first_non_null_value:
@@ -194,9 +194,9 @@ pump_analytics:first_non_null_value:
     dataset:
       type: dataframe
     features:
-      type: array[string]
+      type: array[column_name]
     output:
-      type: string
+      type: column_name
   description: Choose the first non-null value from ordered feature columns.
 
 pump_io:read_pump_telemetry:
@@ -218,7 +218,7 @@ pump_io:write_file:
     dataset:
       type: dataframe
     features:
-      type: array[string]
+      type: array[column_name]
     output:
       type: string
   description: Write a profile dataframe to a JSON or CSV file.
@@ -257,5 +257,5 @@ pump_merge:merge_pump_inputs:
     fragment:
       type: dataframe
     dataset_identifiers:
-      type: array[string]
+      type: array[column_name]
   description: Full-join external inputs into the pump profile dataset.

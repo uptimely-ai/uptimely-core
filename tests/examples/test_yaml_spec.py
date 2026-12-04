@@ -74,8 +74,8 @@ def test_function_catalog_contracts_are_independent_of_grain_relationships() -> 
         if function.entrypoint.startswith(("pump_analytics:", "pump_io:", "pump_merge:"))
     }
     assert all(function.category for function in user_functions.values())
-    assert user_functions["aggregate"].category == "aggregate"
-    assert user_functions["read_pump_telemetry"].category == "read"
+    assert user_functions["pump_analytics:aggregate"].category == "aggregate"
+    assert user_functions["pump_io:read_pump_telemetry"].category == "read"
 
 
 def test_recommended_flow_rate_binds_polars_with_columns() -> None:
@@ -130,7 +130,7 @@ def test_example_manifest_parses_complete_spec() -> None:
     assert isinstance(spec_definition, spec.Spec)
     assert spec_definition.source.name == "yaml"
     assert spec_definition.source.generated is False
-    assert spec_definition.functions["aggregate"].returns == "dataframe"
+    assert spec_definition.functions["pump_analytics:aggregate"].returns == "dataframe"
 
     pump_profile = spec_definition.profiles["pump"]
     collapse = pump_profile.assembly["bearing_temperature_by_pump"]
@@ -141,7 +141,7 @@ def test_example_manifest_parses_complete_spec() -> None:
         == "collapse"
     )
     assert not hasattr(collapse, "source")
-    assert collapse.compute.function == "aggregate"
+    assert collapse.compute.function == "pump_analytics:aggregate"
     assert "bearing_temperature_max" in collapse.output_features
 
 

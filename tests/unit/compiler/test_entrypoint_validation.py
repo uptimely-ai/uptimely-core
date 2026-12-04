@@ -133,7 +133,7 @@ def test_compiler_lowers_merge_bindings_to_publication_invocations() -> None:
 
 @pytest.mark.parametrize(
     ("category", "function_id"),
-    [("vectorize", "ratio"), ("collapse", "aggregate")],
+    [("vectorize", "pump_analytics:ratio"), ("collapse", "pump_analytics:aggregate")],
 )
 def test_compiler_rejects_missing_function_entrypoints(
     category: str, function_id: str, caplog: pytest.LogCaptureFixture
@@ -179,7 +179,9 @@ def test_compiler_summarizes_invocation_checks_once(
 
 def test_explorer_context_reports_unloadable_function_modules() -> None:
     spec_definition = spec.load_spec(SPEC_PATH)
-    spec_definition.functions["ratio"].entrypoint = "uptimely_test_missing_dependency:calculate"
+    spec_definition.functions[
+        "pump_analytics:ratio"
+    ].entrypoint = "uptimely_test_missing_dependency:calculate"
 
     with pytest.raises(ModuleNotFoundError, match="uptimely_test_missing_dependency"):
         spec_render._build_context(spec_definition, False)
@@ -202,7 +204,7 @@ def test_compiler_skips_disabled_signatures_without_changing_dependencies(
         encoding="utf-8",
     )
     monkeypatch.syspath_prepend(str(tmp_path))
-    function = spec_definition.functions["ratio"]
+    function = spec_definition.functions["pump_analytics:ratio"]
     function.entrypoint = f"{package_name}.calculation:calculate"
     function.validate_signature = False
 
@@ -238,7 +240,7 @@ def test_compiler_skips_disabled_signatures_without_changing_dependencies(
 
 def test_compiler_still_validates_spec_when_signature_validation_is_disabled() -> None:
     spec_definition = spec.load_spec(SPEC_PATH)
-    spec_definition.functions["ratio"].validate_signature = False
+    spec_definition.functions["pump_analytics:ratio"].validate_signature = False
     profile = spec_definition.profiles["pump_telemetry"]
     operator = profile.assembly[
         example_support.operator_id_for_output(profile.assembly, "pressure_flow_efficiency")
@@ -285,7 +287,7 @@ def test_compiler_checks_entrypoint_syntax_when_signature_validation_is_disabled
     validate_signature: bool,
 ) -> None:
     spec_definition = spec.load_spec(SPEC_PATH)
-    function = spec_definition.functions["ratio"]
+    function = spec_definition.functions["pump_analytics:ratio"]
     function.entrypoint = "invalid-entrypoint"
     function.validate_signature = validate_signature
 
