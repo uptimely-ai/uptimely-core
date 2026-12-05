@@ -160,7 +160,7 @@ export function href(view, target = "") {
 }
 
 export function heading(title, description = null, key = title.toLowerCase(), count = null) {
-  return `<header class="mb-8 border-b border-slate-800 pb-6">
+  return `<header class="mb-2 border-b border-slate-800 pb-6">
     <div class="flex flex-wrap items-center gap-3">
       <h1 class="title-with-icon font-display text-3xl font-semibold tracking-tight text-white">${icon(key, "title-icon")}<span>${escape(title)}</span></h1>
       ${count === null ? "" : `<span data-section-count class="ui-badge">${escape(count)} ${escape(title.toLowerCase())}</span>`}

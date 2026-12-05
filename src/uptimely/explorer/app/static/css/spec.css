@@ -70,7 +70,7 @@
 .profile-detail-tab:hover { color: #e2e8f0; }
 .profile-detail-tab[aria-selected="true"] { border-color: #22d3ee; color: #ecfeff; }
 .profile-detail-tab:focus-visible { outline: 2px solid #67e8f9; outline-offset: -2px; }
-.profile-detail-panel { padding-top: 24px; }
+.profile-detail-panel { padding-top: 8px; }
 .profile-detail-note { margin: 0 0 16px; padding: 10px 14px; border: 1px solid #334155;
   border-left: 3px solid #22d3ee; border-radius: 6px; background: #111d30; color: #cbd5e1;
   font-size: 12px; line-height: 1.6; }
