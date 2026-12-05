@@ -628,8 +628,8 @@ function profileCards(config, invocations) {
             <button id="profile-${escape(id)}-tab-publish" class="profile-detail-tab" type="button" role="tab" aria-selected="false" aria-controls="profile-${escape(id)}-panel-publish" tabindex="-1">Publish</button>
           </div>
           <section id="profile-${escape(id)}-panel-structure" class="profile-detail-panel space-y-6" role="tabpanel" aria-labelledby="profile-${escape(id)}-tab-structure" data-profile-tab-panel="structure" tabindex="0">
+          <p class="profile-detail-note" role="note">Grain, row scope, and ordering.</p>
           <div class="profile-detail-grain">${subheading("Grain", "grain")}
-            <p class="mt-2 text-sm leading-6 text-slate-400">A profile is identified by its grain.</p>
             ${profileGrainHierarchies(config, profile.grain)}
           </div>
           ${profile.scope || profile.order?.length ? `<div class="grid gap-6 ${profile.scope && profile.order?.length ? "md:grid-cols-2" : ""}" data-profile-context>
@@ -642,6 +642,7 @@ function profileCards(config, invocations) {
           }))}</div>` : ""}</div>` : ""}
           </section>
           <section id="profile-${escape(id)}-panel-schema" class="profile-detail-panel" role="tabpanel" aria-labelledby="profile-${escape(id)}-tab-schema" data-profile-tab-panel="schema" tabindex="0" hidden>
+          <p class="profile-detail-note" role="note">Assembled dataset columns.</p>
           <div class="ui-table-scroll profile-schema-scroll" tabindex="0" role="region" aria-label="${escape(label(id, profile))} produced schema">
         <table data-dataset-schema="${escape(id)}" class="ui-table profile-schema-table">
           <caption class="sr-only">Produced schema for ${escape(label(id, profile))}: declared column types and units; no sample records.</caption>
@@ -656,9 +657,11 @@ function profileCards(config, invocations) {
         </table></div>
           </section>
           <section id="profile-${escape(id)}-panel-assembly" class="profile-detail-panel" role="tabpanel" aria-labelledby="profile-${escape(id)}-tab-assembly" data-profile-tab-panel="assembly" tabindex="0" hidden>
+            <p class="profile-detail-note" role="note">Operators that produce columns in the profile's dataset.</p>
             ${assemblyOperators.length ? profileOperatorCards(config, id, profile, assemblyOperators, invocations, "operator", true) : '<p class="text-sm text-slate-400">No assembly operators are declared.</p>'}
           </section>
           <section id="profile-${escape(id)}-panel-publish" class="profile-detail-panel" role="tabpanel" aria-labelledby="profile-${escape(id)}-tab-publish" data-profile-tab-panel="publish" tabindex="0" hidden>
+            <p class="profile-detail-note" role="note">Operators that consume the profile's dataset.</p>
             ${publishOperators.length ? profileOperatorCards(config, id, profile, publishOperators, invocations, "operator", true) : '<p class="text-sm text-slate-400">No publish operators are declared.</p>'}
           </section>
         </div>

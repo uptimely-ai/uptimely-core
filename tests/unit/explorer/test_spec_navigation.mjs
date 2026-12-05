@@ -221,14 +221,16 @@ test("profile details group grain and scope, schema, and operators into accessib
   assert.deepEqual(tabs.map(([, title]) => title), ["Structure", "Schema", "Assembly", "Publish"]);
   assert.match(profile, /role="tablist" aria-label="Profile details"/);
   assert.match(profile, /aria-selected="true" aria-controls="profile-readings-panel-structure" tabindex="0">Structure<\/button>/);
-  assert.match(profile, /id="profile-readings-panel-structure"[^>]*data-profile-tab-panel="structure"[^>]*>[\s\S]*?Grain[\s\S]*?Scope[\s\S]*?one row per reading/);
-  assert.match(profile, /id="profile-readings-panel-schema"[^>]*data-profile-tab-panel="schema"[^>]*hidden>[\s\S]*?<table data-dataset-schema="readings"/);
+  assert.match(profile, /id="profile-readings-panel-structure"[^>]*data-profile-tab-panel="structure"[^>]*>[\s\S]*?<p class="profile-detail-note" role="note">Grain, row scope, and ordering\.<\/p>[\s\S]*?Grain[\s\S]*?Scope[\s\S]*?one row per reading/);
+  assert.match(content, /id="profile-readings-panel-schema"[^>]*data-profile-tab-panel="schema"[^>]*hidden>[\s\S]*?<p class="profile-detail-note" role="note">Assembled dataset columns\.<\/p>[\s\S]*?<table data-dataset-schema="readings"/);
   const assemblyPanel = content.match(
     /<section id="profile-readings-panel-assembly"[\s\S]*?(?=<section id="profile-readings-panel-publish")/,
   )[0];
   const publishPanel = content.slice(content.indexOf('id="profile-readings-panel-publish"'));
+  assert.match(assemblyPanel, /<p class="profile-detail-note" role="note">Operators that produce columns in the profile's dataset\.<\/p>/);
   assert.match(assemblyPanel, /data-profile-operator="load"/);
   assert.doesNotMatch(assemblyPanel, /data-profile-operator="write"/);
+  assert.match(publishPanel, /<p class="profile-detail-note" role="note">Operators that consume the profile's dataset\.<\/p>/);
   assert.match(publishPanel, /data-profile-operator="write"/);
   assert.doesNotMatch(publishPanel, /data-profile-operator="load"/);
   assert.doesNotMatch(profile, /profile-detail-subheading[^>]*>[^]*?<span>Produced schema<\/span>|profile-detail-subheading[^>]*>[^]*?<span>(Assembly|Publish)<\/span>/);
@@ -434,7 +436,7 @@ test("profile detail grain uses the shared resolution hierarchy and highlights i
     ],
       features: { machine_id: {} }, operators: {} } },
   } } }, "profiles");
-  assert.match(content, /A profile is identified by its grain\./);
+  assert.match(content, /Grain, row scope, and ordering\./);
   const grain = content.match(/<div class="profile-grain-hierarchies">[\s\S]*?<\/div>/)[0];
   assert.match(grain, /class="profile-grain-hierarchies"/);
   assert.equal((grain.match(/class="profile-grain-dimension"/g) || []).length, 2);
