@@ -1,6 +1,6 @@
 # Spec JSON {#spec}
 
-**Current spec version: 9**
+**Current spec version: 10**
 
 The Spec is a JSON document that describes profiles, feature dependencies, and
 the functions used by operators. The same format is used by tools that check,
@@ -57,7 +57,7 @@ For example, dimensions and profiles use their identifiers as object keys:
 | Field | JSON type | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `name` | string or null | No | `null` | Display name. |
-| `spec_version` | integer | No | `9` | Spec format version. Only version `9` is accepted. |
+| `spec_version` | integer | No | `10` | Spec format version. Only version `10` is accepted. |
 | `source` | object | No | `{"name": "manual", "generated": false}` | Information about where the document came from. |
 | `dimensions` | object | No | `{}` | Dimension definitions keyed by identifier. |
 | `functions` | object | No | `{}` | Reusable function definitions keyed by identifier. |
@@ -97,7 +97,7 @@ declared.
 ```json
 {
   "name": "Data center cooling pump analytics",
-  "spec_version": 9,
+  "spec_version": 10,
   "source": {"name": "manual", "generated": false},
   "dimensions": {
     "machine": {

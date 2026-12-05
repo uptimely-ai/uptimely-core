@@ -45,7 +45,7 @@ def test_system_and_subset_support_multiple_variables() -> None:
         )
         == 13
     )
-    collapse = spec_definition.profiles["pump"].assembly["bearing_temperature_by_pump"]
+    collapse = spec_definition.profiles["pump"].operators["bearing_temperature_by_pump"]
     assert collapse.compute.function == "pump_analytics:aggregate"
     assert collapse.compute.args["aggregations"].root == {"bearing_temperature": "max"}
     feature_graph = spec.FeatureGraph(spec_definition)
@@ -96,9 +96,9 @@ def test_spec_validation_rejects_missing_output_variables() -> None:
     configuration = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
     profile = configuration["profiles"]["pump_telemetry"]
     operator_id = example_support.operator_id_for_output(
-        profile["assembly"], "pressure_flow_efficiency"
+        profile["operators"], "pressure_flow_efficiency"
     )
-    operator = profile["assembly"][operator_id]
+    operator = profile["operators"][operator_id]
     operator["interface"]["outputs"] = []
     document = spec.Spec.model_validate(configuration)
 
@@ -112,14 +112,14 @@ def test_spec_validation_rejects_duplicate_feature_names(tmp_path: pathlib.Path)
     configuration = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
     profile = configuration["profiles"]["pump_telemetry"]
     operator_id = example_support.operator_id_for_output(
-        profile["assembly"], "pressure_flow_efficiency"
+        profile["operators"], "pressure_flow_efficiency"
     )
-    duplicate = profile["assembly"][operator_id]
+    duplicate = profile["operators"][operator_id]
     configuration["profiles"]["duplicate_dataset"] = {
         "name": "Duplicate profile",
         "grain": profile["grain"],
         "features": {"pressure_flow_efficiency": profile["features"]["pressure_flow_efficiency"]},
-        "assembly": {"pressure_flow_efficiency": duplicate},
+        "operators": {"pressure_flow_efficiency": duplicate},
     }
     spec_path = tmp_path / "spec.json"
     spec_path.write_text(json.dumps(configuration), encoding="utf-8")
@@ -133,9 +133,10 @@ def test_spec_validation_rejects_duplicate_fragment_input_names(
 ) -> None:
     configuration = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
     profile = configuration["profiles"]["pump_telemetry"]
-    profile["assembly"]["duplicate_input"] = {
-        "compute": profile["assembly"]["read_pump_telemetry"]["compute"],
-        "merge": configuration["profiles"]["pump"]["assembly"]["bearing_temperature_by_pump"][
+    profile["operators"]["duplicate_input"] = {
+        "role": "assembly",
+        "compute": profile["operators"]["read_pump_telemetry"]["compute"],
+        "merge": configuration["profiles"]["pump"]["operators"]["bearing_temperature_by_pump"][
             "merge"
         ],
         "interface": {"inputs": [], "outputs": ["$features.bearing_temperature"]},
@@ -154,7 +155,7 @@ def test_dimension_outputs_are_implicit_in_operator(
     tmp_path: pathlib.Path,
 ) -> None:
     configuration = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
-    outputs = configuration["profiles"]["pump_telemetry"]["assembly"]["read_pump_telemetry"][
+    outputs = configuration["profiles"]["pump_telemetry"]["operators"]["read_pump_telemetry"][
         "interface"
     ]["outputs"]
     assert "$features.pump_id" not in outputs
@@ -171,9 +172,9 @@ def test_spec_validation_rejects_unknown_vectorize_template(
     configuration = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
     profile = configuration["profiles"]["pump_telemetry_by_hour_when_warning"]
     operator_id = example_support.operator_id_for_output(
-        profile["assembly"], "recommended_flow_rate"
+        profile["operators"], "recommended_flow_rate"
     )
-    profile["assembly"][operator_id]["compute"]["function"] = "missing_vectorize_template"
+    profile["operators"][operator_id]["compute"]["function"] = "missing_vectorize_template"
     spec_path = tmp_path / "spec.json"
     spec_path.write_text(json.dumps(configuration), encoding="utf-8")
 
@@ -189,9 +190,10 @@ def test_spec_validation_rejects_feature_dimension_name_collision(
 ) -> None:
     configuration = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
     profile = configuration["profiles"]["pump_telemetry"]
-    operator_id = example_support.operator_id_for_output(profile["assembly"], "pump_mode")
-    collision = json.loads(json.dumps(profile["assembly"][operator_id]))
-    profile["assembly"]["pump_collision"] = {
+    operator_id = example_support.operator_id_for_output(profile["operators"], "pump_mode")
+    collision = json.loads(json.dumps(profile["operators"][operator_id]))
+    profile["operators"]["pump_collision"] = {
+        "role": "assembly",
         **collision,
         "interface": {"inputs": [], "outputs": ["$features.pump_id"]},
     }
@@ -211,16 +213,16 @@ def test_spec_validation_rejects_cross_profile_feature_dependency(
     configuration = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
     pump_profile = configuration["profiles"]["pump"]
     operator_id = example_support.operator_id_for_output(
-        pump_profile["assembly"], "health_signal_normalized"
+        pump_profile["operators"], "health_signal_normalized"
     )
-    calculation = json.loads(json.dumps(pump_profile["assembly"][operator_id]))
+    calculation = json.loads(json.dumps(pump_profile["operators"][operator_id]))
     calculation["interface"]["outputs"] = ["$features.health_signal_normalized_copy"]
     copied_feature = configuration["profiles"]["pump"]["features"]["health_signal_normalized"]
     configuration["profiles"]["pump_copy_profile"] = {
         "name": "Pump copy",
         "grain": configuration["profiles"]["pump"]["grain"],
         "features": {"health_signal_normalized_copy": copied_feature},
-        "assembly": {"health_signal_normalized_copy": calculation},
+        "operators": {"health_signal_normalized_copy": calculation},
     }
     spec_path = tmp_path / "spec.json"
     spec_path.write_text(json.dumps(configuration), encoding="utf-8")

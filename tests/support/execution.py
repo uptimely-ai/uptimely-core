@@ -92,9 +92,10 @@ def spec_for_plan(execution_plan: execution_plan.ExecutionPlan) -> spec_model.Sp
                 feature,
                 {"type": invocation.semantics.column_types.get(feature)},
             )
-        profile.setdefault("assembly", {}).setdefault(
+        profile.setdefault("operators", {}).setdefault(
             invocation.semantics.operator_id,
             {
+                "role": ("publish" if invocation.semantics.is_sink else "assembly"),
                 "compute": {"function": invocation.semantics.function_id},
                 "interface": {
                     "inputs": [f"$features.{name}" for name in invocation.semantics.input_features],

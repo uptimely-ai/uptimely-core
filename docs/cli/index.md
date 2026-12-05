@@ -4,8 +4,8 @@ The `uptimely` command provides project utilities for downloading examples,
 building project bundles, testing operators, inspecting feature dependencies,
 running analytics workflows, and serving or exporting the Analytics Explorer.
 
-Commands use one top-level action followed by its arguments. Project-specific
-commands accept an optional project directory immediately after the action
+Commands use one top-level command followed by its arguments. Project-specific
+commands accept an optional project directory immediately after the command
 name, such as `uptimely build example`. If omitted, the current working
 directory is used. `--project-root PATH` is also supported as an explicit
 alternative. Do not pass both forms.

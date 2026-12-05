@@ -27,7 +27,7 @@ when used with `--build`. `feature-graph` validates its supplied or saved Spec.
 | Relations | Dimensions and resolutions exist. Relation columns are distinct from each other, grain keys, and features. |
 | Order | Resolutions are unique and selected by the profile grain. |
 | Feature ownership | Each non-dimension feature has a unique owner. |
-| Seed | The seed references an operator in the profile assembly that initializes the profile with a dataframe. It cannot merge, consume its own target dataframe, or use a nullable dataframe input. Other source operators must merge rather than replace the seed. |
+| Seed | The seed references an operator in the profile that initializes it with a dataframe. It cannot merge, consume its own target dataframe, or use a nullable dataframe input. Other source operators must merge rather than replace the seed. |
 
 ## Functions and bindings
 

@@ -51,7 +51,7 @@ def test_seed_requires_an_explicit_operator_id_only_for_the_seed() -> None:
     declaration = authoring.Profile(id="example", seed="initial", assembly=[generated, seed])
 
     assert declaration.to_model().seed == "initial"
-    assert generated.id in declaration.to_model().assembly
+    assert generated.id in declaration.to_model().operators
     generated_seed = authoring.Operator(
         outputs=[authoring.Feature(id="seed_value")],
         compute=authoring.Bind(ref.function("reader:seed", returns="dataframe")),
@@ -149,7 +149,7 @@ def test_serialized_workflow_rejects_dataframe_contracts(invalid: str) -> None:
         ],
     )
     document = conversion.to_dict(profiles=[declaration])
-    operator = document["profiles"]["example"]["assembly"]["run"]
+    operator = document["profiles"]["example"]["operators"]["run"]
     function = document["functions"]["run"]
     assert operator["is_workflow"] is True
     if invalid == "dataframe_input":
@@ -195,10 +195,10 @@ def test_loaded_spec_rejects_invalid_seed(invalid: str, message: str) -> None:
     document = conversion.to_dict(profiles=[declaration])
     profile = document["profiles"]["example"]
     profile["seed"] = "missing" if invalid == "unknown" else "initial"
-    seed = profile["assembly"]["initial"]
+    seed = profile["operators"]["initial"]
     seed.pop("merge")
     if invalid == "merge":
-        seed["merge"] = profile["assembly"]["other"]["merge"]
+        seed["merge"] = profile["operators"]["other"]["merge"]
     elif invalid == "non_dataframe":
         document["functions"][seed["compute"]["function"]]["returns"] = "none"
     elif invalid in {"target_input", "nullable_target", "nullable_foreign"}:
@@ -242,7 +242,7 @@ def test_named_output_list_preserves_order_and_canonical_json_ids() -> None:
     assert canonical.features["temperature"].id == "temperature"
     assert canonical.features["temperature"].name == "Ambient Temperature"
     assert canonical.features["pump"].name == "Pump"
-    assert canonical.assembly["read"].output_features == ["temperature", "pump"]
+    assert canonical.operators["read"].output_features == ["temperature", "pump"]
     payload = conversion.to_dict(profiles=[declaration])
     exported = payload["profiles"]["example"]
     assert exported["features"]["temperature"] == {
@@ -251,7 +251,7 @@ def test_named_output_list_preserves_order_and_canonical_json_ids() -> None:
         "unit": "C",
         "description": "Ambient temperature measurement.",
     }
-    assert exported["assembly"]["read"]["interface"]["outputs"] == [
+    assert exported["operators"]["read"]["interface"]["outputs"] == [
         "$features.temperature",
         "$features.pump",
     ]
@@ -289,7 +289,7 @@ def test_assembly_collects_inputs_without_executing_implementation() -> None:
 
     declaration = Example()
     operator = declaration.assembly[0]
-    model = declaration.to_model().assembly["result"]
+    model = declaration.to_model().operators["result"]
 
     assert model.id == "result"
     assert model.input_features == ["temperature"]
@@ -323,7 +323,7 @@ def test_assembly_defers_invalid_arguments_to_inspector(arguments: dict[str, obj
         ]
 
     model = Example().to_model()
-    assert model.assembly["invalid"].compute.args.keys() == arguments.keys()
+    assert model.operators["invalid"].compute.args.keys() == arguments.keys()
 
 
 @pytest.mark.parametrize("identifier", ["result", "machine"])

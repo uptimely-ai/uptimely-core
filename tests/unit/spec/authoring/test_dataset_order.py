@@ -34,7 +34,7 @@ ORDER = [
 
 def _configuration() -> dict[str, typing.Any]:
     return {
-        "spec_version": 9,
+        "spec_version": 10,
         "dimensions": {
             "machine": {"resolutions": {"machine": {"key": "machine_id", "type": "string"}}},
             "timestamp": {"resolutions": {"timestamp": {"key": "timestamp", "type": "datetime"}}},

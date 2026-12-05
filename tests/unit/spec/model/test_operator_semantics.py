@@ -17,8 +17,9 @@ def _make_spec(
                 for dimension, resolution in target_grain
             ],
             "features": {"result": {}},
-            "assembly": {
+            "operators": {
                 "calculate": {
+                    "role": "assembly",
                     "compute": {
                         "function": "transform",
                         "args": (
@@ -141,7 +142,7 @@ def test_missing_source_and_target_have_no_relationship() -> None:
 
 def test_spec_exposes_calculated_feature_producers() -> None:
     spec_definition = _make_spec([("scope", "root")], [("scope", "root")])
-    operator = spec_definition.profiles["target"].assembly["calculate"]
+    operator = spec_definition.profiles["target"].operators["calculate"]
     operator.compute.args["data"] = model.BindingArgument(root="$profiles.target.dataset")
     spec_definition = spec_definition.rebuild()
     key = ("target", "calculate")
@@ -149,7 +150,7 @@ def test_spec_exposes_calculated_feature_producers() -> None:
     operator = spec_definition.operators_by_key[key]
     assert operator.produces_target_features(spec_definition, key) is True
     assert spec_definition.calculated_feature_producers == {
-        "result": ("target", spec_definition.profiles["target"].assembly["calculate"])
+        "result": ("target", spec_definition.profiles["target"].operators["calculate"])
     }
 
 
@@ -195,7 +196,7 @@ def test_invalid_profile_reference_is_rejected_before_relationship_validation(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     spec = _make_spec([("scope", "root")], [("scope", "root")])
-    spec.profiles["target"].assembly["calculate"].compute.args["data"] = model.BindingArgument(
+    spec.profiles["target"].operators["calculate"].compute.args["data"] = model.BindingArgument(
         "$profiles.missing.dataset"
     )
 
@@ -248,9 +249,10 @@ def test_shared_function_can_have_distinct_operator_relationships() -> None:
         id="expanded",
         grain=[model.Grain(dimension="scope", resolution="child")],
         features={"result": model.Feature(id="result")},
-        assembly={
+        operators={
             "calculate": model.Operator(
                 id="calculate",
+                role=model.OperatorRole.ASSEMBLY,
                 compute=model.Binding(
                     function="transform",
                     args={"data": "$profiles.source.dataset"},

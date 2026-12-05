@@ -289,7 +289,7 @@ def test_project_build_explicit_source_does_not_execute_workflow(
     source.write_text(
         json.dumps(
             {
-                "spec_version": 9,
+                "spec_version": 10,
                 "name": "Build-only test",
                 "functions": {
                     "read": {
@@ -300,8 +300,9 @@ def test_project_build_explicit_source_does_not_execute_workflow(
                 "profiles": {
                     "values": {
                         "features": {"value": {}},
-                        "assembly": {
+                        "operators": {
                             "read": {
+                                "role": "assembly",
                                 "compute": {"function": "read"},
                                 "interface": {"outputs": ["$features.value"]},
                             }

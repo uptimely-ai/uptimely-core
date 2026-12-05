@@ -19,7 +19,7 @@ export function features(configuration) {
   return profiles(configuration).flatMap(item => {
     const produced = new Map();
     const keys = profileKeys(configuration, item.profile);
-    for (const [operatorId, operator] of Object.entries(item.profile.assembly)) {
+    for (const [operatorId, operator] of Object.entries(item.profile.operators)) {
       for (const reference of operator.interface.outputs) {
         const id = reference.replace(/^\$features\./, "");
         if (!keys.has(id)) {
@@ -212,10 +212,10 @@ function profileOverview(data) {
   const config = data.catalogs.configuration;
   const profileItems = profiles(config);
   const maximumOperators = Math.max(
-    0, ...profileItems.map(({ profile }) => Object.keys(profile.assembly).length),
+    0, ...profileItems.map(({ profile }) => Object.keys(profile.operators).length),
   );
   const profileCard = ({ id, profile }) => {
-    const operatorCount = Object.keys(profile.assembly).length;
+    const operatorCount = Object.keys(profile.operators).length;
     const grain = profileGrain(config, profile.grain);
     const width = maximumOperators ? operatorCount / maximumOperators * 100 : 0;
     return `<a class="profile-summary-card" href="#profile-${encodeURIComponent(id)}"
@@ -283,14 +283,14 @@ function featureCards(config, invocations) {
     const functionReturns = config.functions[item.operator.compute.function]?.returns;
     const role = functionReturns === "any" ? "External"
       : item.operator.produces_target_features
-        ? Object.values(item.profile.assembly).some(operator =>
+        ? Object.values(item.profile.operators).some(operator =>
           operator.produces_target_features
           && operatorInputs(operator).some(reference =>
             featureReferenceId(reference) === item.featureId))
           ? "Intermediate" : "Output"
         : "Input";
     const keys = profileKeys(config, item.profile);
-    const producedFeatures = new Set(Object.values(item.profile.assembly).flatMap(operator =>
+    const producedFeatures = new Set(Object.values(item.profile.operators).flatMap(operator =>
       operator.interface.outputs.map(featureReferenceId).filter(id => id && !keys.has(id))));
     const linkedFeatures = featureIds => [...new Set(featureIds)]
       .filter(id => id !== item.featureId)
@@ -301,7 +301,7 @@ function featureCards(config, invocations) {
           ? `<a class="feature-lineage-link" href="${href("features", `feature-${item.id}-${id}`)}">${escape(title)}</a>`
           : `<span class="feature-lineage-link">${escape(title)}</span>`;
       });
-    const consumers = Object.values(item.profile.assembly).flatMap(operator =>
+    const consumers = Object.values(item.profile.operators).flatMap(operator =>
       operatorInputs(operator).some(reference => featureReferenceId(reference) === item.featureId)
         ? operator.interface.outputs.map(featureReferenceId).filter(Boolean)
         : []);
@@ -424,7 +424,7 @@ export function schemaColumns(config, profile) {
   }));
   const producers = new Map();
   const producingOperators = new Map();
-  for (const [operatorId, operator] of Object.entries(profile.assembly)) {
+  for (const [operatorId, operator] of Object.entries(profile.operators)) {
     const returns = config.functions[operator.compute.function]?.returns;
     const color = returns === "any" ? "external"
       : operator.execution_form === "compute + merge" ? "teal"
@@ -611,7 +611,7 @@ function profileCards(config, invocations) {
   return profiles(config).map(({ id, profile }) => {
     const columns = schemaColumns(config, profile);
     const grain = profileGrain(config, profile.grain);
-    const operators = Object.entries(profile.assembly);
+    const operators = Object.entries(profile.operators);
     return `<article id="profile-${escape(id)}" data-context-item>
       <div hidden>
         <h2>${escape(label(id, profile))}</h2>
@@ -622,7 +622,7 @@ function profileCards(config, invocations) {
           <div class="profile-detail-tablist" role="tablist" aria-label="Profile details">
             <button id="profile-${escape(id)}-tab-structure" class="profile-detail-tab" type="button" role="tab" aria-selected="true" aria-controls="profile-${escape(id)}-panel-structure" tabindex="0">Structure</button>
             <button id="profile-${escape(id)}-tab-schema" class="profile-detail-tab" type="button" role="tab" aria-selected="false" aria-controls="profile-${escape(id)}-panel-schema" tabindex="-1">Schema</button>
-            <button id="profile-${escape(id)}-tab-assembly" class="profile-detail-tab" type="button" role="tab" aria-selected="false" aria-controls="profile-${escape(id)}-panel-assembly" tabindex="-1">Assembly</button>
+            <button id="profile-${escape(id)}-tab-operators" class="profile-detail-tab" type="button" role="tab" aria-selected="false" aria-controls="profile-${escape(id)}-panel-operators" tabindex="-1">Operators</button>
           </div>
           <section id="profile-${escape(id)}-panel-structure" class="profile-detail-panel space-y-6" role="tabpanel" aria-labelledby="profile-${escape(id)}-tab-structure" data-profile-tab-panel="structure" tabindex="0">
           <div class="profile-detail-grain">${subheading("Grain", "grain")}
@@ -652,7 +652,7 @@ function profileCards(config, invocations) {
           </tr>`).join("")}</tbody>
         </table></div>
           </section>
-          <section id="profile-${escape(id)}-panel-assembly" class="profile-detail-panel" role="tabpanel" aria-labelledby="profile-${escape(id)}-tab-assembly" data-profile-tab-panel="assembly" tabindex="0" hidden>
+          <section id="profile-${escape(id)}-panel-operators" class="profile-detail-panel" role="tabpanel" aria-labelledby="profile-${escape(id)}-tab-operators" data-profile-tab-panel="operators" tabindex="0" hidden>
             ${operators.length ? profileOperatorCards(config, id, profile, operators, invocations, "operator", true) : '<p class="text-sm text-slate-400">No operators are declared.</p>'}
           </section>
         </div>
@@ -705,7 +705,7 @@ function functionSource(fn) {
 
 function functionUsage(functionId, config) {
   const usages = profiles(config).flatMap(({ id, profile }) => {
-    const operators = Object.entries(profile.assembly).filter(([, operator]) =>
+    const operators = Object.entries(profile.operators).filter(([, operator]) =>
       operator.compute.function === functionId || operator.merge?.function === functionId);
     return operators.length ? [{ id, profile, operators }] : [];
   });
@@ -717,7 +717,7 @@ function functionUsage(functionId, config) {
         <a class="function-usage-profile" href="${href("profiles", `profile-${id}`)}">${escape(label(id, profile))}</a>
         <ul>${operators.map(([operatorId, operator]) =>
           `<li><a class="function-usage-feature" href="${href("profiles", `operator-${id}-${operatorId}`)}">${icon(grainRelationshipIcon(operator.grain_relationships), "profile-operator-function-icon")}${escape(operatorLabel(operatorId, operator))}</a></li>`).join("")}</ul>
-      </li>`).join("")}</ul>` : '<p class="function-usage-empty">Not used by any operator.</p>'}
+      </li>`).join("")}</ul>` : '<p class="function-usage-empty">Not used by any command.</p>'}
   </section>`;
 }
 

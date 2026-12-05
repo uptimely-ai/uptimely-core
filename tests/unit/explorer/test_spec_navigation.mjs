@@ -64,7 +64,7 @@ test("function usage groups named operators by profile without semantic metadata
       functions: { read: fn },
       profiles: { telemetry: {
         name: "Telemetry", grain: [], features: {},
-        assembly: {
+        operators: {
           load: {
             name: "Load telemetry", compute: { function: "read" },
             merge: { function: "read" },
@@ -90,10 +90,10 @@ test("function usage groups named operators by profile without semantic metadata
 test("profile overview groups cards by category and collects uncategorized profiles", () => {
   const { content } = renderCatalog({ catalogs: { summary: {}, configuration: {
     dimensions: {}, functions: {}, profiles: {
-      first: { name: "First", category: "Batch & <source>", grain: [], features: {}, assembly: {} },
-      second: { name: "Second", category: "Realtime", grain: [], features: {}, assembly: {} },
-      third: { name: "Third", category: "Batch & <source>", grain: [], features: {}, assembly: {} },
-      fourth: { name: "Fourth", grain: [], features: {}, assembly: {} },
+      first: { name: "First", category: "Batch & <source>", grain: [], features: {}, operators: {} },
+      second: { name: "Second", category: "Realtime", grain: [], features: {}, operators: {} },
+      third: { name: "Third", category: "Batch & <source>", grain: [], features: {}, operators: {} },
+      fourth: { name: "Fourth", grain: [], features: {}, operators: {} },
     },
   } } }, "profiles");
   const overview = content.slice(0, content.indexOf('<div class="space-y-8">'));
@@ -180,7 +180,7 @@ test("produced schema is a table listing declared columns vertically with their 
     catalogs: {
       summary: {},
       configuration: { dimensions: {}, functions: {}, profiles: {
-        readings: { name: "Readings", grain: [], assembly: {}, features: {
+        readings: { name: "Readings", grain: [], operators: {}, features: {
           temperature: { name: "Temperature", type: "float", unit: "C" },
           label: { type: "string" },
         } },
@@ -206,7 +206,7 @@ test("profile details group grain and scope, schema, and operators into accessib
       dimensions: {}, functions: { read: { returns: "dataframe" } },
       profiles: { readings: {
         grain: [], scope: "one row per reading", features: { temperature: { type: "float" } },
-        assembly: { load: {
+        operators: { load: {
           compute: { function: "read" }, interface: { inputs: [], outputs: ["$features.temperature"] },
         } },
       } },
@@ -214,23 +214,23 @@ test("profile details group grain and scope, schema, and operators into accessib
   }, "profiles");
   const profile = content.match(/<article id="profile-readings"[\s\S]*?<\/article>/)[0];
   const tabs = [...profile.matchAll(/<button[^>]*role="tab"[^>]*>([\s\S]*?)<\/button>/g)];
-  assert.deepEqual(tabs.map(([, title]) => title), ["Structure", "Schema", "Assembly"]);
+  assert.deepEqual(tabs.map(([, title]) => title), ["Structure", "Schema", "Operators"]);
   assert.match(profile, /role="tablist" aria-label="Profile details"/);
   assert.match(profile, /aria-selected="true" aria-controls="profile-readings-panel-structure" tabindex="0">Structure<\/button>/);
   assert.match(profile, /id="profile-readings-panel-structure"[^>]*data-profile-tab-panel="structure"[^>]*>[\s\S]*?Grain[\s\S]*?Scope[\s\S]*?one row per reading/);
   assert.match(profile, /id="profile-readings-panel-schema"[^>]*data-profile-tab-panel="schema"[^>]*hidden>[\s\S]*?<table data-dataset-schema="readings"/);
-  assert.match(profile, /id="profile-readings-panel-assembly"[^>]*data-profile-tab-panel="assembly"[^>]*hidden>[\s\S]*?data-profile-operator="load"/);
-  assert.doesNotMatch(profile, /profile-detail-subheading[^>]*>[^]*?<span>Produced schema<\/span>|profile-detail-subheading[^>]*>[^]*?<span>Assembly<\/span>/);
+  assert.match(profile, /id="profile-readings-panel-operators"[^>]*data-profile-tab-panel="operators"[^>]*hidden>[\s\S]*?data-profile-operator="load"/);
+  assert.doesNotMatch(profile, /profile-detail-subheading[^>]*>[^]*?<span>Produced schema<\/span>|profile-detail-subheading[^>]*>[^]*?<span>Operators<\/span>/);
 });
 
-test("profile assembly marks only the configured seed operator with a sprout badge", () => {
+test("profile operators mark only the configured seed operator with a sprout badge", () => {
   const { content } = renderCatalog({
     catalogs: { summary: {}, configuration: {
       dimensions: {}, functions: {
         read: { returns: "dataframe" }, calculate: { returns: "dataframe" },
       },
       profiles: { readings: {
-        seed: "load", grain: [], features: {}, assembly: {
+        seed: "load", grain: [], features: {}, operators: {
           load: {
             compute: { function: "read" }, interface: { inputs: [], outputs: [] },
           },
@@ -249,7 +249,7 @@ test("profile assembly marks only the configured seed operator with a sprout bad
 });
 
 test("profile tabs respond to click and keyboard navigation and deep links", t => {
-  const names = ["structure", "schema", "assembly"];
+  const names = ["structure", "schema", "operators"];
   const panels = new Map(names.map(name => [`panel-${name}`, {
     id: `panel-${name}`, hidden: name !== "structure",
     closest: selector => selector === "[data-profile-tabs]" ? root : null,
@@ -292,7 +292,7 @@ test("profile tabs respond to click and keyboard navigation and deep links", t =
   handlers.keydown({ target: tabs[1], key: "ArrowRight", preventDefault() {} });
   assert.equal(tabs[2].getAttribute("aria-selected"), "true");
   assert.equal(tabs[2].focused, true);
-  activateTabForTarget({ closest: () => panels.get("panel-assembly") });
+  activateTabForTarget({ closest: () => panels.get("panel-operators") });
   assert.equal(tabs[2].getAttribute("aria-selected"), "true");
   assert.deepEqual(names.map(name => panels.get(`panel-${name}`).hidden), [true, true, false]);
 });
@@ -305,7 +305,7 @@ test("schema columns include every operator producing a declared feature", () =>
   const profile = {
     grain: [{ dimension: "machine", resolution: "unit" }],
     features: { machine_id: {}, temperature: {}, score: {}, orphan: {} },
-    assembly: {
+    operators: {
       load: { compute: { function: "read" }, interface: { outputs: ["$features.machine_id", "$features.temperature"] } },
       calculate: { compute: { function: "compute" }, interface: { outputs: ["$features.score", "$features.score"] } },
       revise: { compute: { function: "compute" }, interface: { outputs: ["$features.score"] } },
@@ -329,7 +329,7 @@ test("grain keys and relations have distinct schema roles and use resolution typ
       grain: [{ dimension: "time", resolution: "timestamp" }],
       relations: [{ dimension: "time", resolution: "hour" }],
       features: { pressure: { type: "float" } },
-      assembly: { read: {
+      operators: { read: {
         compute: { function: "read", args: {} },
         interface: { outputs: ["$features.timestamp", "$features.hour", "$features.pressure"] },
       } },
@@ -366,7 +366,7 @@ test("profile details show every declared operator in order", () => {
     functions: Object.fromEntries(operators.map(operator => [operator, {
       name: `${operator} function`, returns: operator === "notify" ? "none" : "dataframe",
     }])),
-    profiles: { telemetry: { grain: [], features: {}, assembly } },
+    profiles: { telemetry: { grain: [], features: {}, operators: assembly } },
   };
   const stages = [{ steps: Object.keys(assembly).map((operator_id, index) => ({
     profile: "telemetry", operator_id, role: "compute",
@@ -384,9 +384,9 @@ test("profile details show every declared operator in order", () => {
   assert.doesNotMatch(content, /class="language-json">resolved_1<\/code>/);
   assert.match(content, /href="\?view=functions#function-calculate">calculate function/);
 
-  configuration.profiles.telemetry.assembly = { calculate: assembly.operator_1 };
+  configuration.profiles.telemetry.operators = { calculate: assembly.operator_1 };
   const calculatedOnly = render();
-  assert.match(calculatedOnly, /role="tab"[^>]*>Assembly<\/button>/);
+  assert.match(calculatedOnly, /role="tab"[^>]*>Operators<\/button>/);
   assert.doesNotMatch(calculatedOnly, /OPERATION|profile-operator-kicker/);
   assert.match(calculatedOnly, /profile-operator-list/);
   assert.doesNotMatch(calculatedOnly, /<div class="profile-operator">/);
@@ -405,7 +405,7 @@ test("profile detail grain uses the shared resolution hierarchy and highlights i
     profiles: { sample: { grain: [
       { dimension: "machine", resolution: "series" }, { dimension: "time", resolution: "day" },
     ],
-      features: { machine_id: {} }, assembly: {} } },
+      features: { machine_id: {} }, operators: {} } },
   } } }, "profiles");
   assert.match(content, /A profile is identified by its grain\./);
   const grain = content.match(/<div class="profile-grain-hierarchies">[\s\S]*?<\/div>/)[0];
@@ -437,7 +437,7 @@ test("feature and function type displays use matching data type icons", () => {
       functions: { load: { returns: "dataframe", name: "Load", description: "Read <telemetry> & timestamps." } },
       profiles: { telemetry: {
         grain: [], features: { temperature: { name: "Temperature", type: "float64" } },
-        assembly: { load: {
+        operators: { load: {
           execution_form: "compute + merge",
           binding_roles: ["compute", "merge"],
           grain_relationships: [
@@ -544,7 +544,7 @@ test("feature details show metadata and direct used-by badges below the operator
         offset: { name: "Temperature offset", type: "float64" },
         alarm: { name: "High temperature alarm", type: "boolean" },
       },
-      assembly: {
+      operators: {
         load: {
           execution_form: "compute", binding_roles: ["compute"],
           grain_relationships: [], produces_target_features: false,
@@ -789,7 +789,7 @@ test("Features overview shows role and data type charts without summary cards", 
           readings: {
             features: { temperature: { type: "float" }, label: { type: "string" } },
             grain: [],
-            assembly: { load: {
+            operators: { load: {
               compute: { function: "load" },
               interface: { outputs: ["$features.temperature", "$features.label"] },
             } },
@@ -826,10 +826,10 @@ test("catalog overview navigation uses the appropriate label and profile cards s
   const data = {
     catalogs: {
       configuration: { profiles: {
-        small: { name: "Small", category: "Realtime", grain: [{ dimension: "time", resolution: "day" }], features: { temperature: {} }, assembly: {
+        small: { name: "Small", category: "Realtime", grain: [{ dimension: "time", resolution: "day" }], features: { temperature: {} }, operators: {
           read: { compute: { function: "calculate" }, interface: { inputs: [], outputs: [] } },
         } },
-        large: { name: "Large", category: "Batch", grain: [], features: {}, assembly: {
+        large: { name: "Large", category: "Batch", grain: [], features: {}, operators: {
           read: { compute: { function: "calculate" }, interface: { inputs: [], outputs: [] } },
           transform: { compute: { function: "calculate" }, interface: { inputs: [], outputs: [] } },
           write: { compute: { function: "calculate" }, interface: { inputs: [], outputs: [] } },

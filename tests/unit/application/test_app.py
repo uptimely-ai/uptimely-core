@@ -22,7 +22,7 @@ def app(tmp_path: pathlib.Path) -> application_module.Uptimely:
     """Create a project with a minimal discoverable source Spec."""
     spec_path = tmp_path / application_module.SPEC_JSON_ENTRY_FILE
     spec_path.parent.mkdir(parents=True)
-    spec_path.write_text('{"spec_version": 9, "name": "First build"}', encoding="utf-8")
+    spec_path.write_text('{"spec_version": 10, "name": "First build"}', encoding="utf-8")
     return application_module.Uptimely(tmp_path)
 
 
@@ -55,7 +55,7 @@ def test_project_loads_and_passes_config_to_engine(tmp_path: pathlib.Path) -> No
     config_path.write_text("[params]\nthreshold = 99\n", encoding="utf-8")
     (tmp_path / "spec").mkdir()
     (tmp_path / "spec/spec.json").write_text(
-        '{"spec_version": 9, "name": "Config test"}', encoding="utf-8"
+        '{"spec_version": 10, "name": "Config test"}', encoding="utf-8"
     )
 
     runtime = app.create_engine(app.build())
@@ -157,10 +157,10 @@ def test_project_build_uses_configured_source_and_cli_overrides(
     spec_dir = tmp_path / "spec"
     spec_dir.mkdir()
     (spec_dir / "configured.json").write_text(
-        '{"spec_version": 9, "name": "Configured source"}', encoding="utf-8"
+        '{"spec_version": 10, "name": "Configured source"}', encoding="utf-8"
     )
     override_spec = tmp_path / "override.json"
-    override_spec.write_text('{"spec_version": 9, "name": "CLI source"}', encoding="utf-8")
+    override_spec.write_text('{"spec_version": 10, "name": "CLI source"}', encoding="utf-8")
     (tmp_path / "configured-src").mkdir()
     (tmp_path / "uptimely.toml").write_text(
         '[application]\njson_spec = "spec/configured.json"\n'
@@ -270,7 +270,7 @@ def test_project_builds_and_loads_fresh_bundles(app: application_module.Uptimely
     assert loaded.spec_definition.name == "First build"
 
     spec_path = app.root / application_module.SPEC_JSON_ENTRY_FILE
-    spec_path.write_text('{"spec_version": 9, "name": "Second build"}', encoding="utf-8")
+    spec_path.write_text('{"spec_version": 10, "name": "Second build"}', encoding="utf-8")
     second = app.build()
 
     assert second.spec_definition.name == "Second build"
@@ -318,7 +318,7 @@ def test_run_uses_project_preview_and_bundled_source_by_default(
 ) -> None:
     (tmp_path / "spec").mkdir()
     (tmp_path / "spec/spec.json").write_text(
-        '{"spec_version": 9, "name": "Run config"}', encoding="utf-8"
+        '{"spec_version": 10, "name": "Run config"}', encoding="utf-8"
     )
     (tmp_path / "custom-src").mkdir()
     (tmp_path / "uptimely.toml").write_text(

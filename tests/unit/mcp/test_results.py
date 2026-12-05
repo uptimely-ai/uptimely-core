@@ -16,7 +16,7 @@ TARGET_FEATURE = "pump_health_score"
 def _target(bundle: application.BuildBundle) -> tuple[str, str]:
     """Return the operator producing the selected health-score feature."""
     profile = bundle.spec_definition.profiles[TARGET_PROFILE]
-    operator_id = example_support.operator_id_for_output(profile.assembly, TARGET_FEATURE)
+    operator_id = example_support.operator_id_for_output(profile.operators, TARGET_FEATURE)
     return TARGET_PROFILE, operator_id
 
 

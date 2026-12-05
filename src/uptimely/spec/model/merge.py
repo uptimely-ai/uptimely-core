@@ -26,7 +26,7 @@ DEFAULT_FUNCTION = functions.FunctionTemplate(
 def collect_default_merge(spec: Spec) -> None:
     """Include the builtin declaration only when a binding explicitly selects it."""
     for profile in spec.profiles.values():
-        for operator in profile.assembly.values():
+        for operator in profile.operators.values():
             if (
                 operator.merge is not None
                 and operator.merge.function == DEFAULT_FUNCTION.id

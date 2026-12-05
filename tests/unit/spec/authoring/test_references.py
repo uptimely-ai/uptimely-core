@@ -111,7 +111,7 @@ def test_foreign_feature_inputs_are_independent_of_merge(explicit: bool, staged:
         ],
     )
     document = conversion.to_model([source, target])
-    operator = next(iter(document.profiles["target"].assembly.values()))
+    operator = next(iter(document.profiles["target"].operators.values()))
     assert operator.compute.function == "copy"
     assert (operator.merge is not None) == staged
     assert operator.input_features == ["value"]
@@ -139,11 +139,11 @@ def test_compute_preserves_mixed_logical_profile_inputs() -> None:
     )
     target = profile.Profile(id="target", assembly=[local, calculation])
     document = conversion.to_model([source, target])
-    assert document.profiles["target"].assembly[calculation.id].input_features == ["local"]
+    assert document.profiles["target"].operators[calculation.id].input_features == ["local"]
 
     calculation.inputs.append("foreign")
     document = conversion.to_model([source, target])
-    assert document.profiles["target"].assembly[calculation.id].input_features == [
+    assert document.profiles["target"].operators[calculation.id].input_features == [
         "local",
         "foreign",
     ]

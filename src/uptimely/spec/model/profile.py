@@ -23,6 +23,14 @@ class OperatorBindingRole:
     MERGE: typing.Final = operator_bindings.MERGE
 
 
+class OperatorRole:
+    """Roles of operators declared by a profile."""
+
+    Value = typing.Literal["assembly", "publish"]
+    ASSEMBLY: typing.Final = "assembly"
+    PUBLISH: typing.Final = "publish"
+
+
 class OperatorExecutionForm:
     """Binding combinations available to an operator."""
 
@@ -201,9 +209,10 @@ class Interface(base.StrictModel):
 
 
 class Operator(base.StrictModel):
-    """A computation with declared feature inputs, outputs, and optional merge."""
+    """An executable profile operator with a declared role and optional merge."""
 
     id: str = pydantic.Field(exclude=True)
+    role: OperatorRole.Value
     interface: Interface = pydantic.Field(default_factory=Interface)
     row_context: uptimely_row_context.RowContext | None = None
     compute: binding.Binding
@@ -535,7 +544,7 @@ class Profile(base.StrictModel):
     grain: list[Grain] = pydantic.Field(default_factory=list)
     relations: list[Grain] = pydantic.Field(default_factory=list)
     features: dict[str, Feature] = pydantic.Field(default_factory=dict)
-    assembly: dict[str, Operator] = pydantic.Field(default_factory=dict)
+    operators: dict[str, Operator] = pydantic.Field(default_factory=dict)
     order: list[Order] = pydantic.Field(default_factory=list)
 
     def identifiers(self, dimensions: typing.Mapping[str, dimension_module.Dimension]) -> list[str]:
@@ -622,7 +631,7 @@ class Profile(base.StrictModel):
         """Return compute arguments keyed by operator key and argument name."""
         return {
             (operator_id, name): value
-            for operator_id, operator in self.assembly.items()
+            for operator_id, operator in self.operators.items()
             for name, value in operator.arguments.items()
         }
 
@@ -630,7 +639,7 @@ class Profile(base.StrictModel):
     def feature_producers(self) -> dict[str, tuple[tuple[str, Operator], ...]]:
         """Return all declared output operators per feature, retaining aliases."""
         producers: dict[str, list[tuple[str, Operator]]] = {}
-        for operator_id, operator in self.assembly.items():
+        for operator_id, operator in self.operators.items():
             for feature_id in operator.output_features:
                 producers.setdefault(feature_id, []).append((operator_id, operator))
         return {feature: tuple(operators) for feature, operators in producers.items()}

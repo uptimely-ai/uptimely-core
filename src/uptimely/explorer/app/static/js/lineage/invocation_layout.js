@@ -54,7 +54,7 @@ export function invocationFlowDetails(node, scoped = false) {
 		: role === 'enrich'
 			? "This step adds calculated columns directly to the profile's dataset."
 			: role === 'effect'
-				? 'This step performs an external action. Declared features describe dependencies, not stored output columns. Only explicit arguments pass data to the function; its return value is ignored.'
+				? 'This step performs an external operator. Declared features describe dependencies, not stored output columns. Only explicit arguments pass data to the function; its return value is ignored.'
 				: role === 'sink'
 					? 'This step consumes data without producing a dataframe result.'
 					: "This step calculates data separately from the profile's dataset. Follow its outgoing arrows to see which steps use the results.";

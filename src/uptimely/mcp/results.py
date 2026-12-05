@@ -61,7 +61,7 @@ class ExecutionResponse:
         """Group returned features by profile in stable order."""
         if operator is not None:
             profile_id, operator_id = operator
-            declaration = bundle.spec_definition.profiles[profile_id].assembly[operator_id]
+            declaration = bundle.spec_definition.profiles[profile_id].operators[operator_id]
             if declaration.is_workflow:
                 return {}
             features = declaration.output_features

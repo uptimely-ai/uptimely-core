@@ -53,7 +53,7 @@ def test_feature_id_binding_orders_producer_before_consumer(
             )
         ]
     )
-    assert document.profiles["external"].assembly["finish"].input_features == ["intermediate"]
+    assert document.profiles["external"].operators["finish"].input_features == ["intermediate"]
     plan = compiler.Compiler().compile(document, features=["result"])
     result = engine_for_plan(plan, spec_definition=document).run()
     assert result.failures == {}
@@ -217,12 +217,12 @@ def _spec() -> spec.Spec:
 def test_explicit_inputs_drive_dependencies_not_identifier_arguments() -> None:
     spec_definition = _spec()
     profile_model = spec_definition.profiles["observations"]
-    assert profile_model.assembly["metadata"].input_features == ["value"]
-    assert profile_model.assembly["metadata"].output_features == ["metadata"]
+    assert profile_model.operators["metadata"].input_features == ["value"]
+    assert profile_model.operators["metadata"].output_features == ["metadata"]
     assert (
-        profile_model.assembly["metadata"].compute.args["identifier"].root == "$features.result.id"
+        profile_model.operators["metadata"].compute.args["identifier"].root == "$features.result.id"
     )
-    assert profile_model.assembly["result"].input_features == ["value"]
+    assert profile_model.operators["result"].input_features == ["value"]
 
     computed = compiler.Compiler().compile(spec_definition, features=["result"])
     assert len(computed.invocations) == 2
@@ -246,7 +246,7 @@ def test_compute_can_merge_a_fragment_from_the_current_dataset(
     engine_for_plan: execution_support.EngineFactory,
 ) -> None:
     document = _spec()
-    document.profiles["observations"].assembly["result"].merge = merge.default().to_model()
+    document.profiles["observations"].operators["result"].merge = merge.default().to_model()
     document = spec.Spec.model_validate(document.model_dump())
     compiled = compiler.Compiler().compile(document, features=["result"])
     computed = next(
@@ -274,7 +274,7 @@ def test_opaque_compute_orders_foreign_features_without_a_merge(
         compute=assembly.Bind(finish_workflow),
     )
     document.profiles["publication"] = spec_model.Profile(
-        id="publication", assembly={"publish": publication.to_model()}
+        id="publication", operators={"publish": publication.to_model()}
     )
     document.functions.root.update(publication.function_catalog().root)
     document = spec.Spec.model_validate(document.model_dump())
@@ -302,7 +302,7 @@ def test_merge_binding_contract_is_validated_by_json_and_python_authoring(
     path = tmp_path / "spec.json"
     spec.write_document(_spec(), path)
     configuration = json.loads(path.read_text())
-    configuration["profiles"]["observations"]["assembly"]["result"]["merge"] = {}
+    configuration["profiles"]["observations"]["operators"]["result"]["merge"] = {}
     path.write_text(json.dumps(configuration))
     with pytest.raises(ValueError, match="merge.function"):
         spec.load_spec(path)
@@ -339,7 +339,7 @@ def test_invalid_input_contracts_are_rejected(
     path = tmp_path / "spec.json"
     spec.write_document(_spec(), path)
     configuration = json.loads(path.read_text())
-    configuration["profiles"]["observations"]["assembly"]["result"]["interface"]["inputs"] = inputs
+    configuration["profiles"]["observations"]["operators"]["result"]["interface"]["inputs"] = inputs
     path.write_text(json.dumps(configuration))
     with pytest.raises(ValueError, match=message):
         spec.load_spec(path)
@@ -382,7 +382,8 @@ def test_identifier_binding_needs_no_interface_or_feature_metadata(
             "entrypoint": f"{__name__}:write_ids",
             "args": {"dataset": {"type": "dataframe"}, "column": {"type": "string"}},
         }
-        profile["assembly"]["write_ids"] = {
+        profile["operators"]["write_ids"] = {
+            "role": "publish",
             "interface": {"inputs": ["$features.value"], "outputs": []},
             "compute": {
                 "function": "write_ids",

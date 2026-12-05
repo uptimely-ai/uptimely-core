@@ -39,9 +39,9 @@ def test_python_spec_merge_binding_export() -> None:
     declaration = authoring.Profile(id="example", assembly=[operator])
     spec_definition = authoring.Spec(profiles=[declaration]).to_model()
     validate_spec(spec_definition)
-    model_operator = spec_definition.profiles["example"].assembly["read"]
+    model_operator = spec_definition.profiles["example"].operators["read"]
 
-    assert spec_definition.spec_version == 9
+    assert spec_definition.spec_version == 10
     assert model_operator.merge is not None
     assert model_operator.merge.model_dump()["args"] == {
         "dataset": "$profiles.@.dataset",
@@ -56,7 +56,7 @@ def test_python_spec_merge_binding_export() -> None:
     invalid_spec = spec_model.Spec.model_validate(spec_definition.model_dump())
     merge_template = invalid_spec.functions["merge_frames"]
     merge_template.args["feature"] = spec_model.Argument(id="feature", type="string")
-    invalid_spec.profiles["example"].assembly["read"].merge.args["feature"] = (
+    invalid_spec.profiles["example"].operators["read"].merge.args["feature"] = (
         spec_model.BindingArgument("$features.value")
     )
     with pytest.raises(validation_errors.SpecError, match="cannot reference features") as error:
@@ -101,7 +101,7 @@ def test_operator_groups_flatten_in_mapping_order() -> None:
     )
 
     assert declaration.assembly == [first, second]
-    assert list(declaration.to_model().assembly) == ["read", "write"]
+    assert list(declaration.to_model().operators) == ["read", "write"]
     assert authoring.Profile(id="empty_grouped", assembly={}).assembly == []
 
 
@@ -174,8 +174,8 @@ def test_subclasses_can_explicitly_extend_or_clear_inherited_operator() -> None:
     class Empty(Base):
         assembly = []
 
-    assert list(Extended().to_model().assembly) == ["read", "another_read"]
-    assert Empty().to_model().assembly == {}
+    assert list(Extended().to_model().operators) == ["read", "another_read"]
+    assert Empty().to_model().operators == {}
     assert Base.assembly == [read]
 
 
@@ -246,13 +246,13 @@ def test_grouped_operator_preserve_dependencies_and_canonical_operator_ids() -> 
         "custom_work",
     ]
     model = declaration.to_model()
-    assert list(model.assembly) == ["calculate", "publish", "custom_work"]
-    assert model.assembly["calculate"].input_features == ["pipeline_result"]
-    assert model.assembly["publish"].input_features == ["result"]
-    assert model.assembly["custom_work"].input_features == ["external_input"]
+    assert list(model.operators) == ["calculate", "publish", "custom_work"]
+    assert model.operators["calculate"].input_features == ["pipeline_result"]
+    assert model.operators["publish"].input_features == ["result"]
+    assert model.operators["custom_work"].input_features == ["external_input"]
     payload = conversion.to_dict(profiles=[declaration])
     exported = payload["profiles"]["example"]
-    assert set(exported["assembly"]) == {"calculate", "publish", "custom_work"}
+    assert set(exported["operators"]) == {"calculate", "publish", "custom_work"}
     assert set(exported["features"]) == {"result"}
 
 

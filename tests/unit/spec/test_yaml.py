@@ -3,6 +3,7 @@ import pathlib
 import pytest
 
 from uptimely.codebase.python import dataframes
+from uptimely.spec import serialization
 from uptimely.spec import yaml as yaml_spec
 
 
@@ -39,7 +40,7 @@ profiles:
     assert function.returns == "dataframe"
     assert function.args["dataset"].type == "dataframe"
     assert (
-        document.profiles["summary"].assembly["calculate"].compute.args["dataset"].root
+        document.profiles["summary"].operators["calculate"].compute.args["dataset"].root
         == "$profiles.readings.dataset"
     )
 
@@ -65,8 +66,11 @@ profiles:
     document = yaml_spec.load_spec(source, validate=False, dataframe_classes=classes)
 
     profile = document.profiles["summary"]
-    assert list(profile.assembly) == ["write_results"]
-    assert profile.assembly["write_results"].compute.args["dataset"].root == "$profiles.@.dataset"
+    assert list(profile.operators) == ["write_results"]
+    assert profile.operators["write_results"].compute.args["dataset"].root == "$profiles.@.dataset"
+    assert list(serialization.to_document(document)["profiles"]["summary"]["operators"]) == [
+        "write_results"
+    ]
     assert document.functions["publish_custom_frame"].returns == "none"
 
 
@@ -167,7 +171,7 @@ profiles:
     )
     document = yaml_spec.load_spec(source, validate=False)
     profile = document.profiles["summary"]
-    operator = profile.assembly["aggregate"]
+    operator = profile.operators["aggregate"]
 
     assert profile.grain[0].dimension == "machine"
     assert profile.grain[0].resolution == "pump"
@@ -214,7 +218,7 @@ profiles:
         encoding="utf-8",
     )
     document = yaml_spec.load_spec(source, validate=False)
-    assert document.profiles["summary"].assembly["calculate"].compute.function == "my_aggregate"
+    assert document.profiles["summary"].operators["calculate"].compute.function == "my_aggregate"
     assert document.functions["my_aggregate"].entrypoint == "cooling_pump.analytics:aggregate"
 
 
@@ -237,7 +241,7 @@ profiles:
         encoding="utf-8",
     )
     document = yaml_spec.load_spec(source, validate=False)
-    assert document.profiles["summary"].assembly["extract"].input_features == ["temperature"]
+    assert document.profiles["summary"].operators["extract"].input_features == ["temperature"]
 
 
 @pytest.mark.parametrize(
@@ -317,7 +321,7 @@ profiles:
         encoding="utf-8",
     )
     document = yaml_spec.load_spec(source, validate=False)
-    operators = document.profiles["summary"].assembly
+    operators = document.profiles["summary"].operators
     assert operators["select"].compute.args["dataset"].root == "$profiles.readings.dataset"
     assert operators["write"].compute.args["dataset"].root == "$profiles.@.dataset"
     assert document.profiles["readings"].features["temperature"].id == "temperature"
@@ -348,7 +352,7 @@ profiles:
         encoding="utf-8",
     )
     document = yaml_spec.load_spec(source, validate=False)
-    binding = document.profiles["summary"].assembly["select"].compute
+    binding = document.profiles["summary"].operators["select"].compute
     assert binding.args["dataset"].root == "$profiles.readings.dataset"
 
 
@@ -378,7 +382,7 @@ profiles:
     )
     document = yaml_spec.load_spec(source, validate=False)
     assert (
-        document.profiles["summary"].assembly["select"].compute.args["dataset"].root
+        document.profiles["summary"].operators["select"].compute.args["dataset"].root
         == "$profiles.readings.dataset"
     )
 
@@ -441,7 +445,7 @@ profiles:
         encoding="utf-8",
     )
     document = yaml_spec.load_spec(source, validate=False)
-    binding = document.profiles["summary"].assembly["select"].compute
+    binding = document.profiles["summary"].operators["select"].compute
     assert binding.args["dataset"].root == "$profiles.readings.dataset"
 
 

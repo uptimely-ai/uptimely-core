@@ -43,8 +43,9 @@ def test_transfer_tables_preserve_source_grain_and_shared_keys(
                     "features": {feature: {"type": "float"}},
                     **(
                         {
-                            "assembly": {
+                            "operators": {
                                 "transfer": {
+                                    "role": "assembly",
                                     "compute": {
                                         "function": "transfer",
                                         "args": {"dataset": "$profiles.source.dataset"},
@@ -67,7 +68,7 @@ def test_transfer_tables_preserve_source_grain_and_shared_keys(
             },
         }
     )
-    operator = definition.profiles["target"].assembly["transfer"]
+    operator = definition.profiles["target"].operators["transfer"]
     invocation = execution_plan.Invocation(
         id="transfer",
         entrypoint="example:transfer",

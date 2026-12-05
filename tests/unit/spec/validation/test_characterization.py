@@ -26,7 +26,7 @@ def _configuration() -> dict:
 
 def _operator_key(configuration: dict, profile_id: str, feature_id: str) -> str:
     return example_support.operator_id_for_output(
-        configuration["profiles"][profile_id]["assembly"], feature_id
+        configuration["profiles"][profile_id]["operators"], feature_id
     )
 
 
@@ -41,8 +41,8 @@ def test_document_validation_accepts_valid_document_without_mutation() -> None:
 def test_binding_feature_selectors_do_not_become_input_dependencies() -> None:
     document = spec.Spec.model_validate(_configuration())
     profile = document.profiles["pump_telemetry"]
-    operator = profile.assembly[
-        example_support.operator_id_for_output(profile.assembly, "pressure_flow_efficiency")
+    operator = profile.operators[
+        example_support.operator_id_for_output(profile.operators, "pressure_flow_efficiency")
     ]
     operator.interface.inputs = []
     operator.compute.args["dependency_hint"] = spec.model.BindingArgument(
@@ -81,7 +81,7 @@ def test_collapse_rules_report_their_own_fault_without_validating_bindings(
     tmp_path: pathlib.Path, load_from_file: bool, inputs: list[str], message: str
 ) -> None:
     configuration = _configuration()
-    operator = configuration["profiles"]["pump"]["assembly"]["bearing_temperature_by_pump"]
+    operator = configuration["profiles"]["pump"]["operators"]["bearing_temperature_by_pump"]
     operator["interface"]["inputs"] = inputs
     operator["compute"]["args"]["unexpected"] = None
     if load_from_file:
@@ -111,7 +111,7 @@ def test_independent_rules_report_grouping_and_dimension_reference_faults() -> N
     configuration["profiles"]["pump"]["grain"] = [
         {"dimension": "machine_dimension", "resolution": "unselected"}
     ]
-    operator = configuration["profiles"]["pump"]["assembly"]["bearing_temperature_by_pump"]
+    operator = configuration["profiles"]["pump"]["operators"]["bearing_temperature_by_pump"]
     operator["compute"]["args"]["unexpected"] = "$dimensions.missing"
     document = spec.Spec.model_validate(configuration)
     with pytest.raises(ValueError, match="grouping keys must exist in source"):
@@ -127,10 +127,10 @@ def test_binding_and_contract_paths_keep_their_existing_operator_identifiers(
     document = spec.Spec.model_validate(_configuration())
     profile = document.profiles["pump_telemetry"]
     operator_id = example_support.operator_id_for_output(
-        profile.assembly, "pressure_flow_efficiency"
+        profile.operators, "pressure_flow_efficiency"
     )
-    operator = profile.assembly.pop(operator_id)
-    profile.assembly["alias"] = operator
+    operator = profile.operators.pop(operator_id)
+    profile.operators["alias"] = operator
     if invalid_binding:
         operator.compute.args["unexpected"] = spec.model.BindingArgument(None)
         expected_id = "alias"
@@ -149,7 +149,7 @@ def test_binding_and_contract_paths_keep_their_existing_operator_identifiers(
     assert error.value.path == (
         "profiles",
         profile.id,
-        "assembly",
+        "operators",
         expected_id,
         "compute",
         "args",
@@ -185,8 +185,8 @@ def test_duplicate_ids_block_operator_cycle_validation() -> None:
     document = spec.Spec.model_validate(_configuration())
     profile = document.profiles["pump"]
     document.profiles["wrong"] = spec.Profile(id="different")
-    operator = profile.assembly[
-        example_support.operator_id_for_output(profile.assembly, "health_signal_normalized")
+    operator = profile.operators[
+        example_support.operator_id_for_output(profile.operators, "health_signal_normalized")
     ]
     operator.interface.inputs.append("$features.health_signal_normalized")
     with pytest.raises(validation.SpecError) as error:
@@ -196,7 +196,7 @@ def test_duplicate_ids_block_operator_cycle_validation() -> None:
 
 def test_document_validation_rejects_duplicate_output_producers() -> None:
     configuration = _configuration()
-    assembly = configuration["profiles"]["pump_telemetry"]["assembly"]
+    assembly = configuration["profiles"]["pump_telemetry"]["operators"]
     operator_id = _operator_key(configuration, "pump_telemetry", "pressure_flow_efficiency")
     assembly["duplicate"] = copy.deepcopy(assembly[operator_id])
     document = spec.Spec.model_validate(configuration)
@@ -222,7 +222,7 @@ def test_nested_binding_selectors_preserve_expected_argument_type(
     function = configuration["functions"]["pump_analytics:ratio"]
     function["args"]["numerator_features"]["type"] = argument_type
     operator_id = _operator_key(configuration, "pump_telemetry", "pressure_flow_efficiency")
-    binding = configuration["profiles"]["pump_telemetry"]["assembly"][operator_id]["compute"]
+    binding = configuration["profiles"]["pump_telemetry"]["operators"][operator_id]["compute"]
     binding["args"]["numerator_features"] = argument_value
     model = spec.Spec.model_validate(configuration)
 
@@ -234,7 +234,7 @@ def test_nested_binding_selectors_preserve_expected_argument_type(
     assert error.value.path == (
         "profiles",
         "pump_telemetry",
-        "assembly",
+        "operators",
         operator_id,
         "compute",
         "args",
@@ -245,7 +245,7 @@ def test_nested_binding_selectors_preserve_expected_argument_type(
 def test_binding_argument_name_contract_keeps_structured_error() -> None:
     configuration = _configuration()
     operator_id = _operator_key(configuration, "pump_telemetry", "pressure_flow_efficiency")
-    operator = configuration["profiles"]["pump_telemetry"]["assembly"][operator_id]
+    operator = configuration["profiles"]["pump_telemetry"]["operators"][operator_id]
     operator["compute"]["args"] = {"dataset": "$profiles.@.dataset", "unexpected": None}
     model = spec.Spec.model_validate(configuration)
 
@@ -256,7 +256,7 @@ def test_binding_argument_name_contract_keeps_structured_error() -> None:
     assert error.value.path == (
         "profiles",
         "pump_telemetry",
-        "assembly",
+        "operators",
         operator_id,
         "compute",
         "args",
@@ -270,7 +270,7 @@ def test_operator_dependency_cycle_keeps_its_message() -> None:
     operator_id = _operator_key(
         configuration, "pump_telemetry_by_hour_when_warning", "recommended_flow_rate"
     )
-    operator = configuration["profiles"]["pump_telemetry_by_hour_when_warning"]["assembly"][
+    operator = configuration["profiles"]["pump_telemetry_by_hour_when_warning"]["operators"][
         operator_id
     ]
     operator["interface"]["inputs"].append("$features.recommended_flow_rate")
@@ -287,7 +287,7 @@ def test_operator_dependency_cycle_keeps_its_message() -> None:
 def test_operator_dependency_rejects_unknown_feature() -> None:
     configuration = _configuration()
     operator_id = _operator_key(configuration, "pump_telemetry", "pressure_flow_efficiency")
-    operator = configuration["profiles"]["pump_telemetry"]["assembly"][operator_id]
+    operator = configuration["profiles"]["pump_telemetry"]["operators"][operator_id]
     operator["interface"]["inputs"].append("$features.missing_feature")
     model = spec.Spec.model_validate(configuration)
 
@@ -303,8 +303,8 @@ def test_new_document_validation_observes_an_edit() -> None:
     document = spec.Spec.model_validate(_configuration())
     validation.validate_spec(document)
     profile = document.profiles["pump_telemetry"]
-    operator = profile.assembly[
-        example_support.operator_id_for_output(profile.assembly, "pressure_flow_efficiency")
+    operator = profile.operators[
+        example_support.operator_id_for_output(profile.operators, "pressure_flow_efficiency")
     ]
     operator.interface.inputs.append("$features.health_signal_normalized")
     document = spec.Spec.model_validate(document.model_dump())
@@ -317,7 +317,7 @@ def test_document_validation_rejects_blank_calculation_function_id() -> None:
     configuration = _configuration()
     configuration["functions"][" "] = configuration["functions"].pop("pump_analytics:ratio")
     operator_id = _operator_key(configuration, "pump_telemetry", "pressure_flow_efficiency")
-    operator = configuration["profiles"]["pump_telemetry"]["assembly"][operator_id]
+    operator = configuration["profiles"]["pump_telemetry"]["operators"][operator_id]
     operator["compute"]["function"] = " "
     document = spec.Spec.model_validate(configuration)
 
@@ -330,7 +330,7 @@ def test_document_validation_rejects_blank_calculated_output() -> None:
     profile = configuration["profiles"]["pump_telemetry"]
     operator_id = _operator_key(configuration, "pump_telemetry", "pressure_flow_efficiency")
     profile["features"][" "] = dict(profile["features"]["pressure_flow_efficiency"])
-    profile["assembly"][operator_id]["interface"]["outputs"] = ["$features. "]
+    profile["operators"][operator_id]["interface"]["outputs"] = ["$features. "]
     document = spec.Spec.model_validate(configuration)
 
     with pytest.raises(ValueError, match="non-empty output feature names"):
@@ -343,13 +343,13 @@ def test_topic_traversal_is_non_mutating_and_retains_invalid_declarations() -> N
         "machine_category"
     ].parent = "machine_category"
     profile = document.profiles["pump"]
-    profile.assembly["bearing_temperature_by_pump"].interface.inputs = ["$features.missing"]
+    profile.operators["bearing_temperature_by_pump"].interface.inputs = ["$features.missing"]
     other = document.profiles["pump_telemetry"]
-    other.assembly[
-        example_support.operator_id_for_output(other.assembly, "pressure_flow_efficiency")
+    other.operators[
+        example_support.operator_id_for_output(other.operators, "pressure_flow_efficiency")
     ].compute.function = "missing"
-    other.assembly[
-        example_support.operator_id_for_output(other.assembly, "pump_mode")
+    other.operators[
+        example_support.operator_id_for_output(other.operators, "pump_mode")
     ].compute.args = {"unexpected": spec.model.BindingArgument(None)}
     document.profiles["pump_copy"] = profile.model_copy(update={"id": "pump_copy"}, deep=True)
     original = document.model_copy(deep=True)

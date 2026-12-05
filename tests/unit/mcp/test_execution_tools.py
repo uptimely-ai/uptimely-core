@@ -30,7 +30,7 @@ async def _call(state: mcp_state.ServerState, tool: str, arguments: dict | None 
 
 def _operator_id_for_output(state: mcp_state.ServerState, profile_id: str, feature_id: str) -> str:
     profile = state.load_bundle().spec_definition.profiles[profile_id]
-    return example_support.operator_id_for_output(profile.assembly, feature_id)
+    return example_support.operator_id_for_output(profile.operators, feature_id)
 
 
 @pytest.mark.anyio

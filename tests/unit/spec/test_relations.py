@@ -57,7 +57,7 @@ def test_compiled_relation_from_non_grain_dimension_survives_execution(
     assert compute.semantics.column_types["plant_id"] == "string"
     assert "plant_id" not in compute.semantics.output_features
     assert compute.semantics.output_features == ["value"]
-    assert document.profiles["readings"].assembly["read"].output_features == ["value"]
+    assert document.profiles["readings"].operators["read"].output_features == ["value"]
     assert set(document.profiles["readings"].features) == {"value"}
     result = engine_for_plan(plan, spec_definition=document).run()
     assert not result.failures
@@ -80,8 +80,9 @@ def test_key_interface_references_are_rejected_with_path(column: str, field: str
                     "grain": [{"dimension": "machine", "resolution": "pump"}],
                     "relations": [{"dimension": "machine", "resolution": "series"}],
                     "features": {"value": {}},
-                    "assembly": {
+                    "operators": {
                         "read": {
+                            "role": "assembly",
                             "compute": {"function": "read"},
                             "interface": {
                                 "inputs": [f"$features.{column}"] if field == "inputs" else [],
@@ -99,7 +100,7 @@ def test_key_interface_references_are_rejected_with_path(column: str, field: str
     with pytest.raises(errors.SpecError, match="must contain only features") as caught:
         validation.validate_spec(restored)
     assert caught.value.code == "interface_key_reference"
-    assert caught.value.path == ("profiles", "readings", "assembly", "read", "interface", field, 0)
+    assert caught.value.path == ("profiles", "readings", "operators", "read", "interface", field, 0)
 
 
 def _copy_related(
@@ -143,7 +144,7 @@ def test_dimension_keys_and_cross_profile_features_in_bindings() -> None:
     )
     document = conversion.to_model([source, target])
     validation.validate_spec(document)
-    assert document.profiles["target"].assembly["copy"].input_features == ["value"]
+    assert document.profiles["target"].operators["copy"].input_features == ["value"]
     compiled = compiler.Compiler().compile(document, features=["copied"])
     invocation = next(item for item in compiled.invocations if item.semantics.operator_id == "copy")
     assert invocation.semantics.input_features == ["value"]
@@ -180,8 +181,8 @@ def test_dimension_keys_cannot_be_selected_as_features(
     )
     document = conversion.to_model([source, target])
     if not metadata and not explicit_inputs:
-        assert target.to_model().assembly["copy"].input_features == [column]
-        assert document.profiles["target"].assembly["copy"].input_features == [column]
+        assert target.to_model().operators["copy"].input_features == [column]
+        assert document.profiles["target"].operators["copy"].input_features == [column]
     restored = model.Spec.model_validate(serialization.to_document(document))
 
     with pytest.raises(errors.SpecError, match="Use a dimension resolution key selector") as caught:
@@ -190,7 +191,7 @@ def test_dimension_keys_cannot_be_selected_as_features(
     assert caught.value.path == (
         "profiles",
         "target",
-        "assembly",
+        "operators",
         "copy",
         "compute",
         "args",

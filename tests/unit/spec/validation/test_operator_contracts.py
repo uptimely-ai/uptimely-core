@@ -32,8 +32,9 @@ def _matching_key_configuration(key_selector: object, *, key_type: str = "array[
     target["conformed_dataset"] = {
         "grain": target["pump"]["grain"],
         "features": {"conformed_value": {"type": "float"}},
-        "assembly": {
+        "operators": {
             "conform_values": {
+                "role": "assembly",
                 "compute": {
                     "function": "conform_with_keys",
                     "args": {
@@ -117,7 +118,7 @@ def test_matching_key_errors_point_to_the_declared_key(
     assert error.value.path == (
         "profiles",
         "conformed_dataset",
-        "assembly",
+        "operators",
         "conform_values",
         "compute",
         "args",
@@ -130,7 +131,7 @@ def test_ignored_result_still_enforces_compute_dataframe_arity(tmp_path: pathlib
     configuration = _matching_key_configuration("$profiles.pump.dataset", key_type="dataframe")
     function = configuration["functions"]["conform_with_keys"]
     function["returns"] = "any"
-    configuration["profiles"]["conformed_dataset"]["assembly"]["conform_values"]["interface"][
+    configuration["profiles"]["conformed_dataset"]["operators"]["conform_values"]["interface"][
         "outputs"
     ] = ["$features.conformed_value"]
     path = _write_configuration(tmp_path, configuration, "dimension_key_dataframe.json")
@@ -148,7 +149,8 @@ def test_conform_rejects_the_target_dataframe_as_an_argument(tmp_path: pathlib.P
     }
     target = configuration["profiles"]["pump"]
     target["features"]["conformed_feature"] = {"type": "float"}
-    target["assembly"]["conform_op"] = {
+    target["operators"]["conform_op"] = {
+        "role": "assembly",
         "compute": {
             "function": "conform_telemetry",
             "args": {"source": "$profiles.@.dataset"},
@@ -169,8 +171,8 @@ def test_conform_rejects_the_target_dataframe_as_an_argument(tmp_path: pathlib.P
 def test_operator_rejects_explicit_source(tmp_path: pathlib.Path, feature_id: str) -> None:
     configuration = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
     profile = configuration["profiles"]["pump"]
-    operator_id = example_support.operator_id_for_output(profile["assembly"], feature_id)
-    profile["assembly"][operator_id]["source"] = "$profiles.pump_telemetry"
+    operator_id = example_support.operator_id_for_output(profile["operators"], feature_id)
+    profile["operators"][operator_id]["source"] = "$profiles.pump_telemetry"
     invalid_operation_path = tmp_path / "invalid_aggregation_operation.json"
     invalid_operation_path.write_text(json.dumps(configuration), encoding="utf-8")
 
@@ -198,7 +200,7 @@ def test_collapse_validates_source_grouping_and_output_contract(
     tmp_path: pathlib.Path, field: str, value: object, message: str
 ) -> None:
     configuration = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
-    collapse = configuration["profiles"]["pump"]["assembly"]["bearing_temperature_by_pump"]
+    collapse = configuration["profiles"]["pump"]["operators"]["bearing_temperature_by_pump"]
     collapse[field] = value
     path = tmp_path / "invalid.json"
     path.write_text(json.dumps(configuration), encoding="utf-8")
@@ -220,7 +222,7 @@ def test_collapse_validates_explicit_inputs(
 ) -> None:
     configuration = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
     configuration["profiles"]["pump"]["features"]["local_source"] = {}
-    collapse = configuration["profiles"]["pump"]["assembly"]["bearing_temperature_by_pump"]
+    collapse = configuration["profiles"]["pump"]["operators"]["bearing_temperature_by_pump"]
     collapse["interface"]["inputs"] = inputs
     path = tmp_path / "invalid.json"
     path.write_text(json.dumps(configuration), encoding="utf-8")
@@ -266,7 +268,7 @@ def test_function_contract_validates_dataframe_inputs_and_return(
             **configuration["functions"]["pump_analytics:aggregate"],
             field: value,
         }
-        configuration["profiles"]["pump"]["assembly"]["bearing_temperature_by_pump"]["compute"][
+        configuration["profiles"]["pump"]["operators"]["bearing_temperature_by_pump"]["compute"][
             "function"
         ] = "invalid_aggregate"
     else:
@@ -304,7 +306,7 @@ def test_collapse_rejects_inputs_from_multiple_datasets(
 ) -> None:
     configuration = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
     references = ["$features.bearing_temperature", "$features.health_signal_normalized"]
-    collapse = configuration["profiles"]["pump"]["assembly"]["bearing_temperature_by_pump"]
+    collapse = configuration["profiles"]["pump"]["operators"]["bearing_temperature_by_pump"]
     collapse["interface"]["inputs"] = references
     path = tmp_path / "mixed_inputs.json"
     path.write_text(json.dumps(configuration), encoding="utf-8")
@@ -316,7 +318,7 @@ def test_collapse_dimensions_alone_do_not_identify_input_dataset(
     tmp_path: pathlib.Path,
 ) -> None:
     configuration = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
-    collapse = configuration["profiles"]["pump"]["assembly"]["bearing_temperature_by_pump"]
+    collapse = configuration["profiles"]["pump"]["operators"]["bearing_temperature_by_pump"]
     collapse["interface"]["inputs"] = ["$features.pump_id"]
     path = tmp_path / "dimension_input.json"
     path.write_text(json.dumps(configuration), encoding="utf-8")

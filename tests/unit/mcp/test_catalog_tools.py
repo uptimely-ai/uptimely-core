@@ -35,7 +35,7 @@ async def _call(state: mcp_state.ServerState, tool: str, arguments: dict | None 
 
 def _operator_id_for_output(state: mcp_state.ServerState, profile_id: str, feature_id: str) -> str:
     profile = state.load_bundle().spec_definition.profiles[profile_id]
-    return example_support.operator_id_for_output(profile.assembly, feature_id)
+    return example_support.operator_id_for_output(profile.operators, feature_id)
 
 
 def test_load_config_defaults_to_project_config(tmp_path: pathlib.Path) -> None:
@@ -160,8 +160,9 @@ async def test_describe_function_reports_bindings_and_derived_operator_usage(
         entrypoint="cooling_pump.analytics:aggregate",
     )
     profile = definition.profiles["pump_telemetry"]
-    profile.assembly["external_audit"] = spec_model.Operator(
+    profile.operators["external_audit"] = spec_model.Operator(
         id="external_audit",
+        role=spec_model.OperatorRole.ASSEMBLY,
         compute=spec_model.Binding(function="external_audit"),
         interface=spec_model.Interface(
             inputs=["$features.bearing_temperature", "$features.vibration_rms"],

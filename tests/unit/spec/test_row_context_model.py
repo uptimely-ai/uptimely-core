@@ -132,6 +132,7 @@ def test_row_context_references_resolve_scalar_extents(
         resources={},
     ) == {attribute: expected_value}
     assert list(model.model_dump()) == [
+        "role",
         "interface",
         "row_context",
         "compute",
@@ -148,7 +149,7 @@ def test_row_context_integer_shorthand_remains_strict(extent: object) -> None:
 
 def test_row_context_reference_is_validated_and_resolved_during_compilation() -> None:
     configuration = _spec(row_context.RowContext(before=2)).model_dump()
-    arguments = configuration["profiles"]["observations"]["assembly"]["result"]["compute"]["args"]
+    arguments = configuration["profiles"]["observations"]["operators"]["result"]["compute"]["args"]
     arguments["configuration"]["windows"] = [ref.row_context("before").to_model()]
 
     declaration = spec.Spec.model_validate(configuration)
@@ -362,7 +363,7 @@ def test_directional_context_requires_dataset_order():
 def test_row_context_dataset_selection_follows_collapse_relationship() -> None:
     configuration = _spec().model_dump()
     source = configuration["profiles"]["observations"]
-    operator = source["assembly"].pop("result")
+    operator = source["operators"].pop("result")
     output = source["features"].pop("result")
     operator["row_context"] = authoring.time(
         "1h", dimension=ref.dimension("timestamp"), before="1h"
@@ -371,7 +372,7 @@ def test_row_context_dataset_selection_follows_collapse_relationship() -> None:
         "name": "Summary",
         "grain": [],
         "features": {"result": output},
-        "assembly": {"result": operator},
+        "operators": {"result": operator},
     }
     document = spec.Spec.model_validate(configuration)
 
@@ -392,7 +393,7 @@ def test_row_context_dataset_selection_follows_collapse_relationship() -> None:
 
 def test_row_context_accessors_preserve_unresolved_sources() -> None:
     configuration = _spec(authoring.current()).model_dump()
-    configuration["profiles"]["observations"]["assembly"]["result"]["interface"]["inputs"] = [
+    configuration["profiles"]["observations"]["operators"]["result"]["interface"]["inputs"] = [
         "$features.missing"
     ]
     document = spec.Spec.model_validate(configuration)
