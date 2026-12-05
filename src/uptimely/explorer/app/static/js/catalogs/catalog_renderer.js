@@ -616,7 +616,13 @@ function profileCards(config, invocations) {
         ${profile.description ? `<p data-profile-description>${escape(profile.description)}</p>` : ""}
       </div>
       <section aria-label="Profile details">
-        <div class="space-y-6">
+        <div class="profile-detail-tabs" data-profile-tabs>
+          <div class="profile-detail-tablist" role="tablist" aria-label="Profile details">
+            <button id="profile-${escape(id)}-tab-structure" class="profile-detail-tab" type="button" role="tab" aria-selected="true" aria-controls="profile-${escape(id)}-panel-structure" tabindex="0">Structure</button>
+            <button id="profile-${escape(id)}-tab-schema" class="profile-detail-tab" type="button" role="tab" aria-selected="false" aria-controls="profile-${escape(id)}-panel-schema" tabindex="-1">Schema</button>
+            <button id="profile-${escape(id)}-tab-assembly" class="profile-detail-tab" type="button" role="tab" aria-selected="false" aria-controls="profile-${escape(id)}-panel-assembly" tabindex="-1">Assembly</button>
+          </div>
+          <section id="profile-${escape(id)}-panel-structure" class="profile-detail-panel space-y-6" role="tabpanel" aria-labelledby="profile-${escape(id)}-tab-structure" data-profile-tab-panel="structure" tabindex="0">
           <div class="profile-detail-grain">${subheading("Grain", "grain")}
             <p class="mt-2 text-sm leading-6 text-slate-400">A profile is identified by its grain.</p>
             ${profileGrainHierarchies(config, profile.grain)}
@@ -629,7 +635,9 @@ function profileCards(config, invocations) {
             const resolution = dimension?.resolutions[key.resolution];
             return `${dimension?.name || dimensionId} · ${resolution?.key || key.resolution} ${key.direction}`;
           }))}</div>` : ""}</div>` : ""}
-          <div>${subheading("Produced schema", "schema")}<div class="ui-table-scroll profile-schema-scroll" tabindex="0" role="region" aria-label="${escape(label(id, profile))} produced schema">
+          </section>
+          <section id="profile-${escape(id)}-panel-schema" class="profile-detail-panel" role="tabpanel" aria-labelledby="profile-${escape(id)}-tab-schema" data-profile-tab-panel="schema" tabindex="0" hidden>
+          <div class="ui-table-scroll profile-schema-scroll" tabindex="0" role="region" aria-label="${escape(label(id, profile))} produced schema">
         <table data-dataset-schema="${escape(id)}" class="ui-table profile-schema-table">
           <caption class="sr-only">Produced schema for ${escape(label(id, profile))}: declared column types and units; no sample records.</caption>
           <colgroup><col class="profile-schema-name-col"><col class="profile-schema-role-col"><col class="profile-schema-unit-col"><col class="profile-schema-operator-col"></colgroup>
@@ -640,9 +648,13 @@ function profileCards(config, invocations) {
             <td class="profile-schema-unit">${escape(column.unit || "—")}</td>
             <td>${column.operators.length ? column.operators.map(operator => `<code class="profile-schema-operator">${escape(operator)}</code>`).join("") : '<span class="text-slate-500">None declared</span>'}</td>
           </tr>`).join("")}</tbody>
-        </table></div></div>
-          ${operators.length ? `<div>${subheading("Assembly", "assembly")}${profileOperatorCards(config, id, profile, operators, invocations, "operator", true)}</div>` : ""}
-        </div></section></article>`;
+        </table></div>
+          </section>
+          <section id="profile-${escape(id)}-panel-assembly" class="profile-detail-panel" role="tabpanel" aria-labelledby="profile-${escape(id)}-tab-assembly" data-profile-tab-panel="assembly" tabindex="0" hidden>
+            ${operators.length ? profileOperatorCards(config, id, profile, operators, invocations, "operator", true) : '<p class="text-sm text-slate-400">No operators are declared.</p>'}
+          </section>
+        </div>
+      </section></article>`;
   }).join("");
 }
 

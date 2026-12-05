@@ -13,9 +13,9 @@ const catalog = (await readFile(new URL("catalogs/catalog_renderer.js", root), "
   .replace("../rendering/shared_markup.js", shared)
   .replace("../rendering/page_renderer.js", pages);
 const { catalogContext, renderCatalog, schemaColumns, stageCards, features } = await import(moduleUrl(catalog));
-const { initializeCatalog } = await import(moduleUrl(
-  await readFile(new URL("catalogs/catalog_navigation.js", root), "utf8"),
-));
+const catalogNavigation = (await readFile(new URL("catalogs/catalog_navigation.js", root), "utf8"))
+  .replace("function initializeProfileTabs", "export function initializeProfileTabs");
+const { initializeCatalog, initializeProfileTabs } = await import(moduleUrl(catalogNavigation));
 const { Router } = await import(moduleUrl(
   await readFile(new URL("application/history_router.js", root), "utf8"),
 ));
@@ -187,7 +187,7 @@ test("produced schema is a table listing declared columns vertically with their 
       } },
     },
   }, "profiles");
-  assert.match(content, /profile-detail-subheading[^>]*>[\s\S]*?<span>Produced schema<\/span><\/h3>/);
+  assert.match(content, /role="tab"[^>]*>Schema<\/button>/);
   assert.doesNotMatch(content, /Produced dataset/);
   const table = content.match(/<table data-dataset-schema="readings"[\s\S]*?<\/table>/)[0];
   assert.equal((table.match(/scope="col"/g) || []).length, 4);
@@ -198,6 +198,78 @@ test("produced schema is a table listing declared columns vertically with their 
   assert.doesNotMatch(table, />Data type<|>float<|>string<|data-type-label-text|Temperature/);
   assert.match(table, /<colgroup>/);
   assert.match(table, /data-schema-column="label"[\s\S]*?data-lucide="case-sensitive"[\s\S]*?<span>label<\/span>[\s\S]*?—<\/td>/);
+});
+
+test("profile details group grain and scope, schema, and operators into accessible tabs", () => {
+  const { content } = renderCatalog({
+    catalogs: { summary: {}, configuration: {
+      dimensions: {}, functions: { read: { returns: "dataframe" } },
+      profiles: { readings: {
+        grain: [], scope: "one row per reading", features: { temperature: { type: "float" } },
+        assembly: { load: {
+          compute: { function: "read" }, interface: { inputs: [], outputs: ["$features.temperature"] },
+        } },
+      } },
+    } },
+  }, "profiles");
+  const profile = content.match(/<article id="profile-readings"[\s\S]*?<\/article>/)[0];
+  const tabs = [...profile.matchAll(/<button[^>]*role="tab"[^>]*>([\s\S]*?)<\/button>/g)];
+  assert.deepEqual(tabs.map(([, title]) => title), ["Structure", "Schema", "Assembly"]);
+  assert.match(profile, /role="tablist" aria-label="Profile details"/);
+  assert.match(profile, /aria-selected="true" aria-controls="profile-readings-panel-structure" tabindex="0">Structure<\/button>/);
+  assert.match(profile, /id="profile-readings-panel-structure"[^>]*data-profile-tab-panel="structure"[^>]*>[\s\S]*?Grain[\s\S]*?Scope[\s\S]*?one row per reading/);
+  assert.match(profile, /id="profile-readings-panel-schema"[^>]*data-profile-tab-panel="schema"[^>]*hidden>[\s\S]*?<table data-dataset-schema="readings"/);
+  assert.match(profile, /id="profile-readings-panel-assembly"[^>]*data-profile-tab-panel="assembly"[^>]*hidden>[\s\S]*?data-profile-operator="load"/);
+  assert.doesNotMatch(profile, /profile-detail-subheading[^>]*>[^]*?<span>Produced schema<\/span>|profile-detail-subheading[^>]*>[^]*?<span>Assembly<\/span>/);
+});
+
+test("profile tabs respond to click and keyboard navigation and deep links", t => {
+  const names = ["structure", "schema", "assembly"];
+  const panels = new Map(names.map(name => [`panel-${name}`, {
+    id: `panel-${name}`, hidden: name !== "structure",
+    closest: selector => selector === "[data-profile-tabs]" ? root : null,
+  }]));
+  const attributes = new Map();
+  const tabs = names.map(name => ({
+    attributes: new Map([["aria-controls", `panel-${name}`], ["aria-selected", String(name === "structure")]]),
+    tabIndex: name === "structure" ? 0 : -1,
+    closest(selector) {
+      if (selector === '[role="tab"]') return this;
+      if (selector === '[role="tablist"]') return tablist;
+      return null;
+    },
+    getAttribute(key) { return this.attributes.get(key); },
+    setAttribute(key, value) { this.attributes.set(key, value); },
+    focus() { this.focused = true; },
+  }));
+  const handlers = {};
+  const tablist = {
+    querySelectorAll: selector => selector === '[role="tab"]' ? tabs : [],
+    addEventListener: (type, handler) => { handlers[type] = handler; },
+    contains: tab => tabs.includes(tab),
+  };
+  const root = { querySelector: selector => selector === '[role="tablist"]' ? tablist : null };
+  const document = {
+    querySelectorAll: selector => selector === "[data-profile-tabs]" ? [tablist] : [],
+    getElementById: id => panels.get(id),
+  };
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "document");
+  Object.defineProperty(globalThis, "document", { configurable: true, value: document });
+  t.after(() => {
+    if (descriptor) Object.defineProperty(globalThis, "document", descriptor);
+    else delete globalThis.document;
+  });
+
+  const activateTabForTarget = initializeProfileTabs(new AbortController().signal);
+  handlers.click({ target: tabs[1] });
+  assert.deepEqual(tabs.map(tab => tab.getAttribute("aria-selected")), ["false", "true", "false"]);
+  assert.deepEqual(names.map(name => panels.get(`panel-${name}`).hidden), [true, false, true]);
+  handlers.keydown({ target: tabs[1], key: "ArrowRight", preventDefault() {} });
+  assert.equal(tabs[2].getAttribute("aria-selected"), "true");
+  assert.equal(tabs[2].focused, true);
+  activateTabForTarget({ closest: () => panels.get("panel-assembly") });
+  assert.equal(tabs[2].getAttribute("aria-selected"), "true");
+  assert.deepEqual(names.map(name => panels.get(`panel-${name}`).hidden), [true, true, false]);
 });
 
 test("schema columns include every operator producing a declared feature", () => {
@@ -289,7 +361,7 @@ test("profile details show every declared operator in order", () => {
 
   configuration.profiles.telemetry.assembly = { calculate: assembly.operator_1 };
   const calculatedOnly = render();
-  assert.match(calculatedOnly, /profile-detail-subheading[^>]*>[\s\S]*?<span>Assembly<\/span><\/h3>/);
+  assert.match(calculatedOnly, /role="tab"[^>]*>Assembly<\/button>/);
   assert.doesNotMatch(calculatedOnly, /OPERATION|profile-operator-kicker/);
   assert.match(calculatedOnly, /profile-operator-list/);
   assert.doesNotMatch(calculatedOnly, /<div class="profile-operator">/);

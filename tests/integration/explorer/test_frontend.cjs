@@ -512,9 +512,10 @@ test("profile operators expose engineering contracts and spec argument values", 
     },
   });
   const html = renderCatalog(data, "profiles").content;
-  assert.ok(html.indexOf("<span>Produced schema</span></h3>") < html.indexOf("<span>Assembly</span></h3>"));
-  assert.match(html, /<span>Produced schema<\/span><\/h3><div class="ui-table-scroll profile-schema-scroll/);
-  assert.match(html, /profile-detail-subheading[^>]*>[^]*?<span>Assembly<\/span><\/h3>/);
+  const profileTabs = [...html.matchAll(/<button[^>]*role="tab"[^>]*>([\s\S]*?)<\/button>/g)];
+  assert.deepEqual(profileTabs.map(([, title]) => title), ["Structure", "Schema", "Assembly"]);
+  assert.match(html, /role="tab"[^>]*>Schema<\/button>[^]*?<table data-dataset-schema="readings"/);
+  assert.doesNotMatch(html, /profile-detail-subheading[^>]*>[^]*?<span>Produced schema<\/span>|profile-detail-subheading[^>]*>[^]*?<span>Assembly<\/span><\/h3>/);
   assert.doesNotMatch(html, /profile-operator-kicker|>OPERATION</);
   assert.match(html, /<div class="profile-operator-list">/);
   assert.doesNotMatch(html, /<div class="profile-operator">/);

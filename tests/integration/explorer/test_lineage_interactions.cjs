@@ -56,6 +56,7 @@ for (const withSectionCount of [false, true]) {
 				if (selector === 'main [data-context-item]') return items;
 				if (selector === 'main [data-function-group]') return [group];
 				if (selector === '.dimension-resolution-tree li > .dimension-resolution-card') return [];
+				if (selector === '[data-profile-tabs]') return [];
 				return links;
 			},
 		};
@@ -153,6 +154,7 @@ test(`${catalog} selection displays its description in the section header`, () =
 			if (selector === 'main [data-context-item]') return items;
 			if (selector === 'main [data-function-group]') return [];
 			if (selector === '.dimension-resolution-tree li > .dimension-resolution-card') return [];
+			if (selector === '[data-profile-tabs]') return [];
 			return links;
 		},
 	};
@@ -247,6 +249,7 @@ test('dimension selection displays its description in the section header', () =>
 			if (selector === 'main [data-context-item]') return items;
 			if (selector === 'main [data-function-group]') return [];
 			if (selector === '.dimension-resolution-tree li > .dimension-resolution-card') return [];
+			if (selector === '[data-profile-tabs]') return [];
 			return links;
 		},
 	};

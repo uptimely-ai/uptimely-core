@@ -1,3 +1,52 @@
+function activateProfileTab(tab) {
+  const tablist = tab.closest('[role="tablist"]');
+  const tabs = [...tablist.querySelectorAll('[role="tab"]')];
+  for (const candidate of tabs) {
+    const panelId = candidate.getAttribute("aria-controls");
+    const panel = document.getElementById(panelId);
+    if (!panel) throw new Error(`Profile tab panel not found: ${panelId}`);
+    const selected = candidate === tab;
+    candidate.setAttribute("aria-selected", String(selected));
+    candidate.tabIndex = selected ? 0 : -1;
+    panel.hidden = !selected;
+  }
+}
+
+function initializeProfileTabs(signal) {
+  const tablists = [...document.querySelectorAll("[data-profile-tabs]")];
+  tablists.forEach(tablist => {
+    const tabs = [...tablist.querySelectorAll('[role="tab"]')];
+    tablist.addEventListener("click", event => {
+      const tab = event.target.closest('[role="tab"]');
+      if (tab && tablist.contains(tab)) activateProfileTab(tab);
+    }, { signal });
+    tablist.addEventListener("keydown", event => {
+      const current = tabs.indexOf(event.target.closest('[role="tab"]'));
+      if (current < 0) return;
+      const next = {
+        ArrowRight: (current + 1) % tabs.length,
+        ArrowLeft: (current - 1 + tabs.length) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1,
+      }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      activateProfileTab(tabs[next]);
+      tabs[next].focus();
+    }, { signal });
+  });
+
+  return target => {
+    const panel = target?.closest?.("[data-profile-tab-panel]");
+    if (!panel) return;
+    const tablist = panel.closest("[data-profile-tabs]")?.querySelector('[role="tablist"]');
+    const tab = [...(tablist?.querySelectorAll('[role="tab"]') || [])]
+      .find(candidate => candidate.getAttribute("aria-controls") === panel.id);
+    if (!tab) throw new Error(`Profile tab not found for panel: ${panel.id}`);
+    activateProfileTab(tab);
+  };
+}
+
 export function initializeCatalog(signal) {
   const catalogPanel = document.getElementById("catalog-context");
   const catalogItems = [...document.querySelectorAll("main [data-context-item]")];
@@ -16,6 +65,7 @@ export function initializeCatalog(signal) {
   const catalogSectionCount = document.querySelector("[data-section-count]");
   const catalogDescription = document.querySelector("[data-section-description]");
   const catalogSectionDescription = catalogDescription?.textContent;
+  const activateProfileTabForTarget = initializeProfileTabs(signal);
   catalogHeading.setAttribute("tabindex", "-1");
   if (catalogPanel.dataset.contextLabel === "functions") {
     functionCategoryBadge.className = "function-category-badge";
@@ -35,6 +85,7 @@ export function initializeCatalog(signal) {
     const target = document.getElementById(decodeURIComponent(hash.slice(1)));
     const selected = catalogItems.find(item => item === target || item.contains(target) || target?.contains(item))
       || document.getElementById(decodeURIComponent(catalogLinks[0].hash.slice(1)));
+    activateProfileTabForTarget(target);
     const isOverview = selected.id === "overview";
     if (catalogPanel.dataset.contextLabel === "functions") {
       functionCategoryBadge.textContent = isOverview ? "" : selected.dataset.functionCategory || "";
