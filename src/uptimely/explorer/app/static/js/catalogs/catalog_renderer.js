@@ -422,29 +422,30 @@ export function schemaColumns(config, profile) {
     const metadata = config.dimensions[dimension]?.resolutions[resolution];
     return [metadata?.key, metadata];
   }));
-  const producers = new Map();
-  const producingOperators = new Map();
-  for (const [operatorId, operator] of Object.entries(profile.operators)) {
-    const returns = config.functions[operator.compute.function]?.returns;
-    const color = returns === "any" ? "external"
-      : operator.execution_form === "compute + merge" ? "teal"
-        : returns === "dataframe" ? "amber" : "neutral";
+  const columnOrigins = new Map();
+  for (const operator of Object.values(profile.operators)) {
+    const origin = operator.produces_target_features ? "Calculated"
+      : operator.execution_form === "compute + merge" ? "Imported" : "Source";
     for (const ref of operator.interface.outputs) {
       const id = ref.replace(/^\$features\./, "");
-      if (!producers.has(id)) producers.set(id, color);
-      if (!producingOperators.has(id)) producingOperators.set(id, new Set());
-      producingOperators.get(id).add(operatorId);
+      const currentOrigin = columnOrigins.get(id);
+      if (!currentOrigin || origin === "Calculated"
+        || origin === "Imported" && currentOrigin === "Source") {
+        columnOrigins.set(id, origin);
+      }
     }
   }
   return [
-    ...[...identifiers].map(id => ({ ...resolutionMetadata.get(id), id, ...profile.features[id], role: "ID", color: "dimension" })),
-    ...[...relationColumns].map(id => ({ ...resolutionMetadata.get(id), id, role: "Relation", color: "dimension" })),
+    ...[...identifiers].map(id => ({ ...resolutionMetadata.get(id), id, ...profile.features[id], role: "ID", color: "blue", origin: columnOrigins.get(id) || "Source" })),
+    ...[...relationColumns].map(id => ({ ...resolutionMetadata.get(id), id, role: "Relation", color: "neutral", origin: columnOrigins.get(id) || "Source" })),
     ...Object.entries(profile.features).filter(([id]) => !identifiers.has(id) && !relationColumns.has(id)).map(([id, feature]) => {
-      const color = producers.get(id) || "neutral";
-      return { id, ...feature, color, role: color === "teal" ? "Raw" : color === "external" ? "External" : "Feature" };
+      return { id, ...feature, color: "green", role: "Feature", origin: columnOrigins.get(id) || "Source" };
     }),
-  ].map(column => ({ ...column, operators: [...(producingOperators.get(column.id) || [])] }));
+  ];
 }
+
+const profileSchemaBadge = (text, className) =>
+  `<span class="ui-badge ${className}">${escape(text)}</span>`;
 
 function operatorCard({ attributes, title, mergeFunction, relationships, profiles, profileId, profileName,
   role = null, result, mergeDataset, fragmentSource,
@@ -646,13 +647,13 @@ function profileCards(config, invocations) {
           <div class="ui-table-scroll profile-schema-scroll" tabindex="0" role="region" aria-label="${escape(label(id, profile))} produced schema">
         <table data-dataset-schema="${escape(id)}" class="ui-table profile-schema-table">
           <caption class="sr-only">Produced schema for ${escape(label(id, profile))}: declared column types and units; no sample records.</caption>
-          <colgroup><col class="profile-schema-name-col"><col class="profile-schema-role-col"><col class="profile-schema-unit-col"><col class="profile-schema-operator-col"></colgroup>
-          <thead><tr>${["Column", "Role", "Unit", "Producing operator"].map(title => `<th scope="col">${title}</th>`).join("")}</tr></thead>
+          <colgroup><col class="profile-schema-name-col"><col class="profile-schema-role-col"><col class="profile-schema-origin-col"><col class="profile-schema-unit-col"></colgroup>
+          <thead><tr>${["Column", "Role", "Origin", "Unit"].map(title => `<th scope="col">${title}</th>`).join("")}</tr></thead>
           <tbody>${columns.map(column => `<tr data-schema-column="${escape(column.id)}">
             <th scope="row">${typedName(column.id, column.type)}</th>
-            <td>${badge(column.role, { dimension: "blue", teal: "green", amber: "amber", external: "violet" }[column.color])}</td>
+            <td>${profileSchemaBadge(column.role, `profile-schema-role-badge ui-badge--${column.color}`)}</td>
+            <td>${profileSchemaBadge(column.origin, `profile-schema-origin-badge profile-schema-origin-${column.origin.toLowerCase()}`)}</td>
             <td class="profile-schema-unit">${escape(column.unit || "—")}</td>
-            <td>${column.operators.length ? column.operators.map(operator => `<code class="profile-schema-operator">${escape(operator)}</code>`).join("") : '<span class="text-slate-500">None declared</span>'}</td>
           </tr>`).join("")}</tbody>
         </table></div>
           </section>
