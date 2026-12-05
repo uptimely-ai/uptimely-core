@@ -77,7 +77,7 @@ test("catalogs restore contextual browsing, overview charts and escaped item det
   assert.match(functions.content, /data-function-group="Uncategorized"/);
   assert.match(functions.content, /language-python/);
   assert.match(functions.content, /<span class="ui-badge[^>]*>Python<\/span>/);
-  assert.match(functions.content, /<h3 class="function-detail-title"><i class="site-icon icon--read function-detail-icon" data-lucide="file-input"[^>]*><\/i><span>&lt;Calculate&gt;<\/span><\/h3>/);
+  assert.match(functions.content, /<h3 class="function-detail-title"><i class="site-icon icon--functions function-detail-icon" data-lucide="square-function"[^>]*><\/i><span>&lt;Calculate&gt;<\/span><\/h3>/);
   assert.match(functions.content, /<p data-function-description[^>]*>Calculate &lt;values&gt;<\/p>/);
   assert.doesNotMatch(functions.content, /class="function-description"/);
   assert.doesNotMatch(functions.content, /function-kind-graphic|Function kind:/);
@@ -104,7 +104,7 @@ test("catalogs restore contextual browsing, overview charts and escaped item det
   assert.match(renderCatalog(functionMetadataData, "functions").content, /<p class="function-return-type"><span class="data-type-label">[^]*?class="data-type-label-text">list&lt;value&gt;<\/span>\s*<\/span><\/p>/);
   assert.match(functionArticle, /<section class="function-metadata-entry" aria-label="Error handling">\s*<h3 class="ui-section-title profile-detail-subheading">[^]*?data-lucide="triangle-alert"[^]*?<span>Error handling<\/span><\/h3>\s*<div class="function-metadata-card function-detail-box">[^]*?<span class="function-error-type">ValueError<\/span><p class="function-metadata-description">Invalid &lt;value&gt;\.<\/p>/);
   assert.match(functionArticle, /<li><span class="function-error-type">RuntimeError<\/span><\/li>/);
-  assert.match(functionArticle, /<section class="function-source" aria-label="Source">[^]*?data-lucide="code-xml"[^]*?<span>Source<\/span>[^]*?<dt>[^]*?data-lucide="package"[^]*?<span>Package<\/span><\/dt><dd><code>example<\/code><\/dd>[^]*?<dt>[^]*?data-lucide="file-code-2"[^]*?<span>Module<\/span><\/dt><dd><code>example<\/code><\/dd>[^]*?<dt>[^]*?data-lucide="file-input"[^]*?<span>Function<\/span><\/dt><dd><code>calculate<\/code>/);
+  assert.match(functionArticle, /<section class="function-source" aria-label="Source">[^]*?data-lucide="code-xml"[^]*?<span>Source<\/span>[^]*?<dt>[^]*?data-lucide="package"[^]*?<span>Package<\/span><\/dt><dd><code>example<\/code><\/dd>[^]*?<dt>[^]*?data-lucide="file-code-2"[^]*?<span>Module<\/span><\/dt><dd><code>example<\/code><\/dd>[^]*?<dt>[^]*?data-lucide="square-function"[^]*?<span>Function<\/span><\/dt><dd><code>calculate<\/code>/);
   assert.match(functionArticle, /<dt>[^]*?data-lucide="map-pin"[^]*?<span>Origin<\/span><\/dt><dd><code>Unknown<\/code><\/dd>/);
   assert.match(functionArticle, /<pre class="function-detail-box mt-3 min-h-40/);
   const actualTypesData = sampleData();
@@ -161,12 +161,16 @@ test("catalogs restore contextual browsing, overview charts and escaped item det
   const signatureContent = renderCatalog(signatureData, "functions").content;
   const signatureOverview = signatureContent.slice(0, signatureContent.indexOf('<div class="space-y-8">'));
   assert.match(signatureOverview, /<h3>Functions by dataframe signature<\/h3>/);
-  assert.match(signatureOverview, /data-category="read"[^]*?icon--read h-4 w-4 shrink-0" data-lucide="file-input"[^]*?>read/);
-  assert.match(signatureOverview, /data-category="read" data-count="1"/);
-  assert.match(signatureOverview, /data-category="write" data-count="1"/);
-  assert.match(signatureOverview, /data-category="combine" data-count="1"[^]*?icon--combine h-4 w-4 shrink-0" data-lucide="git-merge"[^]*?>combine/);
-  assert.match(signatureContent, /Data signature: combine, 2 dataframe inputs and 1 dataframe output\./);
-  assert.match(signatureOverview, /data-category="workflow" data-count="1"/);
+  assert.match(signatureOverview, /data-category="0→1" data-count="1"[^]*?dataframe-signature-visual" role="img"\s+aria-label="0 dataframe inputs and 1 dataframe output"/);
+  assert.match(signatureOverview, /data-category="0→1" data-count="1"[^]*?data-lucide="minimize"/);
+  assert.doesNotMatch(signatureOverview, /class="dataframe-signature-zero">0/);
+  assert.match(signatureOverview, /data-category="1→0" data-count="1"[^]*?data-lucide="minimize"/);
+  assert.match(signatureOverview, /data-category="2→1" data-count="1"[^]*?data-lucide="table-2"[^]*?data-lucide="table-2"/);
+  assert.match(signatureOverview, /data-category="\?→\?" data-count="1"[^]*?aria-label="an unknown number of dataframe inputs and an unknown number of dataframe outputs"/);
+  assert.match(signatureOverview, /data-category="\?→\?" data-count="1"[^]*?data-lucide="circle-help"[^]*?data-lucide="circle-help"/);
+  assert.doesNotMatch(signatureOverview, /class="dataframe-signature-unknown">\?/);
+  assert.doesNotMatch(signatureOverview, /data-category="(?:read|transform|write|combine|workflow)"/);
+  assert.match(signatureContent, /aria-label="2 dataframe inputs and 1 dataframe output"/);
   assert.match(signatureOverview, /class="catalog-charts function-overview-charts"/);
   const returnTypeChart = functionOverview.slice(functionOverview.indexOf("Functions by return type"));
   assert.doesNotMatch(returnTypeChart, /data-lucide="table-2"/);
@@ -178,7 +182,7 @@ test("catalogs restore contextual browsing, overview charts and escaped item det
   assert.match(typedReturnOverview, /data-category="float" data-count="1"[^]*?data-lucide="arrow-right"[^]*?class="data-type-label-text">float/);
   assert.match(returnTypeOverview, /data-category="unannotated" data-count="1"/);
   assert.doesNotMatch(typedReturnOverview.slice(typedReturnOverview.indexOf("Functions by return type")), /data-lucide="(?:hash|table-2)"/);
-  assert.match(functions.context, /href="#function-calculate"[^]*?data-lucide="file-input"/);
+  assert.match(functions.context, /href="#function-calculate"[^]*?data-lucide="square-function"/);
   assert.match(functions.context, /href="#function-calculate"/);
   const profileData = sampleData();
   profileData.catalogs.configuration.profiles.readings.description = "Pump readings per machine.";
@@ -273,7 +277,7 @@ test("function source and operator usage handle qualified, missing and escaped v
   assert.match(article, /<dt>[^]*?data-lucide="package"[^]*?<span>Package<\/span><\/dt><dd><code>pump<\/code><\/dd>/);
   assert.match(article, /<dt>[^]*?data-lucide="map-pin"[^]*?<span>Origin<\/span><\/dt><dd><code>Third-party \(library &lt;unsafe&gt;\)<\/code><\/dd>/);
   assert.match(article, /<dt>[^]*?data-lucide="file-code-2"[^]*?<span>Module<\/span><\/dt><dd><code>pump\.&lt;package&gt;\.analytics<\/code><\/dd>/);
-  assert.match(article, /<dt>[^]*?data-lucide="file-input"[^]*?<span>Function<\/span><\/dt><dd><code>Class\.method<\/code><\/dd>/);
+  assert.match(article, /<dt>[^]*?data-lucide="square-function"[^]*?<span>Function<\/span><\/dt><dd><code>Class\.method<\/code><\/dd>/);
   const argumentsSection = article.slice(article.indexOf('class="function-arguments-heading"'));
   assert.match(argumentsSection, /<h3 class="ui-section-title">Arguments<\/h3>[^]*?<span class="ui-badge ui-badge--amber">Python signature validation disabled<\/span>/);
   assert.doesNotMatch(article.slice(0, article.indexOf('class="function-arguments-heading"')), /Python signature validation disabled/);
@@ -537,7 +541,7 @@ test("profile operators expose engineering contracts and spec argument values", 
   assert.match(html, /data-profile-operator="calculate" data-execution-form="compute"/);
   const operator = html.match(/<article id="operator-readings-aggregate"[^]*?<\/article>/)[0];
   assert.match(operator, /profile-operator-header[^]*profile-operator-contract[^]*profile-operator-compute/);
-  assert.match(operator, /class="site-icon icon--read profile-operator-signature-icon" data-lucide="file-input"/);
+  assert.match(operator, /class="site-icon icon--datasets profile-operator-signature-icon" data-lucide="table-2"/);
   assert.match(operator, /class="site-icon icon--functions profile-operator-function-icon" data-lucide="square-function"/);
   assert.doesNotMatch(operator, /profile-operator-flow-node/);
   assert.ok(operator.indexOf("Input features") < operator.indexOf("profile-operator-compute"));
@@ -660,6 +664,7 @@ test("animation restores dataset selection, table schemas and playback component
   assert.match(result.context, /data-animation-step="1"/);
   assert.match(result.content, /id="step-1"/);
   assert.match(result.content, /data-invocation-id="calculate:readings"/);
+  assert.match(result.content, /data-frame-signature="0→1"/);
   assert.match(result.content, /data-role="Output" data-column="value"/);
   assert.match(result.content, /data-side="output"/);
   assert.match(result.content, /data-lucide="hash" class="data-type-label-icon" data-type="float"/);

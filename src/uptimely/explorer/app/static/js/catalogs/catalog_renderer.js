@@ -1,4 +1,4 @@
-import { badge, contextGroup as group, contextHeader, contextLink, dataframeSignature, dataframeSignatureIcon, dataframeSignatureLabel, dataTypeLabel, display, distribution, escape, grainRelationshipIcon, heading, href, icon, page, statistic, typedName } from "../rendering/shared_markup.js";
+import { badge, contextGroup as group, contextHeader, contextLink, dataframeSignature, dataframeSignatureIcon, dataframeSignatureLabel, dataframeSignatureVisual, dataTypeLabel, display, distribution, escape, grainRelationshipIcon, heading, href, icon, page, statistic, typedName } from "../rendering/shared_markup.js";
 
 export function profiles(configuration) {
   return Object.entries(configuration.profiles).map(([id, profile]) => ({
@@ -451,7 +451,7 @@ function operatorCard({ attributes, title, mergeFunction, relationships, profile
   inputs, outputs, uncontrolled, hideDatasetOutput = false, hideSourceProfiles = false,
   hideOutputFragment = false, hideNoDatasetOutput = false,
   mergeBadge = false, compactFlowSide = false,
-  functionId, functionName, signatureIcon, functionSignature,
+  functionId, functionName, functionSignature,
   argumentsMarkup = "" }) {
   const profileLink = id => id
     ? `<a href="${href("profiles", `profile-${id}`)}">${escape(label(id, profiles[id] || {}))}</a>`
@@ -497,7 +497,7 @@ function operatorCard({ attributes, title, mergeFunction, relationships, profile
           <div class="profile-operator-function-badges">
             <span class="profile-operator-signature" title="Function signature: ${escape(functionSignature)}"
               aria-label="Function signature: ${escape(functionSignature)}">
-              ${icon(signatureIcon, "profile-operator-signature-icon")}<span>${escape(functionSignature)}</span>
+              ${icon("datasets", "profile-operator-signature-icon")}<span>${escape(functionSignature)}</span>
             </span>
           </div>
         </div>
@@ -599,7 +599,6 @@ function profileOperatorCards(
       hideNoDatasetOutput: simplifyDataFlow,
       mergeBadge: simplifyDataFlow && Boolean(operator.merge),
       compactFlowSide: simplifyDataFlow,
-      signatureIcon: dataframeSignatureIcon(fn),
       functionSignature: dataframeSignatureLabel(fn),
       argumentsMarkup: argumentDetails(id, operator, computeInvocations),
     });
@@ -710,27 +709,10 @@ function functionUsage(functionId, config) {
 
 function functionSignatureGraphic(fn) {
   const signature = dataframeSignature(fn);
-  const label = dataframeSignatureLabel(fn);
-  const known = signature !== "workflow" && signature !== "unknown";
-  const [inputCount, outputCount] = known ? signature.split("->").map(Number) : [0, 0];
-  const dataframeIcons = (count, side) => count
-    ? Array.from({ length: count }, () => icon("datasets", `function-signature-data-icon function-signature-data-icon-${side}`)).join("")
-    : `<span class="function-signature-empty">${known ? "None" : signature === "workflow" ? "No dataframe" : "Unknown"}</span>`;
-  const inputLabel = `${inputCount} dataframe input${inputCount === 1 ? "" : "s"}`;
-  const outputLabel = `${outputCount} dataframe output${outputCount === 1 ? "" : "s"}`;
-  const description = known ? `Data signature: ${label}, ${inputLabel} and ${outputLabel}.`
-    : signature === "workflow" ? "Data signature: workflow, no dataframe inputs or outputs."
-      : "Data signature is unknown.";
   return `<section class="function-signature" aria-label="Data signature">
     ${subheading("Data signature", "datasets")}
-    <div class="function-signature-diagram" role="img" aria-label="${escape(description)}">
-      <div class="function-signature-side"><span class="function-signature-side-label">Input</span>
-        <div class="function-signature-data">${dataframeIcons(inputCount, "input")}</div></div>
-      ${icon("return-arrow", "function-signature-arrow")}
-      <div class="function-signature-operation">${icon(dataframeSignatureIcon(fn), "function-signature-operation-icon")}<span>${escape(label)}</span></div>
-      ${icon("return-arrow", "function-signature-arrow")}
-      <div class="function-signature-side"><span class="function-signature-side-label">Output</span>
-        <div class="function-signature-data">${dataframeIcons(outputCount, "output")}</div></div>
+    <div class="function-signature-diagram">
+      ${dataframeSignatureVisual(signature, "function-signature-data-icon")}
     </div>
   </section>`;
 }
@@ -805,7 +787,6 @@ export function stageCards(data) {
         hideSourceProfiles: true,
         mergeBadge: step.binding_roles?.includes("merge") || false,
         functionId: step.function, functionName: step.function_label,
-        signatureIcon: dataframeSignatureIcon(functions[step.function] || {}),
         functionSignature: dataframeSignatureLabel(functions[step.function] || {}),
         argumentsMarkup,
       });

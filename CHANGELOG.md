@@ -12,6 +12,11 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 - Add the `column_name` function argument type for dataframe column names.
 
+### Changed
+
+- Show dataframe input and output counts instead of semantic function labels in
+  the explorer.
+
 ### Breaking
 
 - Remove Python-authored Spec declarations and project-source support. Specs are

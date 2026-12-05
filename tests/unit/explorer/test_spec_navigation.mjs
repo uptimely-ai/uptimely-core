@@ -158,7 +158,7 @@ test("typed names put the icon before the name without visible type text", () =>
   assert.match(typedName("unknown", null), /data-lucide="braces"/);
 });
 
-test("function context uses declared categories and dataframe-signature icons", () => {
+test("function context uses generic function icons instead of dataframe semantic labels", () => {
   const context = catalogContext({ catalogs: { function_groups: {
     "Data_loading": {
       load: { name: "Load data", returns: "dataframe", args: { dataset: { type: "dataframe" } } },
@@ -169,9 +169,9 @@ test("function context uses declared categories and dataframe-signature icons", 
   } } }, "functions");
   assert.match(context, /context-group-label"><span>Data Loading<\/span><span class="context-link-count">2<\/span>/);
   assert.match(context, /context-group-label"><span>Uncategorized<\/span><span class="context-link-count">1<\/span>/);
-  assert.match(context, /href="#function-load"[\s\S]*?data-lucide="replace"/);
-  assert.match(context, /href="#function-fetch"[\s\S]*?data-lucide="file-input"/);
-  assert.match(context, /href="#function-score"[\s\S]*?data-lucide="file-output"/);
+  assert.match(context, /href="#function-load"[\s\S]*?data-lucide="square-function"/);
+  assert.match(context, /href="#function-fetch"[\s\S]*?data-lucide="square-function"/);
+  assert.match(context, /href="#function-score"[\s\S]*?data-lucide="square-function"/);
   assert.doesNotMatch(context, /Function kind:|context-sublinks|href="#functions-|>Empty<\/span>/);
 });
 
@@ -399,7 +399,7 @@ test("feature and function type displays use matching data type icons", () => {
   );
   assert.match(featureComputeBox, /<details class="profile-operator-bindings profile-operator-bindings-inline ui-disclosure ui-disclosure--inline"><summary>Arguments<\/summary>/);
   assert.match(featureOperator, /<td><code class="language-json">telemetry\.csv<\/code><\/td>/);
-  assert.match(featureOperator, /class="profile-operator-signature" title="Function signature: read"\s+aria-label="Function signature: read"[\s\S]*?class="site-icon icon--read profile-operator-signature-icon" data-lucide="file-input"/);
+  assert.match(featureOperator, /class="profile-operator-signature" title="Function signature: 0→1"\s+aria-label="Function signature: 0→1"[\s\S]*?class="site-icon icon--datasets profile-operator-signature-icon" data-lucide="table-2"/);
   assert.match(featureOperator, /<div class="profile-operator-function-link">\s*<i[^>]*class="site-icon icon--functions profile-operator-function-icon" data-lucide="square-function"[^>]*><\/i>\s*<a href="\?view=functions#function-load">Load<\/a>/);
   assert.match(featureOperator, /href="\?view=profiles#profile-source">source<\/a>[\s\S]*?Grain: Collapse/);
   assert.match(featureOperator, /Source unavailable[\s\S]*?Grain: Not Applicable/);
