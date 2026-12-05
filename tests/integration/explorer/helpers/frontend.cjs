@@ -35,6 +35,7 @@ function sampleData() {
               value: { name: "<Value>", type: "float" },
             },
             operators: { calculate: {
+              role: "assembly",
               execution_form: "compute", binding_roles: ["compute"],
               grain_relationships: [], source_status: "resolved", produces_target_features: true,
               compute: { function: "calculate", args: {} },

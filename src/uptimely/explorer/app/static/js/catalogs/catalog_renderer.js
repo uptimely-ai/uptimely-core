@@ -612,6 +612,8 @@ function profileCards(config, invocations) {
     const columns = schemaColumns(config, profile);
     const grain = profileGrain(config, profile.grain);
     const operators = Object.entries(profile.operators);
+    const assemblyOperators = operators.filter(([, operator]) => operator.role === "assembly");
+    const publishOperators = operators.filter(([, operator]) => operator.role === "publish");
     return `<article id="profile-${escape(id)}" data-context-item>
       <div hidden>
         <h2>${escape(label(id, profile))}</h2>
@@ -622,7 +624,8 @@ function profileCards(config, invocations) {
           <div class="profile-detail-tablist" role="tablist" aria-label="Profile details">
             <button id="profile-${escape(id)}-tab-structure" class="profile-detail-tab" type="button" role="tab" aria-selected="true" aria-controls="profile-${escape(id)}-panel-structure" tabindex="0">Structure</button>
             <button id="profile-${escape(id)}-tab-schema" class="profile-detail-tab" type="button" role="tab" aria-selected="false" aria-controls="profile-${escape(id)}-panel-schema" tabindex="-1">Schema</button>
-            <button id="profile-${escape(id)}-tab-operators" class="profile-detail-tab" type="button" role="tab" aria-selected="false" aria-controls="profile-${escape(id)}-panel-operators" tabindex="-1">Operators</button>
+            <button id="profile-${escape(id)}-tab-assembly" class="profile-detail-tab" type="button" role="tab" aria-selected="false" aria-controls="profile-${escape(id)}-panel-assembly" tabindex="-1">Assembly</button>
+            <button id="profile-${escape(id)}-tab-publish" class="profile-detail-tab" type="button" role="tab" aria-selected="false" aria-controls="profile-${escape(id)}-panel-publish" tabindex="-1">Publish</button>
           </div>
           <section id="profile-${escape(id)}-panel-structure" class="profile-detail-panel space-y-6" role="tabpanel" aria-labelledby="profile-${escape(id)}-tab-structure" data-profile-tab-panel="structure" tabindex="0">
           <div class="profile-detail-grain">${subheading("Grain", "grain")}
@@ -652,8 +655,11 @@ function profileCards(config, invocations) {
           </tr>`).join("")}</tbody>
         </table></div>
           </section>
-          <section id="profile-${escape(id)}-panel-operators" class="profile-detail-panel" role="tabpanel" aria-labelledby="profile-${escape(id)}-tab-operators" data-profile-tab-panel="operators" tabindex="0" hidden>
-            ${operators.length ? profileOperatorCards(config, id, profile, operators, invocations, "operator", true) : '<p class="text-sm text-slate-400">No operators are declared.</p>'}
+          <section id="profile-${escape(id)}-panel-assembly" class="profile-detail-panel" role="tabpanel" aria-labelledby="profile-${escape(id)}-tab-assembly" data-profile-tab-panel="assembly" tabindex="0" hidden>
+            ${assemblyOperators.length ? profileOperatorCards(config, id, profile, assemblyOperators, invocations, "operator", true) : '<p class="text-sm text-slate-400">No assembly operators are declared.</p>'}
+          </section>
+          <section id="profile-${escape(id)}-panel-publish" class="profile-detail-panel" role="tabpanel" aria-labelledby="profile-${escape(id)}-tab-publish" data-profile-tab-panel="publish" tabindex="0" hidden>
+            ${publishOperators.length ? profileOperatorCards(config, id, profile, publishOperators, invocations, "operator", true) : '<p class="text-sm text-slate-400">No publish operators are declared.</p>'}
           </section>
         </div>
       </section></article>`;
