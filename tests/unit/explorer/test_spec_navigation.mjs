@@ -223,6 +223,31 @@ test("profile details group grain and scope, schema, and operators into accessib
   assert.doesNotMatch(profile, /profile-detail-subheading[^>]*>[^]*?<span>Produced schema<\/span>|profile-detail-subheading[^>]*>[^]*?<span>Assembly<\/span>/);
 });
 
+test("profile assembly marks only the configured seed operator with a sprout badge", () => {
+  const { content } = renderCatalog({
+    catalogs: { summary: {}, configuration: {
+      dimensions: {}, functions: {
+        read: { returns: "dataframe" }, calculate: { returns: "dataframe" },
+      },
+      profiles: { readings: {
+        seed: "load", grain: [], features: {}, assembly: {
+          load: {
+            compute: { function: "read" }, interface: { inputs: [], outputs: [] },
+          },
+          calculate: {
+            compute: { function: "calculate" }, interface: { inputs: [], outputs: [] },
+          },
+        },
+      } },
+    } },
+  }, "profiles");
+  const seedOperator = content.match(/<article id="operator-readings-load"[\s\S]*?<\/article>/)[0];
+  const otherOperator = content.match(/<article id="operator-readings-calculate"[\s\S]*?<\/article>/)[0];
+  assert.match(seedOperator, /class="ui-badge ui-badge--neutral profile-operator-seed-badge"><i class="site-icon icon--seed profile-operator-seed-badge-icon" data-lucide="sprout" aria-hidden="true"><\/i>Seed<\/span>/);
+  assert.doesNotMatch(otherOperator, /profile-operator-seed-badge/);
+  assert.equal((content.match(/class="ui-badge ui-badge--neutral profile-operator-seed-badge"/g) || []).length, 1);
+});
+
 test("profile tabs respond to click and keyboard navigation and deep links", t => {
   const names = ["structure", "schema", "assembly"];
   const panels = new Map(names.map(name => [`panel-${name}`, {
