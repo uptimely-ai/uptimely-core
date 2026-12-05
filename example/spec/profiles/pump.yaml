@@ -81,6 +81,7 @@ assembly:
         dataset: "$profiles.@.dataset"
         fragment: "$operators.@.fragment"
         dataset_identifiers: [pump_id, server_room_id, data_center_id]
+publish:
   run_external_workflow:
     function: pump_io:process_pump_external_workflow
     inputs: [measurement, reference_value]

@@ -22,6 +22,7 @@ assembly:
       rename:
         gravity: "$output.gravity"
         room_temperature: "$output.room_temperature"
+publish:
   write_constants:
     function: pump_io:write_file
     args:

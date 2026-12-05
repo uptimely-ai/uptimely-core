@@ -35,6 +35,7 @@ class _DocumentAuthoring:
         ).functions
         self.operator_authoring = yaml_model._OperatorBuilder(explicit, dataframe_classes)
         self.inferred_dataframes: dict[model.OperatorKey, str] = {}
+        self.operator_sections: dict[model.OperatorKey, str] = {}
 
     def to_document(self) -> dict[str, typing.Any]:
         """Translate compact declarations and infer operator interfaces.
@@ -68,6 +69,15 @@ class _DocumentAuthoring:
         operator_declarations = converted.get("assembly", {})
         if not isinstance(operator_declarations, dict):
             return converted
+        publish_declarations = converted.pop("publish", {})
+        if not isinstance(publish_declarations, dict):
+            raise ValueError(f"profiles.{profile_id}.publish must be a mapping")
+        duplicates = operator_declarations.keys() & publish_declarations.keys()
+        if duplicates:
+            raise ValueError(
+                f"profiles.{profile_id}.assembly and publish contain duplicate operator IDs: "
+                f"{', '.join(sorted(duplicates))}"
+            )
         features = converted.get("features", {})
         if not isinstance(features, dict):
             raise ValueError(f"profiles.{profile_id}.features must be a mapping")
@@ -75,33 +85,41 @@ class _DocumentAuthoring:
         produced: list[str] = []
         has_compact_operator = False
         new_operators = {}
-        for operator_id, declaration in operator_declarations.items():
-            if not isinstance(declaration, dict) or "function" not in declaration:
-                new_operators[operator_id] = declaration
-                if isinstance(declaration, dict):
-                    interface = declaration.get("interface")
-                    if isinstance(interface, dict) and isinstance(interface.get("outputs"), list):
-                        produced.extend(
-                            output.removeprefix("$features.")
-                            for output in interface["outputs"]
-                            if isinstance(output, str) and output.startswith("$features.")
-                        )
-                continue
-            has_compact_operator = True
-            try:
-                operator, operator_model, inferred_argument = self.operator_authoring.author(
-                    operator_id, declaration
-                )
-            except (TypeError, ValueError, ImportError, AttributeError) as error:
-                raise ValueError(
-                    f"profiles.{profile_id}.assembly.{operator_id}: {error}"
-                ) from error
-            for output in operator.output_ids:
-                features.setdefault(output, {})
-                produced.append(output)
-            new_operators[operator_id] = operator_model.model_dump()
-            if inferred_argument is not None:
-                self.inferred_dataframes[(profile_id, operator_id)] = inferred_argument
+        for section, declarations in (
+            ("assembly", operator_declarations),
+            ("publish", publish_declarations),
+        ):
+            for operator_id, declaration in declarations.items():
+                if not isinstance(declaration, dict) or "function" not in declaration:
+                    new_operators[operator_id] = declaration
+                    if isinstance(declaration, dict):
+                        interface = declaration.get("interface")
+                        if isinstance(interface, dict) and isinstance(
+                            interface.get("outputs"), list
+                        ):
+                            produced.extend(
+                                output.removeprefix("$features.")
+                                for output in interface["outputs"]
+                                if isinstance(output, str) and output.startswith("$features.")
+                            )
+                    continue
+                has_compact_operator = True
+                try:
+                    operator, operator_model, inferred_argument = self.operator_authoring.author(
+                        operator_id, declaration
+                    )
+                except (TypeError, ValueError, ImportError, AttributeError) as error:
+                    raise ValueError(
+                        f"profiles.{profile_id}.{section}.{operator_id}: {error}"
+                    ) from error
+                for output in operator.output_ids:
+                    features.setdefault(output, {})
+                    produced.append(output)
+                new_operators[operator_id] = operator_model.model_dump()
+                key = (profile_id, operator_id)
+                self.operator_sections[key] = section
+                if inferred_argument is not None:
+                    self.inferred_dataframes[key] = inferred_argument
         if has_compact_operator:
             ordered_features = {name: features[name] for name in produced if name in features}
             ordered_features.update(
@@ -120,6 +138,7 @@ class _DocumentAuthoring:
             profile_id, operator_id = key
             source_profile = document.input_sources[key]
             if source_profile is None:
+                section = self.operator_sections.get(key, "assembly")
                 candidates = document.input_candidates[key]
                 details = (
                     ", ".join(
@@ -130,7 +149,7 @@ class _DocumentAuthoring:
                     else "no non-key input features"
                 )
                 raise ValueError(
-                    f"profiles.{profile_id}.assembly.{operator_id}: Cannot infer dataframe "
+                    f"profiles.{profile_id}.{section}.{operator_id}: Cannot infer dataframe "
                     f"source ({details}). Bind args.{argument} explicitly with a "
                     "profile dataset selector."
                 )

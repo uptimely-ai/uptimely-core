@@ -62,6 +62,7 @@ assembly:
       column: "$input.operating_point_recommendation"
       field: converged
       output: "$output.converged"
+publish:
   write_hourly_warning_telemetry:
     function: pump_io:write_file
     args:
