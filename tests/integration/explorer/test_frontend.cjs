@@ -479,6 +479,7 @@ test("profile operators expose engineering contracts and spec argument values", 
   config.functions.aggregate = { name: "Maximum <reading>", returns: "dataframe" };
   config.functions.external = { returns: "any" };
   config.profiles.readings.operators.aggregate = {
+    role: "assembly",
     execution_form: "compute",
     binding_roles: ["compute"],
     grain_relationships: [{ source_profile: "source", relationship: "collapse" }],
@@ -491,6 +492,7 @@ test("profile operators expose engineering contracts and spec argument values", 
     interface: { inputs: ["$features.raw"], outputs: ["$features.value"] },
   };
   config.profiles.readings.operators.external = {
+    role: "publish",
     execution_form: "compute",
     binding_roles: ["compute"],
     grain_relationships: [],
@@ -513,7 +515,7 @@ test("profile operators expose engineering contracts and spec argument values", 
   });
   const html = renderCatalog(data, "profiles").content;
   const profileTabs = [...html.matchAll(/<button[^>]*role="tab"[^>]*>([\s\S]*?)<\/button>/g)];
-  assert.deepEqual(profileTabs.map(([, title]) => title), ["Structure", "Schema", "Operators"]);
+  assert.deepEqual(profileTabs.map(([, title]) => title), ["Structure", "Schema", "Assembly", "Publish"]);
   assert.match(html, /role="tab"[^>]*>Schema<\/button>[^]*?<table data-dataset-schema="readings"/);
   assert.doesNotMatch(html, /profile-detail-subheading[^>]*>[^]*?<span>Produced schema<\/span>|profile-detail-subheading[^>]*>[^]*?<span>Operators<\/span><\/h3>/);
   assert.doesNotMatch(html, /profile-operator-kicker|>OPERATION</);

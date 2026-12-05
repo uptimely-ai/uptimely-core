@@ -207,20 +207,31 @@ test("profile details group grain and scope, schema, and operators into accessib
       profiles: { readings: {
         grain: [], scope: "one row per reading", features: { temperature: { type: "float" } },
         operators: { load: {
+          role: "assembly",
           compute: { function: "read" }, interface: { inputs: [], outputs: ["$features.temperature"] },
+        }, write: {
+          role: "publish",
+          compute: { function: "read" }, interface: { inputs: [], outputs: [] },
         } },
       } },
     } },
   }, "profiles");
   const profile = content.match(/<article id="profile-readings"[\s\S]*?<\/article>/)[0];
   const tabs = [...profile.matchAll(/<button[^>]*role="tab"[^>]*>([\s\S]*?)<\/button>/g)];
-  assert.deepEqual(tabs.map(([, title]) => title), ["Structure", "Schema", "Operators"]);
+  assert.deepEqual(tabs.map(([, title]) => title), ["Structure", "Schema", "Assembly", "Publish"]);
   assert.match(profile, /role="tablist" aria-label="Profile details"/);
   assert.match(profile, /aria-selected="true" aria-controls="profile-readings-panel-structure" tabindex="0">Structure<\/button>/);
   assert.match(profile, /id="profile-readings-panel-structure"[^>]*data-profile-tab-panel="structure"[^>]*>[\s\S]*?Grain[\s\S]*?Scope[\s\S]*?one row per reading/);
   assert.match(profile, /id="profile-readings-panel-schema"[^>]*data-profile-tab-panel="schema"[^>]*hidden>[\s\S]*?<table data-dataset-schema="readings"/);
-  assert.match(profile, /id="profile-readings-panel-operators"[^>]*data-profile-tab-panel="operators"[^>]*hidden>[\s\S]*?data-profile-operator="load"/);
-  assert.doesNotMatch(profile, /profile-detail-subheading[^>]*>[^]*?<span>Produced schema<\/span>|profile-detail-subheading[^>]*>[^]*?<span>Operators<\/span>/);
+  const assemblyPanel = content.match(
+    /<section id="profile-readings-panel-assembly"[\s\S]*?(?=<section id="profile-readings-panel-publish")/,
+  )[0];
+  const publishPanel = content.slice(content.indexOf('id="profile-readings-panel-publish"'));
+  assert.match(assemblyPanel, /data-profile-operator="load"/);
+  assert.doesNotMatch(assemblyPanel, /data-profile-operator="write"/);
+  assert.match(publishPanel, /data-profile-operator="write"/);
+  assert.doesNotMatch(publishPanel, /data-profile-operator="load"/);
+  assert.doesNotMatch(profile, /profile-detail-subheading[^>]*>[^]*?<span>Produced schema<\/span>|profile-detail-subheading[^>]*>[^]*?<span>(Assembly|Publish)<\/span>/);
 });
 
 test("profile operators mark only the configured seed operator with a sprout badge", () => {
@@ -232,9 +243,11 @@ test("profile operators mark only the configured seed operator with a sprout bad
       profiles: { readings: {
         seed: "load", grain: [], features: {}, operators: {
           load: {
+            role: "assembly",
             compute: { function: "read" }, interface: { inputs: [], outputs: [] },
           },
           calculate: {
+            role: "assembly",
             compute: { function: "calculate" }, interface: { inputs: [], outputs: [] },
           },
         },
@@ -249,7 +262,7 @@ test("profile operators mark only the configured seed operator with a sprout bad
 });
 
 test("profile tabs respond to click and keyboard navigation and deep links", t => {
-  const names = ["structure", "schema", "operators"];
+  const names = ["structure", "schema", "assembly", "publish"];
   const panels = new Map(names.map(name => [`panel-${name}`, {
     id: `panel-${name}`, hidden: name !== "structure",
     closest: selector => selector === "[data-profile-tabs]" ? root : null,
@@ -287,14 +300,14 @@ test("profile tabs respond to click and keyboard navigation and deep links", t =
 
   const activateTabForTarget = initializeProfileTabs(new AbortController().signal);
   handlers.click({ target: tabs[1] });
-  assert.deepEqual(tabs.map(tab => tab.getAttribute("aria-selected")), ["false", "true", "false"]);
-  assert.deepEqual(names.map(name => panels.get(`panel-${name}`).hidden), [true, false, true]);
+  assert.deepEqual(tabs.map(tab => tab.getAttribute("aria-selected")), ["false", "true", "false", "false"]);
+  assert.deepEqual(names.map(name => panels.get(`panel-${name}`).hidden), [true, false, true, true]);
   handlers.keydown({ target: tabs[1], key: "ArrowRight", preventDefault() {} });
   assert.equal(tabs[2].getAttribute("aria-selected"), "true");
   assert.equal(tabs[2].focused, true);
-  activateTabForTarget({ closest: () => panels.get("panel-operators") });
-  assert.equal(tabs[2].getAttribute("aria-selected"), "true");
-  assert.deepEqual(names.map(name => panels.get(`panel-${name}`).hidden), [true, true, false]);
+  activateTabForTarget({ closest: () => panels.get("panel-publish") });
+  assert.equal(tabs[3].getAttribute("aria-selected"), "true");
+  assert.deepEqual(names.map(name => panels.get(`panel-${name}`).hidden), [true, true, true, false]);
 });
 
 test("schema columns include every operator producing a declared feature", () => {
@@ -352,9 +365,14 @@ test("grain keys and relations have distinct schema roles and use resolution typ
   assert.doesNotMatch(table, />Dimension<\/span>/);
 });
 
-test("profile details show every declared operator in order", () => {
-  const operators = ["load", "calculate", "expand", "derive", "aggregate", "notify", "publish"];
-  const assembly = Object.fromEntries(operators.map((operator, index) => [`operator_${index}`, {
+test("profile assembly and publish tabs show only their respective operators", () => {
+  const operators = [
+    ["load", "assembly"], ["calculate", "assembly"], ["expand", "assembly"],
+    ["derive", "assembly"], ["aggregate", "assembly"], ["notify", "publish"],
+    ["publish", "publish"],
+  ];
+  const operatorDeclarations = Object.fromEntries(operators.map(([operator, role], index) => [`operator_${index}`, {
+    role,
     execution_form: operator === "aggregate" ? "compute + merge" : "compute",
     binding_roles: operator === "aggregate" ? ["compute", "merge"] : ["compute"],
     grain_relationships: [],
@@ -363,19 +381,27 @@ test("profile details show every declared operator in order", () => {
   }]));
   const configuration = {
     dimensions: {},
-    functions: Object.fromEntries(operators.map(operator => [operator, {
+    functions: Object.fromEntries(operators.map(([operator]) => [operator, {
       name: `${operator} function`, returns: operator === "notify" ? "none" : "dataframe",
     }])),
-    profiles: { telemetry: { grain: [], features: {}, operators: assembly } },
+    profiles: { telemetry: { grain: [], features: {}, operators: operatorDeclarations } },
   };
-  const stages = [{ steps: Object.keys(assembly).map((operator_id, index) => ({
+  const stages = [{ steps: Object.keys(operatorDeclarations).map((operator_id, index) => ({
     profile: "telemetry", operator_id, role: "compute",
     args: { output: { type: { function: "string" }, value: `resolved_${index}` } },
   })) }];
   const render = () => renderCatalog({ catalogs: { summary: {}, configuration }, stages }, "profiles").content;
   const content = render();
-  assert.deepEqual([...content.matchAll(/data-profile-operator="([^"]+)"/g)].map(match => match[1]),
-    Object.keys(assembly));
+  const assemblyPanel = content.match(/id="profile-telemetry-panel-assembly"[^]*?<\/section>/)[0];
+  const publishPanel = content.match(/id="profile-telemetry-panel-publish"[^]*?<\/section>/)[0];
+  assert.deepEqual(
+    [...assemblyPanel.matchAll(/data-profile-operator="([^"]+)"/g)].map(match => match[1]),
+    ["operator_0", "operator_1", "operator_2", "operator_3", "operator_4"],
+  );
+  assert.deepEqual(
+    [...publishPanel.matchAll(/data-profile-operator="([^"]+)"/g)].map(match => match[1]),
+    ["operator_5", "operator_6"],
+  );
   assert.equal((content.match(/data-execution-form="compute"/g) || []).length, operators.length - 1);
   assert.equal((content.match(/data-execution-form="compute \+ merge"/g) || []).length, 1);
   assert.doesNotMatch(content, /No dataset output/);
@@ -384,9 +410,10 @@ test("profile details show every declared operator in order", () => {
   assert.doesNotMatch(content, /class="language-json">resolved_1<\/code>/);
   assert.match(content, /href="\?view=functions#function-calculate">calculate function/);
 
-  configuration.profiles.telemetry.operators = { calculate: assembly.operator_1 };
+  configuration.profiles.telemetry.operators = { calculate: operatorDeclarations.operator_1 };
   const calculatedOnly = render();
-  assert.match(calculatedOnly, /role="tab"[^>]*>Operators<\/button>/);
+  assert.match(calculatedOnly, /role="tab"[^>]*>Assembly<\/button>/);
+  assert.match(calculatedOnly, /role="tab"[^>]*>Publish<\/button>/);
   assert.doesNotMatch(calculatedOnly, /OPERATION|profile-operator-kicker/);
   assert.match(calculatedOnly, /profile-operator-list/);
   assert.doesNotMatch(calculatedOnly, /<div class="profile-operator">/);
@@ -438,6 +465,7 @@ test("feature and function type displays use matching data type icons", () => {
       profiles: { telemetry: {
         grain: [], features: { temperature: { name: "Temperature", type: "float64" } },
         operators: { load: {
+          role: "assembly",
           execution_form: "compute + merge",
           binding_roles: ["compute", "merge"],
           grain_relationships: [
