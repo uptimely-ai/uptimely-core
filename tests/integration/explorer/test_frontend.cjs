@@ -561,6 +561,8 @@ test("feature catalog excludes grain keys, unused declarations and duplicate out
   assert.deepEqual(features(config).map(item => item.featureId), ["value"]);
   assert.deepEqual(schemaColumns(config, profile).map(column => column.role),
     ["ID", "Feature", "Feature"]);
+  assert.deepEqual(schemaColumns(config, profile).map(column => column.origin),
+    ["Calculated", "Calculated", "Source"]);
 });
 
 test("dimension catalog renders resolutions as a parent-linked hierarchy", async () => {

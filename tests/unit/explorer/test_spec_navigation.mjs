@@ -191,10 +191,9 @@ test("produced schema is a table listing declared columns vertically with their 
   assert.doesNotMatch(content, /Produced dataset/);
   const table = content.match(/<table data-dataset-schema="readings"[\s\S]*?<\/table>/)[0];
   assert.equal((table.match(/scope="col"/g) || []).length, 4);
-  assert.match(table, />Producing operator<\/th>/);
-  assert.match(table, /None declared/);
+  assert.match(table, /<th scope="col">Role<\/th><th scope="col">Origin<\/th><th scope="col">Unit<\/th>/);
   assert.equal((table.match(/scope="row"/g) || []).length, 2);
-  assert.match(table, /data-schema-column="temperature"[\s\S]*?data-lucide="hash"[\s\S]*?<span>temperature<\/span>[\s\S]*?Feature[\s\S]*?>C<\/td>/);
+  assert.match(table, /data-schema-column="temperature"[\s\S]*?data-lucide="hash"[\s\S]*?<span>temperature<\/span>[\s\S]*?ui-badge--green[\s\S]*?>Feature<\/span>[\s\S]*?profile-schema-origin-source[\s\S]*?>Source<\/span>[\s\S]*?>C<\/td>/);
   assert.doesNotMatch(table, />Data type<|>float<|>string<|data-type-label-text|Temperature/);
   assert.match(table, /<colgroup>/);
   assert.match(table, /data-schema-column="label"[\s\S]*?data-lucide="case-sensitive"[\s\S]*?<span>label<\/span>[\s\S]*?—<\/td>/);
@@ -312,25 +311,36 @@ test("profile tabs respond to click and keyboard navigation and deep links", t =
   assert.deepEqual(names.map(name => panels.get(`panel-${name}`).hidden), [true, true, true, false]);
 });
 
-test("schema columns include every operator producing a declared feature", () => {
+test("schema columns distinguish feature roles and origins", () => {
   const config = {
     dimensions: { machine: { resolutions: { unit: { key: "machine_id" } } } },
     functions: { read: { returns: "dataframe" }, compute: { returns: "dataframe" } },
   };
   const profile = {
     grain: [{ dimension: "machine", resolution: "unit" }],
-    features: { machine_id: {}, temperature: {}, score: {}, orphan: {} },
+    features: { machine_id: {}, temperature: {}, score: {}, orphan: {}, imported: {} },
     operators: {
-      load: { compute: { function: "read" }, interface: { outputs: ["$features.machine_id", "$features.temperature"] } },
-      calculate: { compute: { function: "compute" }, interface: { outputs: ["$features.score", "$features.score"] } },
-      revise: { compute: { function: "compute" }, interface: { outputs: ["$features.score"] } },
+      load: { produces_target_features: false, compute: { function: "read" }, interface: { outputs: ["$features.machine_id", "$features.temperature"] } },
+      calculate: { produces_target_features: true, compute: { function: "compute" }, interface: { outputs: ["$features.score", "$features.score"] } },
+      revise: { produces_target_features: true, compute: { function: "compute" }, interface: { outputs: ["$features.score"] } },
+      import: { execution_form: "compute + merge", produces_target_features: false, compute: { function: "compute" }, interface: { outputs: ["$features.imported"] } },
     },
   };
+  config.profiles = { telemetry: profile };
   const columns = schemaColumns(config, profile);
-  assert.deepEqual(columns.map(({ id, operators }) => [id, operators]), [
-    ["machine_id", ["load"]], ["temperature", ["load"]],
-    ["score", ["calculate", "revise"]], ["orphan", []],
+  assert.deepEqual(columns.map(({ id, role, origin }) => [id, role, origin]), [
+    ["machine_id", "ID", "Source"], ["temperature", "Feature", "Source"],
+    ["score", "Feature", "Calculated"], ["orphan", "Feature", "Source"],
+    ["imported", "Feature", "Imported"],
   ]);
+  const { content } = renderCatalog({ catalogs: { summary: {}, configuration: config } }, "profiles");
+  const table = content.match(/<table data-dataset-schema="telemetry"[\s\S]*?<\/table>/)[0];
+  for (const [id, origin] of [
+    ["temperature", "Source"], ["score", "Calculated"], ["imported", "Imported"],
+  ]) {
+    assert.match(table, new RegExp(`data-schema-column="${id}"[\\s\\S]*?ui-badge--green[\\s\\S]*?>Feature</span>[\\s\\S]*?profile-schema-origin-${origin.toLowerCase()}[\\s\\S]*?>${origin}</span>`));
+  }
+  assert.doesNotMatch(table, /profile-schema-badge-icon/);
 });
 
 test("grain keys and relations have distinct schema roles and use resolution types", () => {
@@ -357,13 +367,16 @@ test("grain keys and relations have distinct schema roles and use resolution typ
     { id: "hour", type: "datetime", role: "Relation" },
     { id: "pressure", type: "float", role: "Feature" },
   ]);
-  assert.deepEqual(columns[1].operators, ["read"]);
+  assert.deepEqual(columns.map(({ id, origin }) => [id, origin]), [
+    ["timestamp", "Source"], ["hour", "Source"], ["pressure", "Source"],
+  ]);
   const { content } = renderCatalog({
     catalogs: { summary: {}, configuration: config },
   }, "profiles");
   const table = content.match(/<table data-dataset-schema="telemetry"[\s\S]*?<\/table>/)[0];
-  assert.match(table, /data-schema-column="timestamp"[\s\S]*?>ID<\/span>/);
-  assert.match(table, /data-schema-column="hour"[\s\S]*?>Relation<\/span>/);
+  assert.match(table, /data-schema-column="timestamp"[\s\S]*?ui-badge--blue[\s\S]*?>ID<\/span>[\s\S]*?profile-schema-origin-source[\s\S]*?>Source<\/span>/);
+  assert.match(table, /data-schema-column="hour"[\s\S]*?ui-badge--neutral[\s\S]*?>Relation<\/span>[\s\S]*?profile-schema-origin-source[\s\S]*?>Source<\/span>/);
+  assert.match(table, /data-schema-column="pressure"[\s\S]*?ui-badge--green[\s\S]*?>Feature<\/span>[\s\S]*?profile-schema-origin-source[\s\S]*?>Source<\/span>/);
   assert.doesNotMatch(table, />Dimension<\/span>/);
 });
 
