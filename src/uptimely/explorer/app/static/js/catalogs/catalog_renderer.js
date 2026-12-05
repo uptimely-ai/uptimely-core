@@ -247,7 +247,7 @@ function profileOverview(data) {
       <h2 class="profile-summary-category-heading">${escape(category)}</h2>
       <div class="profile-summary-grid">${items.map(profileCard).join("")}</div>
     </section>`).join("");
-  return `<section id="overview" data-context-item aria-label="Profiles overview" class="mb-12">
+  return `<section id="overview" data-context-item aria-label="Profiles overview" class="mb-0">
     ${groups || '<p class="text-sm text-slate-400">No profiles are defined.</p>'}
   </section>`;
 }
