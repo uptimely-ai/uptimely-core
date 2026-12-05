@@ -10,6 +10,7 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 ### Added
 
+- Add Structure, Schema, and Assembly tabs to profile details in the explorer.
 - Add the `column_name` function argument type for dataframe column names.
 
 ### Changed
