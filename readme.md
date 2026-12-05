@@ -261,7 +261,7 @@ The output shows `doubled` values of 20 and 40.
 
 ## Python API
 
-It is possible to work with Uptimely objects through Python API. For example, after `uptimely build`, load the built spec and show number of operators in a profile:
+It is possible to work with Uptimely objects through Python API. For example, after `uptimely build`, load the built spec and show the number of operators in a profile:
 
 ```python
 from uptimely import spec
@@ -270,7 +270,7 @@ document = spec.load_spec("artifacts/build/spec.json")
 profile_name = "cooling_pump"
 profile = document.profiles[profile_name]
 print(f"Number of operators in {profile_name}")
-print(len(list(profile.assembly)))
+print(len(profile.operators))
 ```
 
 ## Repository guide
