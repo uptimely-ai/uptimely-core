@@ -14,7 +14,7 @@ export const ICONS = {
   "return-arrow": "arrow-right", errors: "triangle-alert",
   intermediate: "workflow", dependencies: "git-branch",
   invocations: "square-function", "feature-lineage": "diagram-flow-horizontal", "invocation-lineage": "layout-arrow-right",
-  merge: "git-merge", expand: "expand", collapse: "combine",
+  merge: "git-merge", seed: "sprout", expand: "expand", collapse: "combine",
   same: "table-properties", emerge: "square-sparkles", vanish: "minimize",
   unrelated: "shuffle", not_applicable: "circle-help",
   external: "arrow-up-right",

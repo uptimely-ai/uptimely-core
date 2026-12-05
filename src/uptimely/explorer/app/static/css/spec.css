@@ -150,8 +150,8 @@
 .profile-operator-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px;
   padding: 0 0 10px; border-bottom: 1px solid #334155; }
 .profile-operator-identity { min-width: 0; }
-.profile-operator-merge-badge { gap: 5px; }
-.profile-operator-merge-badge-icon { width: 13px; height: 13px; }
+.profile-operator-merge-badge, .profile-operator-seed-badge { gap: 5px; }
+.profile-operator-merge-badge-icon, .profile-operator-seed-badge-icon { width: 13px; height: 13px; }
 .profile-operator-identity h4 { margin: 0; color: #f1f5f9; font: 600 13px var(--font-mono); overflow-wrap: anywhere; }
 .profile-operator-flow { display: flex; align-items: center; gap: 8px; }
 .profile-operator-flow-side, .profile-operator-merge { flex: 1 1 0; min-width: 0; padding: 10px;

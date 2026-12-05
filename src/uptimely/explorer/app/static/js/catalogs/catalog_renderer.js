@@ -450,7 +450,7 @@ function operatorCard({ attributes, title, mergeFunction, relationships, profile
   role = null, result, mergeDataset, fragmentSource,
   inputs, outputs, uncontrolled, hideDatasetOutput = false, hideSourceProfiles = false,
   hideOutputFragment = false, hideNoDatasetOutput = false,
-  mergeBadge = false, compactFlowSide = false,
+  mergeBadge = false, seedBadge = false, compactFlowSide = false,
   functionId, functionName, functionSignature,
   argumentsMarkup = "" }) {
   const profileLink = id => id
@@ -480,6 +480,7 @@ function operatorCard({ attributes, title, mergeFunction, relationships, profile
         ${role ? `<div class="mt-2 flex flex-wrap gap-2">${badge(`${role === "merge" ? "Merge" : "Compute"} binding`, "neutral")}</div>` : ""}
       </div>
       ${mergeBadge ? `<span class="ui-badge ui-badge--neutral profile-operator-merge-badge">${icon("merge", "profile-operator-merge-badge-icon")}Merge</span>` : ""}
+      ${seedBadge ? `<span class="ui-badge ui-badge--neutral profile-operator-seed-badge">${icon("seed", "profile-operator-seed-badge-icon")}Seed</span>` : ""}
     </header>
     <div class="profile-operator-flow${mergeFunction ? " profile-operator-flow-with-merge" : ""}" role="group" aria-label="Operator data flow">
       <div class="profile-operator-flow-side${compactFlowSide ? " profile-operator-flow-side--compact" : ""}">
@@ -598,6 +599,7 @@ function profileOperatorCards(
       hideOutputFragment: simplifyDataFlow,
       hideNoDatasetOutput: simplifyDataFlow,
       mergeBadge: simplifyDataFlow && Boolean(operator.merge),
+      seedBadge: simplifyDataFlow && profile.seed === id,
       compactFlowSide: simplifyDataFlow,
       functionSignature: dataframeSignatureLabel(fn),
       argumentsMarkup: argumentDetails(id, operator, computeInvocations),
