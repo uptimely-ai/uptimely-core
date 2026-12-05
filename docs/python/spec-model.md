@@ -11,9 +11,8 @@ and write documents.
 
 The main models are `Spec`, `Profile`, `Grain`, `Dimension`, `Resolution`,
 `Feature`, `Operator`, `Interface`, `Binding`, and `FunctionCatalog`. A
-profile's `grain` identifies its rows.
-Features describe calculated values, while operators describe the functions and
-arguments used to produce them.
+profile's `grain` identifies its rows and `operators` contains its executable
+entries, including calculations and publishing steps.
 
 ## Looking up declarations
 

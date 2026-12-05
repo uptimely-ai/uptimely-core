@@ -208,6 +208,7 @@ def test_nested_pydantic_values_are_resolved_by_binding() -> None:
 def test_operator_resolves_compute_arguments_using_its_output_context() -> None:
     operator = model.Operator(
         id="calculate",
+        role=model.OperatorRole.ASSEMBLY,
         compute=model.Binding(function="calculate", args={"output": "$features.@"}),
         interface=model.Interface(outputs=["$features.pressure"]),
     )

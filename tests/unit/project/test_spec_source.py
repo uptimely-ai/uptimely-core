@@ -114,7 +114,7 @@ def test_json_source_forwards_validation_option(tmp_path: pathlib.Path, validate
 
 def test_build_defers_source_semantic_validation_to_compiler(tmp_path: pathlib.Path) -> None:
     json_path = tmp_path / "spec.json"
-    json_path.write_text('{"spec_version": 9}', encoding="utf-8")
+    json_path.write_text('{"spec_version": 10}', encoding="utf-8")
 
     with mock.patch.object(validation, "validate_spec", wraps=validation.validate_spec) as check:
         project_builder = builder.ProjectBuilder(tmp_path)
@@ -158,7 +158,7 @@ def test_complete_build_validates_spec_semantics_once(
     tmp_path: pathlib.Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     path = tmp_path / "source.json"
-    path.write_text('{"spec_version": 9}', encoding="utf-8")
+    path.write_text('{"spec_version": 10}', encoding="utf-8")
     caplog.set_level(logging.DEBUG, logger="uptimely")
 
     original_resolve = project_spec_source.SpecSourceResolver.resolve

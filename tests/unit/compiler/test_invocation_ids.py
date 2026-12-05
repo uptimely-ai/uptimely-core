@@ -150,8 +150,12 @@ def test_graph_rejects_id_collisions_before_overwriting_nodes(
         profiles={
             "data": spec_model.Profile(
                 id="data",
-                assembly={
-                    name: spec_model.Operator(id=name, compute=spec_model.Binding(function="delta"))
+                operators={
+                    name: spec_model.Operator(
+                        id=name,
+                        role=spec_model.OperatorRole.ASSEMBLY,
+                        compute=spec_model.Binding(function="delta"),
+                    )
                     for name in ("first", "second")
                 },
             )

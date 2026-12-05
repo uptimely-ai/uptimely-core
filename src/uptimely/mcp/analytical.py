@@ -57,7 +57,7 @@ class AnalyticalTools:
                 "profiles": {
                     profile_id: {
                         "features": len(profile.features),
-                        "operators": len(profile.assembly),
+                        "operators": len(profile.operators),
                     }
                     for profile_id, profile in sorted(definition.profiles.items())
                 },

@@ -90,7 +90,7 @@ def test_spec_plan_execution_and_presentation_preserve_context(
     payload = json.loads(path.read_text())
     authored_profile = payload["profiles"]["observations"]
     assert "row_context" not in authored_profile["features"]["result"]
-    assert authored_profile["assembly"]["result"]["row_context"] == context.to_dict()
+    assert authored_profile["operators"]["result"]["row_context"] == context.to_dict()
     restored = spec.load_spec(path)
     compiled = compiler.Compiler().compile(restored)
     invocation = next(
@@ -138,21 +138,21 @@ def test_spec_plan_and_batch_execution_preserve_context_and_arguments(
     spec_path = tmp_path / "spec.json"
     spec.write_document(spec_definition, spec_path)
     restored_spec = spec.load_spec(spec_path)
-    original_operator = spec_definition.profiles["observations"].assembly["result"]
-    restored_operator = restored_spec.profiles["observations"].assembly["result"]
+    original_operator = spec_definition.profiles["observations"].operators["result"]
+    restored_operator = restored_spec.profiles["observations"].operators["result"]
     assert restored_operator.row_context == original_operator.row_context == context
     assert (
         "row_context"
-        not in spec_definition.profiles["observations"].assembly["result"].compute.model_dump()
+        not in spec_definition.profiles["observations"].operators["result"].compute.model_dump()
     )
     exported = json.loads(spec_path.read_text())
     exported_profile = exported["profiles"]["observations"]
     exported_feature = exported_profile["features"]["result"]
     assert "row_context" not in exported_feature
-    assert exported_profile["assembly"]["result"]["row_context"] == context.to_dict()
+    assert exported_profile["operators"]["result"]["row_context"] == context.to_dict()
     assert "compute" not in exported_feature
     assert (
-        "row_context" not in exported["profiles"]["observations"]["assembly"]["result"]["compute"]
+        "row_context" not in exported["profiles"]["observations"]["operators"]["result"]["compute"]
     )
     assert spec_definition.functions["calculate"].args["column"].type == "string"
 
@@ -272,7 +272,7 @@ def test_collapse_functions_execute_without_row_context(
         "output": "temperature_max",
     }
     output_profile = spec_definition.profiles["summary"]
-    output = output_profile.assembly["summary"]
+    output = output_profile.operators["summary"]
     assert output.row_context is None
     payload = output.model_dump()
     assert "group_by" not in payload

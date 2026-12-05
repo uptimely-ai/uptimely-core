@@ -31,7 +31,7 @@ def test_collapse_source_discovery_retains_invalid_candidates(
     inputs: list[str], message: str | None, ambiguous: bool
 ) -> None:
     document = spec.Spec.model_validate(json.loads(SPEC_PATH.read_text(encoding="utf-8")))
-    operator = document.profiles["pump"].assembly["bearing_temperature_by_pump"]
+    operator = document.profiles["pump"].operators["bearing_temperature_by_pump"]
     operator.interface.inputs = inputs
     if ambiguous:
         source_profile = document.profiles["pump_telemetry"]
@@ -66,7 +66,7 @@ def test_collapse_source_discovery_retains_invalid_candidates(
 def test_new_document_rediscovers_collapse_sources_after_edits() -> None:
     document = spec.Spec.model_validate(json.loads(SPEC_PATH.read_text(encoding="utf-8")))
     validation.validate_spec(document)
-    operator = document.profiles["pump"].assembly["bearing_temperature_by_pump"]
+    operator = document.profiles["pump"].operators["bearing_temperature_by_pump"]
     key = ("pump", "bearing_temperature_by_pump")
     first = document.input_sources[key]
     assert first is not None

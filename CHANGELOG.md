@@ -10,10 +10,23 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 ### Added
 
+- Add Structure, Schema, and Assembly tabs to profile details in the explorer.
+- Show a Seed badge on the configured seed operator in profile assembly details.
 - Add the `column_name` function argument type for dataframe column names.
+
+### Changed
+
+- Use `operators` for all executable entries in Spec JSON, matching the
+  Python model and YAML authoring terminology.
+- Show dataframe input and output counts instead of semantic function labels in
+  the explorer.
 
 ### Breaking
 
+- Rename the Spec JSON `actions` field to `operators`.
+- Rename the Python profile `actions` attribute and `ActionRole` type to
+  `operators` and `OperatorRole`.
+- Require Spec JSON operators to declare a `role` of `assembly` or `publish`.
 - Remove Python-authored Spec declarations and project-source support. Specs are
   now authored in YAML or JSON, while Python remains supported for calculation
   functions.

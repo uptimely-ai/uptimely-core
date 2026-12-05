@@ -53,7 +53,7 @@ def test_profile_subclasses_inherit_and_replace_collections() -> None:
     derived = Derived()
     assert base.assembly == [first, sink]
     assert derived.assembly == [replacement]
-    assert list(derived.to_model().assembly) == ["read"]
+    assert list(derived.to_model().operators) == ["read"]
     assert derived.to_model().description == "Inherited metadata"
     assert derived.to_model().features["value"].type == "integer"
     assert set(derived.function_catalog()) == {"replacement", "merge_by_grain"}
@@ -109,7 +109,7 @@ def test_profile_grain_supplies_dimension_resolution_metadata() -> None:
 
     assert "machine_id" not in model.features
     assert model.identifier_types({"machine": identifier.to_model()}) == {"machine_id": "string"}
-    assert model.assembly["values"].output_features == ["value"]
+    assert model.operators["values"].output_features == ["value"]
 
 
 def test_nested_arguments_infer_inputs_without_identifier_selectors() -> None:
@@ -156,8 +156,8 @@ def test_programmatic_profile_operator_uses_function_name_for_catalog_id() -> No
     assert declaration.assembly == [operator]
     assert operator.reference.entrypoint == "calculation:calculate"
     assert operator.catalog_id == "calculate"
-    assert declaration.to_model().assembly["named"].input_features == ["explicit"]
-    assert declaration.to_model().assembly["named"].compute.function == "calculate"
+    assert declaration.to_model().operators["named"].input_features == ["explicit"]
+    assert declaration.to_model().operators["named"].compute.function == "calculate"
     assert set(declaration.function_catalog()) == {"calculate"}
 
 
@@ -200,14 +200,14 @@ def test_profile_grain_selector_is_preserved_and_typed_in_python_specs() -> None
 
     model = declaration.to_model()
     catalog = declaration.function_catalog()
-    assert model.assembly["read"].compute.args["keys"].root == "$profiles.@.grain.ids"
-    assert model.assembly["read"].compute.args["source_keys"].root == "$profiles.source.grain.ids"
+    assert model.operators["read"].compute.args["keys"].root == "$profiles.@.grain.ids"
+    assert model.operators["read"].compute.args["source_keys"].root == "$profiles.source.grain.ids"
     assert catalog["read"].args["keys"].type == "array[string]"
     assert catalog["read"].args["source_keys"].type == "array[string]"
 
     payload = conversion.to_dict(profiles=[declaration])
     assert (
-        payload["profiles"]["example"]["assembly"]["read"]["compute"]["args"]["keys"]
+        payload["profiles"]["example"]["operators"]["read"]["compute"]["args"]["keys"]
         == "$profiles.@.grain.ids"
     )
     assert payload["functions"]["read"]["args"]["keys"]["type"] == "array[string]"
@@ -313,5 +313,5 @@ def test_function_catalog_records_independent_return_contract(returns: str) -> N
         ),
     )
     declaration = authoring.Profile(id="example", assembly=[operator])
-    assert declaration.to_model().assembly["work"] == operator.to_model()
+    assert declaration.to_model().operators["work"] == operator.to_model()
     assert declaration.function_catalog()[operator.catalog_id].returns == returns

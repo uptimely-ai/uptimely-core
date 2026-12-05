@@ -23,8 +23,9 @@ def _sample_spec() -> model.Spec:
                 profile: {
                     "grain": [{"dimension": "key", "resolution": "key"}],
                     "features": {"key": {}, feature: {}},
-                    "assembly": {
+                    "operators": {
                         "read": {
+                            "role": "assembly",
                             "compute": {"function": function, "args": {"path": profile}},
                             "interface": {"outputs": ["$features.key", f"$features.{feature}"]},
                         }
@@ -107,8 +108,8 @@ def test_cached_views_build_only_the_views_they_need() -> None:
     counted.append(document.profiles)
     for profile in document.profiles.values():
         profile.features = _CountingDict(profile.features)
-        profile.assembly = _CountingDict(profile.assembly)
-        counted.extend([profile.features, profile.assembly])
+        profile.operators = _CountingDict(profile.operators)
+        counted.extend([profile.features, profile.operators])
     for function in document.functions.root.values():
         function.args = _CountingDict(function.args)
         counted.append(function.args)
@@ -118,16 +119,16 @@ def test_cached_views_build_only_the_views_they_need() -> None:
     assert list(document.profiles_by_key) == ["first", "second"]
     assert document.profiles_by_key is document.profiles_by_key
     assert all(profile.features.traversals == 0 for profile in document.profiles.values())
-    assert all(profile.assembly.traversals == 0 for profile in document.profiles.values())
+    assert all(profile.operators.traversals == 0 for profile in document.profiles.values())
 
     assert list(document.features) == ["key", "value", "another"]
     assert document.features is document.features
     assert all(profile.features.traversals == 1 for profile in document.profiles.values())
-    assert all(profile.assembly.traversals == 0 for profile in document.profiles.values())
+    assert all(profile.operators.traversals == 0 for profile in document.profiles.values())
 
     assert list(document.operators_by_key) == [("first", "read"), ("second", "read")]
     assert document.operators_by_key is document.operators_by_key
-    assert all(profile.assembly.traversals == 1 for profile in document.profiles.values())
+    assert all(profile.operators.traversals == 1 for profile in document.profiles.values())
     assert document.operator_profiles == {
         ("first", "read"): document.profiles_by_key["first"],
         ("second", "read"): document.profiles_by_key["second"],
@@ -141,12 +142,12 @@ def test_cached_views_build_only_the_views_they_need() -> None:
     assert len(document.profile_items) == 2
     assert document.operators_by_function["load"] == [("first", "read")]
     assert document.feature_producers["value"] == [("first", "read")]
-    assert document.operators[0] is document.profiles["first"].assembly["read"]
+    assert document.operators[0] is document.profiles["first"].operators["read"]
     assert document.features["value"] is document.profiles["first"].features["value"]
 
     assert document.profiles.traversals > 0
     assert all(profile.features.traversals == 1 for profile in document.profiles.values())
-    assert all(profile.assembly.traversals == 1 for profile in document.profiles.values())
+    assert all(profile.operators.traversals == 1 for profile in document.profiles.values())
     assert document.arguments["load", "path"] is document.functions["load"].args["path"]
     assert "key" not in document.feature_owners
 
@@ -185,8 +186,8 @@ def test_rebuild_discovers_edits_after_cached_views_are_warmed() -> None:
 
 def test_cached_views_preserve_operator_aliases_and_diagnostic_paths() -> None:
     document = _sample_spec()
-    operator = document.profiles["first"].assembly["read"]
-    document.profiles["first"].assembly["alias"] = operator
+    operator = document.profiles["first"].operators["read"]
+    document.profiles["first"].operators["alias"] = operator
     operator.compute.function = "missing"
     key = ("first", "alias")
     assert document.operators_by_key[key] is operator
@@ -200,9 +201,9 @@ def test_cached_views_preserve_operator_aliases_and_diagnostic_paths() -> None:
 def test_operator_bindings_preserve_identity_aliases_order_and_unresolved_functions() -> None:
     document = _sample_spec()
     profile = document.profiles["first"]
-    operator = profile.assembly["read"]
+    operator = profile.operators["read"]
     operator.merge = model.Binding(function="missing", args={"dataset": "$profiles.@.dataset"})
-    profile.assembly["alias"] = operator
+    profile.operators["alias"] = operator
     original = document.model_dump()
     assert list(operator.bindings) == ["compute", "merge"]
     assert operator.bindings["compute"] is operator.compute
@@ -211,8 +212,8 @@ def test_operator_bindings_preserve_identity_aliases_order_and_unresolved_functi
     assert alias.bindings["compute"] is operator.compute
     assert alias.bindings["merge"] is operator.merge
     assert document.functions.root.get(operator.merge.function) is None
-    assert document.profiles["second"].assembly["read"].bindings == {
-        "compute": document.profiles["second"].assembly["read"].compute,
+    assert document.profiles["second"].operators["read"].bindings == {
+        "compute": document.profiles["second"].operators["read"].compute,
     }
     assert document.model_dump() == original
     assert document.binding_selectors_with_paths == tuple(
@@ -220,9 +221,9 @@ def test_operator_bindings_preserve_identity_aliases_order_and_unresolved_functi
         for path, leaf, argument_type in document.binding_arguments_with_paths
     )
     assert [path for path, _, _ in document.binding_arguments_with_paths] == [
-        ("profiles", "first", "assembly", "read", "compute", "args"),
-        ("profiles", "first", "assembly", "alias", "compute", "args"),
-        ("profiles", "second", "assembly", "read", "compute", "args"),
+        ("profiles", "first", "operators", "read", "compute", "args"),
+        ("profiles", "first", "operators", "alias", "compute", "args"),
+        ("profiles", "second", "operators", "read", "compute", "args"),
     ]
     assert document.binding_arguments_with_paths is document.binding_arguments_with_paths
 
@@ -233,23 +234,23 @@ def test_argument_mismatch_shortcut_preserves_sorted_details_and_alias_path(
 ) -> None:
     document = _sample_spec()
     profile = document.profiles["first"]
-    operator = profile.assembly.pop("read")
-    profile.assembly["alias"] = operator
+    operator = profile.operators.pop("read")
+    profile.operators["alias"] = operator
     invalid = model.Binding(function="load", args={"z": None, "a": None})
     setattr(operator, binding_name, invalid)
     with pytest.raises(validation.SpecError) as error:
         bindings.validate_arguments(document)
     assert error.value.code == "invalid_binding_arguments"
     assert str(error.value) == (
-        f"profiles.first.assembly.alias.{binding_name}.args: "
+        f"profiles.first.operators.alias.{binding_name}.args: "
         "Binding for function load has missing arguments: path; unknown arguments: a, z"
     )
-    assert error.value.path == ("profiles", "first", "assembly", "alias", binding_name, "args")
+    assert error.value.path == ("profiles", "first", "operators", "alias", binding_name, "args")
 
 
 def test_metadata_shortcut_does_not_skip_unknown_functions() -> None:
     document = _sample_spec()
-    operator = document.profiles["first"].assembly["read"]
+    operator = document.profiles["first"].operators["read"]
     operator.compute = model.Binding(
         function="missing", args={"nested": ["$dimensions.missing.name"]}
     )
@@ -260,7 +261,7 @@ def test_metadata_shortcut_does_not_skip_unknown_functions() -> None:
     assert error.value.path == (
         "profiles",
         "first",
-        "assembly",
+        "operators",
         "read",
         "compute",
         "args",
@@ -273,7 +274,7 @@ def test_nested_models_expose_cached_children_and_normalized_ids() -> None:
     document = _sample_spec()
     profile = document.profiles["first"]
     profile.grain = _CountingList(profile.grain)
-    operator = profile.assembly["read"]
+    operator = profile.operators["read"]
     operator.interface.inputs = _CountingList(["$features.another"])
     operator.interface.outputs = _CountingList(operator.interface.outputs)
     profile.order = _CountingList(
@@ -288,7 +289,7 @@ def test_nested_models_expose_cached_children_and_normalized_ids() -> None:
         assert profile.dimension_ids == ["key"]
         assert profile.dimension_id_set == frozenset({"key"})
         assert profile.features["value"].id == "value"
-        assert profile.assembly["read"] is operator
+        assert profile.operators["read"] is operator
         assert profile.arguments["read", "path"].root == "first"
         assert operator.arguments is operator.compute.args
         assert profile.feature_producers["value"] == (("read", operator),)

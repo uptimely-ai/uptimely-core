@@ -38,9 +38,9 @@ def test_build_presentation_data_returns_versioned_json_structures(
         for name, contract in operator_bindings.OPERATOR_BINDINGS.items()
     }
     pump = data["catalogs"]["configuration"]["profiles"]["pump"]
-    workflow = next(item for item in pump["assembly"].values() if item.get("is_workflow"))
+    workflow = next(item for item in pump["operators"].values() if item.get("is_workflow"))
     assert workflow["binding_contract"] == data["catalogs"]["binding_contracts"]["compute"]
-    merged = next(item for item in pump["assembly"].values() if item.get("merge"))
+    merged = next(item for item in pump["operators"].values() if item.get("merge"))
     assert merged["merge_contract"] == data["catalogs"]["binding_contracts"]["merge"]
     assert {
         tuple(function["frame_signature"])
@@ -50,12 +50,12 @@ def test_build_presentation_data_returns_versioned_json_structures(
         operator["execution_form"]
         == bundle.spec_definition.operators_by_key[(profile_id, operator_id)].execution_form
         for profile_id, profile in data["catalogs"]["configuration"]["profiles"].items()
-        for operator_id, operator in profile["assembly"].items()
+        for operator_id, operator in profile["operators"].items()
     )
     assert all(
         "binding_roles" in operator and "grain_relationships" in operator
         for profile in data["catalogs"]["configuration"]["profiles"].values()
-        for operator in profile["assembly"].values()
+        for operator in profile["operators"].values()
     )
     assert all(
         operator["grain_relationships"]
@@ -68,7 +68,7 @@ def test_build_presentation_data_returns_versioned_json_structures(
             .items()
         ]
         for profile_id, profile in data["catalogs"]["configuration"]["profiles"].items()
-        for operator_id, operator in profile["assembly"].items()
+        for operator_id, operator in profile["operators"].items()
     )
     assert data["catalogs"]["configuration"]["profiles"]["pump"]["scope"] == (
         "Cooling-pump telemetry and external workflow inputs for data centers"

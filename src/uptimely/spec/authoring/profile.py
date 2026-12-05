@@ -282,7 +282,7 @@ class Profile:
             ],
             order=[key.to_model() for key in self.order],
             features=self._feature_metadata(),
-            assembly=operators,
+            operators=operators,
         )
 
     def _selected_resolution(

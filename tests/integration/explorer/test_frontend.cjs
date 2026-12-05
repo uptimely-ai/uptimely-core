@@ -77,7 +77,7 @@ test("catalogs restore contextual browsing, overview charts and escaped item det
   assert.match(functions.content, /data-function-group="Uncategorized"/);
   assert.match(functions.content, /language-python/);
   assert.match(functions.content, /<span class="ui-badge[^>]*>Python<\/span>/);
-  assert.match(functions.content, /<h3 class="function-detail-title"><i class="site-icon icon--read function-detail-icon" data-lucide="file-input"[^>]*><\/i><span>&lt;Calculate&gt;<\/span><\/h3>/);
+  assert.match(functions.content, /<h3 class="function-detail-title"><i class="site-icon icon--functions function-detail-icon" data-lucide="square-function"[^>]*><\/i><span>&lt;Calculate&gt;<\/span><\/h3>/);
   assert.match(functions.content, /<p data-function-description[^>]*>Calculate &lt;values&gt;<\/p>/);
   assert.doesNotMatch(functions.content, /class="function-description"/);
   assert.doesNotMatch(functions.content, /function-kind-graphic|Function kind:/);
@@ -104,7 +104,7 @@ test("catalogs restore contextual browsing, overview charts and escaped item det
   assert.match(renderCatalog(functionMetadataData, "functions").content, /<p class="function-return-type"><span class="data-type-label">[^]*?class="data-type-label-text">list&lt;value&gt;<\/span>\s*<\/span><\/p>/);
   assert.match(functionArticle, /<section class="function-metadata-entry" aria-label="Error handling">\s*<h3 class="ui-section-title profile-detail-subheading">[^]*?data-lucide="triangle-alert"[^]*?<span>Error handling<\/span><\/h3>\s*<div class="function-metadata-card function-detail-box">[^]*?<span class="function-error-type">ValueError<\/span><p class="function-metadata-description">Invalid &lt;value&gt;\.<\/p>/);
   assert.match(functionArticle, /<li><span class="function-error-type">RuntimeError<\/span><\/li>/);
-  assert.match(functionArticle, /<section class="function-source" aria-label="Source">[^]*?data-lucide="code-xml"[^]*?<span>Source<\/span>[^]*?<dt>[^]*?data-lucide="package"[^]*?<span>Package<\/span><\/dt><dd><code>example<\/code><\/dd>[^]*?<dt>[^]*?data-lucide="file-code-2"[^]*?<span>Module<\/span><\/dt><dd><code>example<\/code><\/dd>[^]*?<dt>[^]*?data-lucide="file-input"[^]*?<span>Function<\/span><\/dt><dd><code>calculate<\/code>/);
+  assert.match(functionArticle, /<section class="function-source" aria-label="Source">[^]*?data-lucide="code-xml"[^]*?<span>Source<\/span>[^]*?<dt>[^]*?data-lucide="package"[^]*?<span>Package<\/span><\/dt><dd><code>example<\/code><\/dd>[^]*?<dt>[^]*?data-lucide="file-code-2"[^]*?<span>Module<\/span><\/dt><dd><code>example<\/code><\/dd>[^]*?<dt>[^]*?data-lucide="square-function"[^]*?<span>Function<\/span><\/dt><dd><code>calculate<\/code>/);
   assert.match(functionArticle, /<dt>[^]*?data-lucide="map-pin"[^]*?<span>Origin<\/span><\/dt><dd><code>Unknown<\/code><\/dd>/);
   assert.match(functionArticle, /<pre class="function-detail-box mt-3 min-h-40/);
   const actualTypesData = sampleData();
@@ -161,12 +161,16 @@ test("catalogs restore contextual browsing, overview charts and escaped item det
   const signatureContent = renderCatalog(signatureData, "functions").content;
   const signatureOverview = signatureContent.slice(0, signatureContent.indexOf('<div class="space-y-8">'));
   assert.match(signatureOverview, /<h3>Functions by dataframe signature<\/h3>/);
-  assert.match(signatureOverview, /data-category="read"[^]*?icon--read h-4 w-4 shrink-0" data-lucide="file-input"[^]*?>read/);
-  assert.match(signatureOverview, /data-category="read" data-count="1"/);
-  assert.match(signatureOverview, /data-category="write" data-count="1"/);
-  assert.match(signatureOverview, /data-category="combine" data-count="1"[^]*?icon--combine h-4 w-4 shrink-0" data-lucide="git-merge"[^]*?>combine/);
-  assert.match(signatureContent, /Data signature: combine, 2 dataframe inputs and 1 dataframe output\./);
-  assert.match(signatureOverview, /data-category="workflow" data-count="1"/);
+  assert.match(signatureOverview, /data-category="0→1" data-count="1"[^]*?dataframe-signature-visual" role="img"\s+aria-label="0 dataframe inputs and 1 dataframe output"/);
+  assert.match(signatureOverview, /data-category="0→1" data-count="1"[^]*?data-lucide="minimize"/);
+  assert.doesNotMatch(signatureOverview, /class="dataframe-signature-zero">0/);
+  assert.match(signatureOverview, /data-category="1→0" data-count="1"[^]*?data-lucide="minimize"/);
+  assert.match(signatureOverview, /data-category="2→1" data-count="1"[^]*?data-lucide="table-2"[^]*?data-lucide="table-2"/);
+  assert.match(signatureOverview, /data-category="\?→\?" data-count="1"[^]*?aria-label="an unknown number of dataframe inputs and an unknown number of dataframe outputs"/);
+  assert.match(signatureOverview, /data-category="\?→\?" data-count="1"[^]*?data-lucide="circle-help"[^]*?data-lucide="circle-help"/);
+  assert.doesNotMatch(signatureOverview, /class="dataframe-signature-unknown">\?/);
+  assert.doesNotMatch(signatureOverview, /data-category="(?:read|transform|write|combine|workflow)"/);
+  assert.match(signatureContent, /aria-label="2 dataframe inputs and 1 dataframe output"/);
   assert.match(signatureOverview, /class="catalog-charts function-overview-charts"/);
   const returnTypeChart = functionOverview.slice(functionOverview.indexOf("Functions by return type"));
   assert.doesNotMatch(returnTypeChart, /data-lucide="table-2"/);
@@ -178,15 +182,15 @@ test("catalogs restore contextual browsing, overview charts and escaped item det
   assert.match(typedReturnOverview, /data-category="float" data-count="1"[^]*?data-lucide="arrow-right"[^]*?class="data-type-label-text">float/);
   assert.match(returnTypeOverview, /data-category="unannotated" data-count="1"/);
   assert.doesNotMatch(typedReturnOverview.slice(typedReturnOverview.indexOf("Functions by return type")), /data-lucide="(?:hash|table-2)"/);
-  assert.match(functions.context, /href="#function-calculate"[^]*?data-lucide="file-input"/);
+  assert.match(functions.context, /href="#function-calculate"[^]*?data-lucide="square-function"/);
   assert.match(functions.context, /href="#function-calculate"/);
   const profileData = sampleData();
   profileData.catalogs.configuration.profiles.readings.description = "Pump readings per machine.";
   const secondProfile = structuredClone(profileData.catalogs.configuration.profiles.readings);
   secondProfile.name = "Daily readings";
   secondProfile.category = "Batch";
-  secondProfile.assembly = Object.fromEntries(
-    ["load", "aggregate", "write"].map(id => [id, structuredClone(secondProfile.assembly.calculate)]),
+  secondProfile.operators = Object.fromEntries(
+    ["load", "aggregate", "write"].map(id => [id, structuredClone(secondProfile.operators.calculate)]),
   );
   profileData.catalogs.configuration.profiles.daily = secondProfile;
   profileData.catalogs.summary.operator_count = 400;
@@ -258,10 +262,10 @@ test("function source and operator usage handle qualified, missing and escaped v
   fn.source_distribution = "library <unsafe>";
   fn.signature_validation_disabled = true;
   fn.doc.raises = [{ type: "ValueError", description: "Invalid." }];
-  const assembly = data.catalogs.configuration.profiles.readings.assembly;
-  assembly.calculate.name = "Calculate <values>";
-  assembly.calculate.interface.outputs = [];
-  assembly.merge_values = { compute: { function: "other" }, merge: { function: "calculate" },
+  const operators = data.catalogs.configuration.profiles.readings.operators;
+  operators.calculate.name = "Calculate <values>";
+  operators.calculate.interface.outputs = [];
+  operators.merge_values = { compute: { function: "other" }, merge: { function: "calculate" },
     interface: { inputs: [], outputs: [] } };
   fn.operator_usages.push({
     profile: "readings", operator: "merge_values", role: "merge",
@@ -273,7 +277,7 @@ test("function source and operator usage handle qualified, missing and escaped v
   assert.match(article, /<dt>[^]*?data-lucide="package"[^]*?<span>Package<\/span><\/dt><dd><code>pump<\/code><\/dd>/);
   assert.match(article, /<dt>[^]*?data-lucide="map-pin"[^]*?<span>Origin<\/span><\/dt><dd><code>Third-party \(library &lt;unsafe&gt;\)<\/code><\/dd>/);
   assert.match(article, /<dt>[^]*?data-lucide="file-code-2"[^]*?<span>Module<\/span><\/dt><dd><code>pump\.&lt;package&gt;\.analytics<\/code><\/dd>/);
-  assert.match(article, /<dt>[^]*?data-lucide="file-input"[^]*?<span>Function<\/span><\/dt><dd><code>Class\.method<\/code><\/dd>/);
+  assert.match(article, /<dt>[^]*?data-lucide="square-function"[^]*?<span>Function<\/span><\/dt><dd><code>Class\.method<\/code><\/dd>/);
   const argumentsSection = article.slice(article.indexOf('class="function-arguments-heading"'));
   assert.match(argumentsSection, /<h3 class="ui-section-title">Arguments<\/h3>[^]*?<span class="ui-badge ui-badge--amber">Python signature validation disabled<\/span>/);
   assert.doesNotMatch(article.slice(0, article.indexOf('class="function-arguments-heading"')), /Python signature validation disabled/);
@@ -289,13 +293,13 @@ test("function source and operator usage handle qualified, missing and escaped v
   fn.signature_validation_disabled = false;
   fn.return_type = null;
   fn.doc.raises = [];
-  assembly.calculate.compute.function = "other";
-  delete assembly.merge_values.merge;
+  operators.calculate.compute.function = "other";
+  delete operators.merge_values.merge;
   fn.operator_usages = [];
   const empty = renderCatalog(data, "functions").content;
   assert.doesNotMatch(empty, /class="function-source"/);
   assert.match(empty, /class="function-return-type"><span class="data-type-label">[\s\S]*?class="data-type-label-text">unannotated/);
-  assert.match(empty, /Not used by any operator/);
+  assert.match(empty, /Not used by any command/);
 });
 
 test("disabled signature validation remains visible for functions without arguments", async () => {
@@ -369,12 +373,12 @@ test("merge phases remain represented in profile badges and invocation lineage",
     }],
     links: [{ source: "read", target: merge.invocation_id, dependency_type: "fragment" }],
   };
-  data.catalogs.configuration.profiles.readings.assembly.calculate.merge = {
+  data.catalogs.configuration.profiles.readings.operators.calculate.merge = {
     function: "join",
     args: { dataset: "$profiles.@.dataset", fragment: "$operators.@.fragment", dataset_keys: ["id"] },
   };
-  data.catalogs.configuration.profiles.readings.assembly.calculate.execution_form = "compute + merge";
-  data.catalogs.configuration.profiles.readings.assembly.calculate.binding_roles = ["compute", "merge"];
+  data.catalogs.configuration.profiles.readings.operators.calculate.execution_form = "compute + merge";
+  data.catalogs.configuration.profiles.readings.operators.calculate.binding_roles = ["compute", "merge"];
   data.catalogs.configuration.functions.join = { name: "Join results", returns: "dataframe", category: "Joining" };
   data.catalogs.function_groups.Joining = { join: data.catalogs.configuration.functions.join };
 
@@ -474,7 +478,8 @@ test("profile operators expose engineering contracts and spec argument values", 
   const config = data.catalogs.configuration;
   config.functions.aggregate = { name: "Maximum <reading>", returns: "dataframe" };
   config.functions.external = { returns: "any" };
-  config.profiles.readings.assembly.aggregate = {
+  config.profiles.readings.operators.aggregate = {
+    role: "assembly",
     execution_form: "compute",
     binding_roles: ["compute"],
     grain_relationships: [{ source_profile: "source", relationship: "collapse" }],
@@ -486,7 +491,8 @@ test("profile operators expose engineering contracts and spec argument values", 
     } },
     interface: { inputs: ["$features.raw"], outputs: ["$features.value"] },
   };
-  config.profiles.readings.assembly.external = {
+  config.profiles.readings.operators.external = {
+    role: "publish",
     execution_form: "compute",
     binding_roles: ["compute"],
     grain_relationships: [],
@@ -508,9 +514,10 @@ test("profile operators expose engineering contracts and spec argument values", 
     },
   });
   const html = renderCatalog(data, "profiles").content;
-  assert.ok(html.indexOf("<span>Produced schema</span></h3>") < html.indexOf("<span>Assembly</span></h3>"));
-  assert.match(html, /<span>Produced schema<\/span><\/h3><div class="ui-table-scroll profile-schema-scroll/);
-  assert.match(html, /profile-detail-subheading[^>]*>[^]*?<span>Assembly<\/span><\/h3>/);
+  const profileTabs = [...html.matchAll(/<button[^>]*role="tab"[^>]*>([\s\S]*?)<\/button>/g)];
+  assert.deepEqual(profileTabs.map(([, title]) => title), ["Structure", "Schema", "Assembly", "Publish"]);
+  assert.match(html, /role="tab"[^>]*>Schema<\/button>[^]*?<table data-dataset-schema="readings"/);
+  assert.doesNotMatch(html, /profile-detail-subheading[^>]*>[^]*?<span>Produced schema<\/span>|profile-detail-subheading[^>]*>[^]*?<span>Operators<\/span><\/h3>/);
   assert.doesNotMatch(html, /profile-operator-kicker|>OPERATION</);
   assert.match(html, /<div class="profile-operator-list">/);
   assert.doesNotMatch(html, /<div class="profile-operator">/);
@@ -537,7 +544,7 @@ test("profile operators expose engineering contracts and spec argument values", 
   assert.match(html, /data-profile-operator="calculate" data-execution-form="compute"/);
   const operator = html.match(/<article id="operator-readings-aggregate"[^]*?<\/article>/)[0];
   assert.match(operator, /profile-operator-header[^]*profile-operator-contract[^]*profile-operator-compute/);
-  assert.match(operator, /class="site-icon icon--read profile-operator-signature-icon" data-lucide="file-input"/);
+  assert.match(operator, /class="site-icon icon--datasets profile-operator-signature-icon" data-lucide="table-2"/);
   assert.match(operator, /class="site-icon icon--functions profile-operator-function-icon" data-lucide="square-function"/);
   assert.doesNotMatch(operator, /profile-operator-flow-node/);
   assert.ok(operator.indexOf("Input features") < operator.indexOf("profile-operator-compute"));
@@ -550,10 +557,12 @@ test("feature catalog excludes grain keys, unused declarations and duplicate out
   const config = sampleData().catalogs.configuration;
   const profile = config.profiles.readings;
   profile.features.unused = { type: "string" };
-  profile.assembly.calculate.interface.outputs.push("$features.id", "$features.value");
+  profile.operators.calculate.interface.outputs.push("$features.id", "$features.value");
   assert.deepEqual(features(config).map(item => item.featureId), ["value"]);
   assert.deepEqual(schemaColumns(config, profile).map(column => column.role),
     ["ID", "Feature", "Feature"]);
+  assert.deepEqual(schemaColumns(config, profile).map(column => column.origin),
+    ["Calculated", "Calculated", "Source"]);
 });
 
 test("dimension catalog renders resolutions as a parent-linked hierarchy", async () => {
@@ -660,6 +669,7 @@ test("animation restores dataset selection, table schemas and playback component
   assert.match(result.context, /data-animation-step="1"/);
   assert.match(result.content, /id="step-1"/);
   assert.match(result.content, /data-invocation-id="calculate:readings"/);
+  assert.match(result.content, /data-frame-signature="0→1"/);
   assert.match(result.content, /data-role="Output" data-column="value"/);
   assert.match(result.content, /data-side="output"/);
   assert.match(result.content, /data-lucide="hash" class="data-type-label-icon" data-type="float"/);

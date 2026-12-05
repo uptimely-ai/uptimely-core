@@ -1,5 +1,5 @@
 {
-  "spec_version": 9,
+  "spec_version": 10,
   "dimensions": {
     "row": {
       "resolutions": {
@@ -30,8 +30,9 @@
           "type": "integer"
         }
       },
-      "assembly": {
+      "operators": {
         "read": {
+          "role": "assembly",
           "interface": {
             "inputs": [],
             "outputs": ["$features.value"]

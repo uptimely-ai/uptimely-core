@@ -14,51 +14,49 @@ export const ICONS = {
   "return-arrow": "arrow-right", errors: "triangle-alert",
   intermediate: "workflow", dependencies: "git-branch",
   invocations: "square-function", "feature-lineage": "diagram-flow-horizontal", "invocation-lineage": "layout-arrow-right",
-  read: "file-input", transform: "replace", workflow: "git-branch", combine: "git-merge", merge: "git-merge", expand: "expand", collapse: "combine",
+  merge: "git-merge", seed: "sprout", expand: "expand", collapse: "combine",
   same: "table-properties", emerge: "square-sparkles", vanish: "minimize",
   unrelated: "shuffle", not_applicable: "circle-help",
-  external: "arrow-up-right", write: "file-output",
+  external: "arrow-up-right",
   "data-lineage": "monitor-play", stages: "list-ordered", reset: "scan-search",
   "zoom-in": "zoom-in", "zoom-out": "zoom-out",
   "view-2d": "square", "view-3d": "box",
 };
 
 export function dataframeSignature(functionDefinition) {
-  if (functionDefinition?.returns === "any") return "workflow";
-  if (functionDefinition?.returns !== "dataframe" && functionDefinition?.returns !== "none") {
-    return "unknown";
+  if (functionDefinition.returns !== "dataframe" && functionDefinition.returns !== "none") {
+    return "?→?";
   }
   const inputs = Object.values(functionDefinition.args || {}).filter(argument =>
     argument.type === "dataframe" || argument.type === "dataframe | null").length;
-  return `${inputs}->${functionDefinition.returns === "dataframe" ? 1 : 0}`;
-}
-
-function dataframeSignatureKind(functionDefinition) {
-  const signature = dataframeSignature(functionDefinition);
-  if (signature === "workflow" || signature === "unknown") return signature;
-  const [inputs, outputs] = signature.split("->").map(Number);
-  if (outputs === 1) return inputs === 0 ? "read" : inputs === 1 ? "transform" : "combine";
-  return inputs > 0 ? "write" : "unknown";
-}
-
-const DATAFRAME_SIGNATURE_ICONS = {
-  read: "read",
-  write: "write",
-  transform: "transform",
-  combine: "combine",
-  workflow: "workflow",
-};
-
-function dataframeSignatureIconKey(signatureKind) {
-  return DATAFRAME_SIGNATURE_ICONS[signatureKind] || "data-type";
+  const outputs = functionDefinition.returns === "dataframe" ? 1 : 0;
+  return `${inputs}→${outputs}`;
 }
 
 export function dataframeSignatureLabel(functionDefinition) {
-  return dataframeSignatureKind(functionDefinition);
+  return dataframeSignature(functionDefinition);
 }
 
-export function dataframeSignatureIcon(functionDefinition) {
-  return dataframeSignatureIconKey(dataframeSignatureKind(functionDefinition));
+export function dataframeSignatureIcon() {
+  return "functions";
+}
+
+export function dataframeSignatureVisual(signature, iconClass = "dataframe-signature-icon") {
+  const [inputs, outputs] = signature.split("→");
+  const describeCount = (count, kind) => count === "?"
+    ? `an unknown number of dataframe ${kind}s`
+    : `${count} dataframe ${kind}${count === "1" ? "" : "s"}`;
+  const dataframes = (count, side) => count === "?"
+    ? icon("not_applicable", "dataframe-signature-unknown")
+    : count === "0" ? icon("vanish", "dataframe-signature-zero")
+      : Array.from({ length: Number(count) }, () =>
+        icon("datasets", `${iconClass}${side === "output" ? ` ${iconClass}-output` : ""}`)).join("");
+  return `<span class="dataframe-signature-visual" role="img"
+    aria-label="${escape(`${describeCount(inputs, "input")} and ${describeCount(outputs, "output")}`)}">
+    <span class="dataframe-signature-count">${dataframes(inputs, "input")}</span>
+    ${icon("return-arrow", "dataframe-signature-arrow")}
+    <span class="dataframe-signature-count">${dataframes(outputs, "output")}</span>
+  </span>`;
 }
 
 export function grainRelationshipIcon(grainRelationships) {
@@ -162,7 +160,7 @@ export function href(view, target = "") {
 }
 
 export function heading(title, description = null, key = title.toLowerCase(), count = null) {
-  return `<header class="mb-8 border-b border-slate-800 pb-6">
+  return `<header class="mb-2 border-b border-slate-800 pb-6">
     <div class="flex flex-wrap items-center gap-3">
       <h1 class="title-with-icon font-display text-3xl font-semibold tracking-tight text-white">${icon(key, "title-icon")}<span>${escape(title)}</span></h1>
       ${count === null ? "" : `<span data-section-count class="ui-badge">${escape(count)} ${escape(title.toLowerCase())}</span>`}
@@ -196,7 +194,7 @@ export function distribution(title, counts, {
     <div class="space-y-4">${counts.map(([label, value, target]) => {
       const tag = target ? "a" : "div";
       return `<${tag}${target ? ` href="${escape(target)}"` : ""} class="ui-chart-row" data-category="${escape(label)}" data-count="${escape(value)}">
-        <span class="${iconLabels || dimensionLabels || returnTypeLabels || dataframeSignatureLabels ? "inline-flex items-center gap-2 break-words text-slate-400" : "break-words text-slate-400"}">${dataframeSignatureLabels ? icon(dataframeSignatureIconKey(label), "h-4 w-4 shrink-0") : dimensionLabels ? icon("dimensions", "h-4 w-4 shrink-0") : iconLabels ? icon(label, "h-4 w-4 shrink-0") : returnTypeLabels ? icon("return-arrow", "h-4 w-4 shrink-0") : ""}${returnTypeLabels ? `<span class="data-type-label-text">${escape(label)}</span>` : typeLabels ? dataTypeLabel(label) : escape(labelFormatter(label))}</span>
+        <span class="${iconLabels || dimensionLabels || returnTypeLabels || dataframeSignatureLabels ? "inline-flex items-center gap-2 break-words text-slate-400" : "break-words text-slate-400"}">${dataframeSignatureLabels ? dataframeSignatureVisual(label) : dimensionLabels ? icon("dimensions", "h-4 w-4 shrink-0") : iconLabels ? icon(label, "h-4 w-4 shrink-0") : returnTypeLabels ? icon("return-arrow", "h-4 w-4 shrink-0") : ""}${dataframeSignatureLabels ? "" : returnTypeLabels ? `<span class="data-type-label-text">${escape(label)}</span>` : typeLabels ? dataTypeLabel(label) : escape(labelFormatter(label))}</span>
         <div class="h-3 overflow-hidden rounded-full bg-slate-800" aria-hidden="true"><div class="h-full rounded-full ${label === "merge" ? "bg-amber-400" : "bg-cyan-400"}" style="width:${maximum ? Number(value) / maximum * 100 : 0}%"></div></div>
         <span class="text-right font-mono text-xs text-white">${escape(value)}</span>
       </${tag}>`;

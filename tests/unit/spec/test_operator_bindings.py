@@ -21,8 +21,9 @@ def _shared_callable_spec() -> spec_model.Spec:
             "profiles": {
                 "local": {
                     "features": {"result": {}},
-                    "assembly": {
+                    "operators": {
                         "self_transform": {
+                            "role": "assembly",
                             "compute": {
                                 "function": "shared",
                                 "args": {"dataset": "$profiles.@.dataset"},
@@ -33,8 +34,9 @@ def _shared_callable_spec() -> spec_model.Spec:
                 },
                 "remote": {
                     "features": {"result": {}},
-                    "assembly": {
+                    "operators": {
                         "foreign_transform": {
+                            "role": "assembly",
                             "compute": {
                                 "function": "shared",
                                 "args": {"dataset": "$profiles.local.dataset"},
@@ -132,6 +134,6 @@ def test_function_contract_round_trips() -> None:
     spec = _shared_callable_spec()
     payload = spec.model_dump(mode="json")
 
-    assert payload["spec_version"] == 9
+    assert payload["spec_version"] == 10
     reloaded = spec_model.Spec.model_validate(payload)
     assert reloaded.model_dump(mode="json") == payload

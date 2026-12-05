@@ -22,7 +22,7 @@ def _python_spec(operators: list[assembly.Operator]) -> spec_model.Spec:
 
 def test_omitted_merge_is_not_implicit() -> None:
     document = _python_spec([_operator("read")])
-    operator = document.profiles["readings"].assembly["read"]
+    operator = document.profiles["readings"].operators["read"]
 
     assert operator.merge is None
     assert "merge_by_grain" not in document.functions
@@ -35,7 +35,7 @@ def test_omitted_merge_is_not_implicit() -> None:
 def test_default_merge_helper_returns_an_explicit_binding() -> None:
     binding = merge.default()
     document = _python_spec([_operator("read", merge=binding)])
-    operator = document.profiles["readings"].assembly["read"]
+    operator = document.profiles["readings"].operators["read"]
 
     assert operator.merge is not None
     assert operator.merge.function == "merge_by_grain"
@@ -63,7 +63,7 @@ def test_json_round_trip_preserves_explicit_default_binding(tmp_path) -> None:
     restored = spec_model.Spec.model_validate(json.loads(path.read_text(encoding="utf-8")))
 
     assert restored.model_dump(mode="json") == document.model_dump(mode="json")
-    assert restored.profiles["readings"].assembly["read"].merge.function == "merge_by_grain"
+    assert restored.profiles["readings"].operators["read"].merge.function == "merge_by_grain"
 
 
 def test_explicit_builtin_reference_collects_its_contract() -> None:
@@ -73,5 +73,5 @@ def test_explicit_builtin_reference_collects_its_contract() -> None:
 
     restored = spec_model.Spec.model_validate(payload)
 
-    assert restored.profiles["readings"].assembly["read"].merge.function == "merge_by_grain"
+    assert restored.profiles["readings"].operators["read"].merge.function == "merge_by_grain"
     assert "merge_by_grain" in restored.functions

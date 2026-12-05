@@ -1,12 +1,12 @@
 # Spec operators and bindings
 
-## Operator
+## Operators
 
-An operator describes the inputs and outputs of one calculation and names the
-function that performs it. Each key under the profile's `assembly` object
-identifies one operator. Do not include an `id` field. The key names this
-calculation, not a reusable function or output feature. Multiple operators can
-use the same function with different arguments.
+An operator describes one executable step and names the function that performs
+it. Each key under a profile's `operators` object identifies an operator. Do not
+include an `id` field. Multiple operators can use the same function with
+different arguments. The required `role` field distinguishes `assembly`
+operators from `publish` operators.
 
 Every operator has a `compute` binding and may have a `merge` binding. Function
 signatures, dataframe arguments, the profile's seed reference, and the presence
@@ -15,6 +15,7 @@ describe function signatures, not operator attributes.
 
 | Field | JSON type | Selector | Required | Default | Meaning |
 | --- | --- | --- | --- | --- | --- |
+| `role` | string | No | Yes | N/A | Operator role: `assembly` or `publish`. |
 | `interface` | object | No | No | Empty lists | Explicit prerequisites and outputs. |
 | `interface.inputs` | array of strings | Yes | No | `[]` | Features that must be available before the function runs. |
 | `interface.outputs` | array of strings | Yes | No | `[]` | Features produced in the owning profile. |
@@ -52,11 +53,10 @@ columns.
 
 A publish operator has no outputs and lists its required inputs. Its function
 can receive a dataframe or read the needed data internally. External writes
-do not create profile dataframe columns. Other operators
-that produce data must declare at least one feature output, except source
-readers that provide only profile identifiers or relations. A collapse
-relationship must produce at least one feature. The function declaration
-specifies its return contract.
+do not create profile dataframe columns. Other operators that produce data must
+declare at least one feature output, except source readers that provide only
+profile identifiers or relations. A collapse relationship must produce at
+least one feature. The function declaration specifies its return contract.
 
 When a merge is declared, the compute result is a fragment. It must include the
 target keys available in its source profile and the operator's declared
@@ -94,7 +94,7 @@ fields. They neither perform calculations nor select a merge.
 
 ### Row Context
 
-`row_context` belongs to the operator, not its features or function
+`row_context` belongs to a computational operator, not its features or function
 declaration. It describes how much surrounding input data its calculations
 need. It does not change which rows a function returns or limit execution to a
 subset of rows.

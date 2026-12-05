@@ -94,15 +94,17 @@ def test_compiler_names_datasets_fragments_and_each_merge() -> None:
                 features={
                     name: spec_model.Feature(id=name) for name in ("input_1", "first", "second")
                 },
-                assembly={
+                operators={
                     "read": spec_model.Operator(
                         id="read",
+                        role=spec_model.OperatorRole.ASSEMBLY,
                         compute=spec_model.Binding(function="read"),
                         interface=spec_model.Interface(outputs=["$features.input_1"]),
                     ),
                     **{
                         name: spec_model.Operator(
                             id=name,
+                            role=spec_model.OperatorRole.ASSEMBLY,
                             compute=spec_model.Binding(
                                 function="calculate", args={"dataset": "$profiles.@.dataset"}
                             ),

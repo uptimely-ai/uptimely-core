@@ -320,6 +320,7 @@ class Operator:
         merge = self.merge.to_model() if self.merge is not None else None
         return spec_model.Operator(
             id=self.id,
+            role=spec_model.OperatorRole.ASSEMBLY,
             compute=compute,
             is_workflow=(
                 self.reference.returns in {"none", "any"}

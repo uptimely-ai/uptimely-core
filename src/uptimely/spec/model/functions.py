@@ -40,7 +40,7 @@ class FunctionTemplate(base.StrictModel):
 
     @property
     def frame_signature(self) -> function_contracts.FrameSignature:
-        """Return dataframe input and output counts, or unknown for a workflow."""
+        """Return dataframe input and output counts when the signature is known."""
         if self.returns == function_contracts.RETURN_ANY:
             return (None, None)
         dataframe_inputs = self.dataframe_argument_count

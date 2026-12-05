@@ -10,6 +10,7 @@ from .profile import (
     Grain,
     Interface,
     Operator,
+    OperatorRole,
     Order,
     Profile,
 )
@@ -32,6 +33,7 @@ __all__ = [
     "Dimension",
     "Resolution",
     "Feature",
+    "OperatorRole",
     "FunctionCatalog",
     "FunctionTemplate",
     "Operator",

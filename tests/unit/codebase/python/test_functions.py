@@ -41,6 +41,10 @@ def args_callable(value: str) -> str:
     return value
 
 
+def opaque_dataframe_result(value: pl.DataFrame) -> object:
+    return value
+
+
 @uptimely.function(returns="dataframe")
 def explicit_result(value: str) -> str:
     return value
@@ -142,6 +146,7 @@ def test_bound_argument_types_are_inferred_and_nullable_dataframe_is_preserved()
         (0, "any", (None, None)),
         (0, "none", (0, 0)),
         (2, "none", (2, 0)),
+        (2, "any", (None, None)),
     ],
 )
 def test_frame_signature_tracks_dataframe_input_and_output_counts(
@@ -160,6 +165,15 @@ def test_frame_signature_tracks_dataframe_input_and_output_counts(
     )
 
     assert function.frame_signature == expected_signature
+
+
+def test_python_function_inference_marks_unknown_dataframe_signature() -> None:
+    template = authoring.Bind(
+        ref.function(opaque_dataframe_result, returns="any"),
+        value=authoring.ref.dataset(),
+    ).to_function_template()
+
+    assert template.frame_signature == (None, None)
 
 
 def test_explicit_argument_contract_overrides_bound_value_inference() -> None:

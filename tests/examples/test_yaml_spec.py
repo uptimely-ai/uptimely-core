@@ -86,7 +86,7 @@ def test_recommended_flow_rate_binds_polars_with_columns() -> None:
         operator
         for operator in spec_definition.profiles[
             "pump_telemetry_by_hour_when_warning"
-        ].assembly.values()
+        ].operators.values()
         if operator.output_features == ["recommended_flow_rate"]
     )
     template = spec_definition.functions.root[operator.compute.function]
@@ -135,7 +135,7 @@ def test_example_manifest_parses_complete_spec() -> None:
     assert spec_definition.functions["pump_analytics:aggregate"].returns == "dataframe"
 
     pump_profile = spec_definition.profiles["pump"]
-    collapse = pump_profile.assembly["bearing_temperature_by_pump"]
+    collapse = pump_profile.operators["bearing_temperature_by_pump"]
     assert (
         collapse.grain_relationships(spec_definition, ("pump", "bearing_temperature_by_pump"))[
             "pump_telemetry"
@@ -145,6 +145,14 @@ def test_example_manifest_parses_complete_spec() -> None:
     assert not hasattr(collapse, "source")
     assert collapse.compute.function == "pump_analytics:aggregate"
     assert "bearing_temperature_max" in collapse.output_features
+    assert (
+        spec_definition.profiles["pump_telemetry"].operators["read_pump_telemetry"].role
+        == "assembly"
+    )
+    assert (
+        spec_definition.profiles["pump_telemetry"].operators["write_pump_telemetry"].role
+        == "publish"
+    )
 
 
 def test_yaml_example_matches_exported_spec() -> None:

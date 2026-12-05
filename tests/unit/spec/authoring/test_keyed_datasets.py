@@ -43,9 +43,9 @@ def test_keyed_profiles_round_trip_without_repeating_ids(tmp_path: pathlib.Path)
     assert payload["profiles"]["first"]["description"] == "First profile"
     assert payload["profiles"]["first"]["category"] == "telemetry"
     assert payload["profiles"]["first"]["scope"] == "One row per machine"
-    assert payload == model.model_dump(exclude_none=False)
-    assert payload["spec_version"] == 9
-    assert "assembly" in payload["profiles"]["first"]
+    assert payload == model.model_dump(exclude_none=False, by_alias=True)
+    assert payload["spec_version"] == 10
+    assert "operators" in payload["profiles"]["first"]
     assert "mappings" not in payload["profiles"]["first"]
 
     path = tmp_path / "spec.json"
@@ -75,8 +75,9 @@ def test_operator_id_is_inferred_from_assembly_key() -> None:
     document = _document(
         {
             "telemetry": {
-                "assembly": {
+                "operators": {
                     "calculate": {
+                        "role": "assembly",
                         "compute": {"function": "calculate"},
                     }
                 }
@@ -86,10 +87,12 @@ def test_operator_id_is_inferred_from_assembly_key() -> None:
     model = spec.Spec.model_validate(document)
 
     payload = serialization.to_document(model)
-    operator = payload["profiles"]["telemetry"]["assembly"]["calculate"]
+    operator = payload["profiles"]["telemetry"]["operators"]["calculate"]
 
     assert "id" not in operator
+    assert operator["role"] == "assembly"
     assert set(operator) == {
+        "role",
         "compute",
         "merge",
         "interface",

@@ -91,7 +91,7 @@ class InvocationEncoder:
         profile = semantics.profile_id
         if profile is None:
             raise ValueError(f"Missing profile for invocation {invocation_id}")
-        operator = self.spec_definition.profiles[profile].assembly[semantics.operator_id]
+        operator = self.spec_definition.profiles[profile].operators[semantics.operator_id]
         function = self.spec_definition.functions[semantics.function_id]
         if not function.entrypoint:
             raise ValueError(f"Missing entrypoint for function {semantics.function_id}")

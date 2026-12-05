@@ -68,9 +68,10 @@ def test_operator_reference_log_identifies_resource_before_failure(
         {
             "profiles": {
                 "target": {
-                    "assembly": {
+                    "operators": {
                         "compute": {
-                            "compute": {"function": "calculate", "args": {"data": reference}}
+                            "role": "assembly",
+                            "compute": {"function": "calculate", "args": {"data": reference}},
                         }
                     }
                 }
@@ -357,7 +358,7 @@ def test_function_contract_rules_are_role_and_arity_based(document: spec.Spec) -
 
 
 def test_zero_dataframe_no_result_compute_contract_is_valid(document: spec.Spec) -> None:
-    operator = document.profiles["pump_telemetry"].assembly["read_pump_telemetry"]
+    operator = document.profiles["pump_telemetry"].operators["read_pump_telemetry"]
     function = document.functions[operator.compute.function]
     function.returns = "none"
     function.args.clear()

@@ -1,4 +1,4 @@
-import { badge, contextGroup as group, contextHeader, contextLink, dataframeSignature, dataframeSignatureIcon, dataframeSignatureLabel, dataTypeLabel, display, distribution, escape, grainRelationshipIcon, heading, href, icon, page, statistic, typedName } from "../rendering/shared_markup.js";
+import { badge, contextGroup as group, contextHeader, contextLink, dataframeSignature, dataframeSignatureIcon, dataframeSignatureLabel, dataframeSignatureVisual, dataTypeLabel, display, distribution, escape, grainRelationshipIcon, heading, href, icon, page, statistic, typedName } from "../rendering/shared_markup.js";
 
 export function profiles(configuration) {
   return Object.entries(configuration.profiles).map(([id, profile]) => ({
@@ -19,7 +19,7 @@ export function features(configuration) {
   return profiles(configuration).flatMap(item => {
     const produced = new Map();
     const keys = profileKeys(configuration, item.profile);
-    for (const [operatorId, operator] of Object.entries(item.profile.assembly)) {
+    for (const [operatorId, operator] of Object.entries(item.profile.operators)) {
       for (const reference of operator.interface.outputs) {
         const id = reference.replace(/^\$features\./, "");
         if (!keys.has(id)) {
@@ -212,10 +212,10 @@ function profileOverview(data) {
   const config = data.catalogs.configuration;
   const profileItems = profiles(config);
   const maximumOperators = Math.max(
-    0, ...profileItems.map(({ profile }) => Object.keys(profile.assembly).length),
+    0, ...profileItems.map(({ profile }) => Object.keys(profile.operators).length),
   );
   const profileCard = ({ id, profile }) => {
-    const operatorCount = Object.keys(profile.assembly).length;
+    const operatorCount = Object.keys(profile.operators).length;
     const grain = profileGrain(config, profile.grain);
     const width = maximumOperators ? operatorCount / maximumOperators * 100 : 0;
     return `<a class="profile-summary-card" href="#profile-${encodeURIComponent(id)}"
@@ -247,7 +247,7 @@ function profileOverview(data) {
       <h2 class="profile-summary-category-heading">${escape(category)}</h2>
       <div class="profile-summary-grid">${items.map(profileCard).join("")}</div>
     </section>`).join("");
-  return `<section id="overview" data-context-item aria-label="Profiles overview" class="mb-12">
+  return `<section id="overview" data-context-item aria-label="Profiles overview" class="mb-0">
     ${groups || '<p class="text-sm text-slate-400">No profiles are defined.</p>'}
   </section>`;
 }
@@ -283,14 +283,14 @@ function featureCards(config, invocations) {
     const functionReturns = config.functions[item.operator.compute.function]?.returns;
     const role = functionReturns === "any" ? "External"
       : item.operator.produces_target_features
-        ? Object.values(item.profile.assembly).some(operator =>
+        ? Object.values(item.profile.operators).some(operator =>
           operator.produces_target_features
           && operatorInputs(operator).some(reference =>
             featureReferenceId(reference) === item.featureId))
           ? "Intermediate" : "Output"
         : "Input";
     const keys = profileKeys(config, item.profile);
-    const producedFeatures = new Set(Object.values(item.profile.assembly).flatMap(operator =>
+    const producedFeatures = new Set(Object.values(item.profile.operators).flatMap(operator =>
       operator.interface.outputs.map(featureReferenceId).filter(id => id && !keys.has(id))));
     const linkedFeatures = featureIds => [...new Set(featureIds)]
       .filter(id => id !== item.featureId)
@@ -301,7 +301,7 @@ function featureCards(config, invocations) {
           ? `<a class="feature-lineage-link" href="${href("features", `feature-${item.id}-${id}`)}">${escape(title)}</a>`
           : `<span class="feature-lineage-link">${escape(title)}</span>`;
       });
-    const consumers = Object.values(item.profile.assembly).flatMap(operator =>
+    const consumers = Object.values(item.profile.operators).flatMap(operator =>
       operatorInputs(operator).some(reference => featureReferenceId(reference) === item.featureId)
         ? operator.interface.outputs.map(featureReferenceId).filter(Boolean)
         : []);
@@ -422,36 +422,37 @@ export function schemaColumns(config, profile) {
     const metadata = config.dimensions[dimension]?.resolutions[resolution];
     return [metadata?.key, metadata];
   }));
-  const producers = new Map();
-  const producingOperators = new Map();
-  for (const [operatorId, operator] of Object.entries(profile.assembly)) {
-    const returns = config.functions[operator.compute.function]?.returns;
-    const color = returns === "any" ? "external"
-      : operator.execution_form === "compute + merge" ? "teal"
-        : returns === "dataframe" ? "amber" : "neutral";
+  const columnOrigins = new Map();
+  for (const operator of Object.values(profile.operators)) {
+    const origin = operator.produces_target_features ? "Calculated"
+      : operator.execution_form === "compute + merge" ? "Imported" : "Source";
     for (const ref of operator.interface.outputs) {
       const id = ref.replace(/^\$features\./, "");
-      if (!producers.has(id)) producers.set(id, color);
-      if (!producingOperators.has(id)) producingOperators.set(id, new Set());
-      producingOperators.get(id).add(operatorId);
+      const currentOrigin = columnOrigins.get(id);
+      if (!currentOrigin || origin === "Calculated"
+        || origin === "Imported" && currentOrigin === "Source") {
+        columnOrigins.set(id, origin);
+      }
     }
   }
   return [
-    ...[...identifiers].map(id => ({ ...resolutionMetadata.get(id), id, ...profile.features[id], role: "ID", color: "dimension" })),
-    ...[...relationColumns].map(id => ({ ...resolutionMetadata.get(id), id, role: "Relation", color: "dimension" })),
+    ...[...identifiers].map(id => ({ ...resolutionMetadata.get(id), id, ...profile.features[id], role: "ID", color: "blue", origin: columnOrigins.get(id) || "Source" })),
+    ...[...relationColumns].map(id => ({ ...resolutionMetadata.get(id), id, role: "Relation", color: "neutral", origin: columnOrigins.get(id) || "Source" })),
     ...Object.entries(profile.features).filter(([id]) => !identifiers.has(id) && !relationColumns.has(id)).map(([id, feature]) => {
-      const color = producers.get(id) || "neutral";
-      return { id, ...feature, color, role: color === "teal" ? "Raw" : color === "external" ? "External" : "Feature" };
+      return { id, ...feature, color: "green", role: "Feature", origin: columnOrigins.get(id) || "Source" };
     }),
-  ].map(column => ({ ...column, operators: [...(producingOperators.get(column.id) || [])] }));
+  ];
 }
+
+const profileSchemaBadge = (text, className) =>
+  `<span class="ui-badge ${className}">${escape(text)}</span>`;
 
 function operatorCard({ attributes, title, mergeFunction, relationships, profiles, profileId, profileName,
   role = null, result, mergeDataset, fragmentSource,
   inputs, outputs, uncontrolled, hideDatasetOutput = false, hideSourceProfiles = false,
   hideOutputFragment = false, hideNoDatasetOutput = false,
-  mergeBadge = false, compactFlowSide = false,
-  functionId, functionName, signatureIcon, functionSignature,
+  mergeBadge = false, seedBadge = false, compactFlowSide = false,
+  functionId, functionName, functionSignature,
   argumentsMarkup = "" }) {
   const profileLink = id => id
     ? `<a href="${href("profiles", `profile-${id}`)}">${escape(label(id, profiles[id] || {}))}</a>`
@@ -480,6 +481,7 @@ function operatorCard({ attributes, title, mergeFunction, relationships, profile
         ${role ? `<div class="mt-2 flex flex-wrap gap-2">${badge(`${role === "merge" ? "Merge" : "Compute"} binding`, "neutral")}</div>` : ""}
       </div>
       ${mergeBadge ? `<span class="ui-badge ui-badge--neutral profile-operator-merge-badge">${icon("merge", "profile-operator-merge-badge-icon")}Merge</span>` : ""}
+      ${seedBadge ? `<span class="ui-badge ui-badge--neutral profile-operator-seed-badge">${icon("seed", "profile-operator-seed-badge-icon")}Seed</span>` : ""}
     </header>
     <div class="profile-operator-flow${mergeFunction ? " profile-operator-flow-with-merge" : ""}" role="group" aria-label="Operator data flow">
       <div class="profile-operator-flow-side${compactFlowSide ? " profile-operator-flow-side--compact" : ""}">
@@ -497,7 +499,7 @@ function operatorCard({ attributes, title, mergeFunction, relationships, profile
           <div class="profile-operator-function-badges">
             <span class="profile-operator-signature" title="Function signature: ${escape(functionSignature)}"
               aria-label="Function signature: ${escape(functionSignature)}">
-              ${icon(signatureIcon, "profile-operator-signature-icon")}<span>${escape(functionSignature)}</span>
+              ${icon("datasets", "profile-operator-signature-icon")}<span>${escape(functionSignature)}</span>
             </span>
           </div>
         </div>
@@ -598,8 +600,8 @@ function profileOperatorCards(
       hideOutputFragment: simplifyDataFlow,
       hideNoDatasetOutput: simplifyDataFlow,
       mergeBadge: simplifyDataFlow && Boolean(operator.merge),
+      seedBadge: simplifyDataFlow && profile.seed === id,
       compactFlowSide: simplifyDataFlow,
-      signatureIcon: dataframeSignatureIcon(fn),
       functionSignature: dataframeSignatureLabel(fn),
       argumentsMarkup: argumentDetails(id, operator, computeInvocations),
     });
@@ -610,16 +612,25 @@ function profileCards(config, invocations) {
   return profiles(config).map(({ id, profile }) => {
     const columns = schemaColumns(config, profile);
     const grain = profileGrain(config, profile.grain);
-    const operators = Object.entries(profile.assembly);
+    const operators = Object.entries(profile.operators);
+    const assemblyOperators = operators.filter(([, operator]) => operator.role === "assembly");
+    const publishOperators = operators.filter(([, operator]) => operator.role === "publish");
     return `<article id="profile-${escape(id)}" data-context-item>
       <div hidden>
         <h2>${escape(label(id, profile))}</h2>
         ${profile.description ? `<p data-profile-description>${escape(profile.description)}</p>` : ""}
       </div>
       <section aria-label="Profile details">
-        <div class="space-y-6">
+        <div class="profile-detail-tabs" data-profile-tabs>
+          <div class="profile-detail-tablist" role="tablist" aria-label="Profile details">
+            <button id="profile-${escape(id)}-tab-structure" class="profile-detail-tab" type="button" role="tab" aria-selected="true" aria-controls="profile-${escape(id)}-panel-structure" tabindex="0">Structure</button>
+            <button id="profile-${escape(id)}-tab-schema" class="profile-detail-tab" type="button" role="tab" aria-selected="false" aria-controls="profile-${escape(id)}-panel-schema" tabindex="-1">Schema</button>
+            <button id="profile-${escape(id)}-tab-assembly" class="profile-detail-tab" type="button" role="tab" aria-selected="false" aria-controls="profile-${escape(id)}-panel-assembly" tabindex="-1">Assembly</button>
+            <button id="profile-${escape(id)}-tab-publish" class="profile-detail-tab" type="button" role="tab" aria-selected="false" aria-controls="profile-${escape(id)}-panel-publish" tabindex="-1">Publish</button>
+          </div>
+          <section id="profile-${escape(id)}-panel-structure" class="profile-detail-panel space-y-6" role="tabpanel" aria-labelledby="profile-${escape(id)}-tab-structure" data-profile-tab-panel="structure" tabindex="0">
+          <p class="profile-detail-note" role="note">Grain, row scope, and ordering.</p>
           <div class="profile-detail-grain">${subheading("Grain", "grain")}
-            <p class="mt-2 text-sm leading-6 text-slate-400">A profile is identified by its grain.</p>
             ${profileGrainHierarchies(config, profile.grain)}
           </div>
           ${profile.scope || profile.order?.length ? `<div class="grid gap-6 ${profile.scope && profile.order?.length ? "md:grid-cols-2" : ""}" data-profile-context>
@@ -630,20 +641,32 @@ function profileCards(config, invocations) {
             const resolution = dimension?.resolutions[key.resolution];
             return `${dimension?.name || dimensionId} · ${resolution?.key || key.resolution} ${key.direction}`;
           }))}</div>` : ""}</div>` : ""}
-          <div>${subheading("Produced schema", "schema")}<div class="ui-table-scroll profile-schema-scroll" tabindex="0" role="region" aria-label="${escape(label(id, profile))} produced schema">
+          </section>
+          <section id="profile-${escape(id)}-panel-schema" class="profile-detail-panel" role="tabpanel" aria-labelledby="profile-${escape(id)}-tab-schema" data-profile-tab-panel="schema" tabindex="0" hidden>
+          <p class="profile-detail-note" role="note">Assembled dataset columns.</p>
+          <div class="ui-table-scroll profile-schema-scroll" tabindex="0" role="region" aria-label="${escape(label(id, profile))} produced schema">
         <table data-dataset-schema="${escape(id)}" class="ui-table profile-schema-table">
           <caption class="sr-only">Produced schema for ${escape(label(id, profile))}: declared column types and units; no sample records.</caption>
-          <colgroup><col class="profile-schema-name-col"><col class="profile-schema-role-col"><col class="profile-schema-unit-col"><col class="profile-schema-operator-col"></colgroup>
-          <thead><tr>${["Column", "Role", "Unit", "Producing operator"].map(title => `<th scope="col">${title}</th>`).join("")}</tr></thead>
+          <colgroup><col class="profile-schema-name-col"><col class="profile-schema-role-col"><col class="profile-schema-origin-col"><col class="profile-schema-unit-col"></colgroup>
+          <thead><tr>${["Column", "Role", "Origin", "Unit"].map(title => `<th scope="col">${title}</th>`).join("")}</tr></thead>
           <tbody>${columns.map(column => `<tr data-schema-column="${escape(column.id)}">
             <th scope="row">${typedName(column.id, column.type)}</th>
-            <td>${badge(column.role, { dimension: "blue", teal: "green", amber: "amber", external: "violet" }[column.color])}</td>
+            <td>${profileSchemaBadge(column.role, `profile-schema-role-badge ui-badge--${column.color}`)}</td>
+            <td>${profileSchemaBadge(column.origin, `profile-schema-origin-badge profile-schema-origin-${column.origin.toLowerCase()}`)}</td>
             <td class="profile-schema-unit">${escape(column.unit || "—")}</td>
-            <td>${column.operators.length ? column.operators.map(operator => `<code class="profile-schema-operator">${escape(operator)}</code>`).join("") : '<span class="text-slate-500">None declared</span>'}</td>
           </tr>`).join("")}</tbody>
-        </table></div></div>
-          ${operators.length ? `<div>${subheading("Assembly", "assembly")}${profileOperatorCards(config, id, profile, operators, invocations, "operator", true)}</div>` : ""}
-        </div></section></article>`;
+        </table></div>
+          </section>
+          <section id="profile-${escape(id)}-panel-assembly" class="profile-detail-panel" role="tabpanel" aria-labelledby="profile-${escape(id)}-tab-assembly" data-profile-tab-panel="assembly" tabindex="0" hidden>
+            <p class="profile-detail-note" role="note">Operators that produce columns in the profile's dataset.</p>
+            ${assemblyOperators.length ? profileOperatorCards(config, id, profile, assemblyOperators, invocations, "operator", true) : '<p class="text-sm text-slate-400">No assembly operators are declared.</p>'}
+          </section>
+          <section id="profile-${escape(id)}-panel-publish" class="profile-detail-panel" role="tabpanel" aria-labelledby="profile-${escape(id)}-tab-publish" data-profile-tab-panel="publish" tabindex="0" hidden>
+            <p class="profile-detail-note" role="note">Operators that consume the profile's dataset.</p>
+            ${publishOperators.length ? profileOperatorCards(config, id, profile, publishOperators, invocations, "operator", true) : '<p class="text-sm text-slate-400">No publish operators are declared.</p>'}
+          </section>
+        </div>
+      </section></article>`;
   }).join("");
 }
 
@@ -692,7 +715,7 @@ function functionSource(fn) {
 
 function functionUsage(functionId, config) {
   const usages = profiles(config).flatMap(({ id, profile }) => {
-    const operators = Object.entries(profile.assembly).filter(([, operator]) =>
+    const operators = Object.entries(profile.operators).filter(([, operator]) =>
       operator.compute.function === functionId || operator.merge?.function === functionId);
     return operators.length ? [{ id, profile, operators }] : [];
   });
@@ -704,33 +727,16 @@ function functionUsage(functionId, config) {
         <a class="function-usage-profile" href="${href("profiles", `profile-${id}`)}">${escape(label(id, profile))}</a>
         <ul>${operators.map(([operatorId, operator]) =>
           `<li><a class="function-usage-feature" href="${href("profiles", `operator-${id}-${operatorId}`)}">${icon(grainRelationshipIcon(operator.grain_relationships), "profile-operator-function-icon")}${escape(operatorLabel(operatorId, operator))}</a></li>`).join("")}</ul>
-      </li>`).join("")}</ul>` : '<p class="function-usage-empty">Not used by any operator.</p>'}
+      </li>`).join("")}</ul>` : '<p class="function-usage-empty">Not used by any command.</p>'}
   </section>`;
 }
 
 function functionSignatureGraphic(fn) {
   const signature = dataframeSignature(fn);
-  const label = dataframeSignatureLabel(fn);
-  const known = signature !== "workflow" && signature !== "unknown";
-  const [inputCount, outputCount] = known ? signature.split("->").map(Number) : [0, 0];
-  const dataframeIcons = (count, side) => count
-    ? Array.from({ length: count }, () => icon("datasets", `function-signature-data-icon function-signature-data-icon-${side}`)).join("")
-    : `<span class="function-signature-empty">${known ? "None" : signature === "workflow" ? "No dataframe" : "Unknown"}</span>`;
-  const inputLabel = `${inputCount} dataframe input${inputCount === 1 ? "" : "s"}`;
-  const outputLabel = `${outputCount} dataframe output${outputCount === 1 ? "" : "s"}`;
-  const description = known ? `Data signature: ${label}, ${inputLabel} and ${outputLabel}.`
-    : signature === "workflow" ? "Data signature: workflow, no dataframe inputs or outputs."
-      : "Data signature is unknown.";
   return `<section class="function-signature" aria-label="Data signature">
     ${subheading("Data signature", "datasets")}
-    <div class="function-signature-diagram" role="img" aria-label="${escape(description)}">
-      <div class="function-signature-side"><span class="function-signature-side-label">Input</span>
-        <div class="function-signature-data">${dataframeIcons(inputCount, "input")}</div></div>
-      ${icon("return-arrow", "function-signature-arrow")}
-      <div class="function-signature-operation">${icon(dataframeSignatureIcon(fn), "function-signature-operation-icon")}<span>${escape(label)}</span></div>
-      ${icon("return-arrow", "function-signature-arrow")}
-      <div class="function-signature-side"><span class="function-signature-side-label">Output</span>
-        <div class="function-signature-data">${dataframeIcons(outputCount, "output")}</div></div>
+    <div class="function-signature-diagram">
+      ${dataframeSignatureVisual(signature, "function-signature-data-icon")}
     </div>
   </section>`;
 }
@@ -805,7 +811,6 @@ export function stageCards(data) {
         hideSourceProfiles: true,
         mergeBadge: step.binding_roles?.includes("merge") || false,
         functionId: step.function, functionName: step.function_label,
-        signatureIcon: dataframeSignatureIcon(functions[step.function] || {}),
         functionSignature: dataframeSignatureLabel(functions[step.function] || {}),
         argumentsMarkup,
       });

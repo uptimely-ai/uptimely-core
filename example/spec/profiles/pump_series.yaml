@@ -27,6 +27,7 @@ assembly:
       rename:
         bearing_temperature: "$output.bearing_temperature_series_max"
     merge: default
+publish:
   write_pump_series:
     function: pump_io:write_file
     args:

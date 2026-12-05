@@ -9,6 +9,7 @@ from uptimely import spec
 from uptimely.spec import model, validation
 
 SPEC_PATH = example_support.EXAMPLES_ROOT / "artifacts/build/spec.json"
+pytestmark = pytest.mark.usefixtures("example_projects")
 
 
 def _write_configuration(tmp_path: pathlib.Path, configuration: dict, name: str) -> pathlib.Path:
@@ -25,17 +26,14 @@ def test_spec_rejects_unknown_fields(tmp_path: pathlib.Path) -> None:
         spec.load_spec(_write_configuration(tmp_path, configuration, "unknown.json"))
 
 
-@pytest.mark.parametrize("old_key", ["actions", "binding", "features"])
+@pytest.mark.parametrize("old_key", ["binding", "features"])
 def test_spec_rejects_version_four_operator_keys(old_key: str) -> None:
     configuration = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
     profile = configuration["profiles"]["pump_telemetry"]
     operator_key = "read_pump_telemetry"
-    operator = profile["assembly"][operator_key]
-    new_key = {"actions": "assembly", "binding": "compute", "features": "interface"}[old_key]
-    if old_key == "actions":
-        profile[old_key] = profile.pop(new_key)
-    else:
-        operator[old_key] = operator.pop(new_key)
+    operator = profile["operators"][operator_key]
+    new_key = {"binding": "compute", "features": "interface"}[old_key]
+    operator[old_key] = operator.pop(new_key)
 
     with pytest.raises(pydantic.ValidationError, match="Extra inputs are not permitted"):
         model.Spec.model_validate(configuration)
@@ -43,11 +41,34 @@ def test_spec_rejects_version_four_operator_keys(old_key: str) -> None:
 
 def test_spec_rejects_explicit_operator_id_attribute() -> None:
     configuration = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
-    configuration["profiles"]["pump_telemetry"]["assembly"]["read_pump_telemetry"]["id"] = (
+    configuration["profiles"]["pump_telemetry"]["operators"]["read_pump_telemetry"]["id"] = (
         "read_pump_telemetry"
     )
 
     with pytest.raises(ValueError, match="not an 'id' attribute"):
+        model.Spec.model_validate(configuration)
+
+
+@pytest.mark.parametrize("role", [None, "invalid"])
+def test_spec_rejects_missing_or_invalid_operator_role(role: str | None) -> None:
+    configuration = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
+    operator = configuration["profiles"]["pump_telemetry"]["operators"]["read_pump_telemetry"]
+    if role is None:
+        operator.pop("role")
+    else:
+        operator["role"] = role
+
+    with pytest.raises(pydantic.ValidationError, match="role"):
+        model.Spec.model_validate(configuration)
+
+
+@pytest.mark.parametrize("old_field", ["actions", "assembly", "commands"])
+def test_spec_rejects_obsolete_profile_operator_fields(old_field: str) -> None:
+    configuration = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
+    profile = configuration["profiles"]["pump_telemetry"]
+    profile[old_field] = profile.pop("operators")
+
+    with pytest.raises(pydantic.ValidationError, match=f"use 'operators' instead of '{old_field}'"):
         model.Spec.model_validate(configuration)
 
 
@@ -65,7 +86,7 @@ def test_canonical_model_rejects_file_loading_arguments() -> None:
         spec.Spec.model_validate({"json": str(SPEC_PATH)})
 
 
-@pytest.mark.parametrize("version", [0, 1, 2, 3, 4, 5, 6, 8, "7", True])
+@pytest.mark.parametrize("version", [0, 1, 2, 3, 4, 5, 6, 8, 9, 11, "7", True])
 def test_spec_rejects_unsupported_version(tmp_path: pathlib.Path, version: object) -> None:
     configuration = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
     configuration["spec_version"] = version
@@ -118,10 +139,10 @@ def test_spec_rejects_unknown_write_function(tmp_path: pathlib.Path) -> None:
     profile = configuration["profiles"]["pump_telemetry"]
     writer_id = next(
         operator_id
-        for operator_id, operator in profile["assembly"].items()
+        for operator_id, operator in profile["operators"].items()
         if operator["compute"]["function"] == "pump_io:write_file"
     )
-    profile["assembly"][writer_id]["compute"]["function"] = "missing_write"
+    profile["operators"][writer_id]["compute"]["function"] = "missing_write"
 
     with pytest.raises(ValueError, match="operators reference unknown functions: missing_write"):
         spec.load_spec(_write_configuration(tmp_path, configuration, "write.json"))
@@ -129,7 +150,7 @@ def test_spec_rejects_unknown_write_function(tmp_path: pathlib.Path) -> None:
 
 def test_spec_rejects_undeclared_binding_arguments(tmp_path: pathlib.Path) -> None:
     configuration = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
-    binding_args = configuration["profiles"]["pump_telemetry"]["assembly"]["read_pump_telemetry"][
+    binding_args = configuration["profiles"]["pump_telemetry"]["operators"]["read_pump_telemetry"][
         "compute"
     ]["args"]
     binding_args["unexpected"] = "value"
