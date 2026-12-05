@@ -136,7 +136,7 @@ export function createDataLineageTables(allSteps, datasetSteps, onFold) {
       preparation.push({ type: "group" });
     }
     preparation.push({ type: "invocation" });
-    if (step.dataset.frameSignature === "1->0") preparation.push({ type: "write" });
+    if (step.dataset.frameSignature === "1→0") preparation.push({ type: "write" });
     if (!table) return preparation;
     if (!table.querySelector('th[data-role="Existing"], th[data-role="Input"]')) {
       return [...preparation,
