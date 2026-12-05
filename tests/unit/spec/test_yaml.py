@@ -14,6 +14,10 @@ def custom_frame_transform(dataset: CustomFrame) -> CustomFrame:
     return dataset
 
 
+def publish_custom_frame(dataset: CustomFrame, features: list[str]) -> None:
+    pass
+
+
 def test_concise_operator_infers_registered_dataframe_class(tmp_path: pathlib.Path) -> None:
     source = tmp_path / "spec.yaml"
     source.write_text(
@@ -38,6 +42,32 @@ profiles:
         document.profiles["summary"].assembly["calculate"].compute.args["dataset"].root
         == "$profiles.readings.dataset"
     )
+
+
+def test_publish_declarations_become_profile_operators(tmp_path: pathlib.Path) -> None:
+    source = tmp_path / "spec.yaml"
+    source.write_text(
+        f"""
+profiles:
+  summary:
+    features:
+      value: {{}}
+    publish:
+      write_results:
+        function: {__name__}:publish_custom_frame
+        args:
+          features: ["$input.value"]
+""",
+        encoding="utf-8",
+    )
+    classes = dataframes.DataFrameClasses(eager=[f"{__name__}.CustomFrame"])
+
+    document = yaml_spec.load_spec(source, validate=False, dataframe_classes=classes)
+
+    profile = document.profiles["summary"]
+    assert list(profile.assembly) == ["write_results"]
+    assert profile.assembly["write_results"].compute.args["dataset"].root == "$profiles.@.dataset"
+    assert document.functions["publish_custom_frame"].returns == "none"
 
 
 def test_directory_paths_and_indexes_compose_spec(tmp_path: pathlib.Path) -> None:

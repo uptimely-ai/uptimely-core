@@ -84,6 +84,7 @@ assembly:
     args:
       health_features: ["$input.bearing_temperature_delta", "$input.vibration_delta", "$input.pressure_flow_efficiency"]
       output: "$output.pump_health_score"
+publish:
   write_pump_telemetry:
     function: pump_io:write_file
     args:

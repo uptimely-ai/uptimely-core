@@ -12,6 +12,7 @@ assembly:
       dimensions: [pump_id, hour]
       rename:
         bearing_temperature: "$output.bearing_temperature_hour_max"
+publish:
   write_hourly_telemetry:
     function: pump_io:write_file
     args:
