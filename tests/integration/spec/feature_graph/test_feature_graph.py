@@ -66,19 +66,19 @@ def test_feature_graph_connects_operator_to_feature_outputs() -> None:
     pump_profile = spec_definition.profiles["pump"]
     warning_profile = spec_definition.profiles["pump_telemetry_by_hour_when_warning"]
     health_operator_id = example_support.operator_id_for_output(
-        pump_profile.assembly, "health_signal_normalized"
+        pump_profile.operators, "health_signal_normalized"
     )
     flow_rate_operator_id = example_support.operator_id_for_output(
-        warning_profile.assembly, "recommended_flow_rate"
+        warning_profile.operators, "recommended_flow_rate"
     )
     pressure_operator_id = example_support.operator_id_for_output(
-        warning_profile.assembly, "recommended_differential_pressure"
+        warning_profile.operators, "recommended_differential_pressure"
     )
     energy_operator_id = example_support.operator_id_for_output(
-        warning_profile.assembly, "energy_cost_score"
+        warning_profile.operators, "energy_cost_score"
     )
     converged_operator_id = example_support.operator_id_for_output(
-        warning_profile.assembly, "converged"
+        warning_profile.operators, "converged"
     )
 
     operator_function_ids = {operator.compute.function for operator in feature_graph.operators}
@@ -142,7 +142,7 @@ def test_feature_graph_contains_one_node_per_operator() -> None:
         if isinstance(node.reference, models.OperatorNode)
     ]
     spec_function_ids = set(feature_graph.spec.functions)
-    operator_count = sum(len(profile.assembly) for profile in spec_definition.profiles.values())
+    operator_count = sum(len(profile.operators) for profile in spec_definition.profiles.values())
     assert len(operator_nodes) == operator_count
     assert any(operator.operator_id == "bearing_temperature_by_pump" for operator in operator_nodes)
     assert all(operator.function.id in spec_function_ids for operator in operator_nodes)

@@ -27,12 +27,15 @@ Features are computed (often numerical) attributes describing profile's analytic
 
 In Uptimely framework features are globally unique across the profiles. In that sense, profile can be identified by its feature signature, but the real identity for profile comes from its grain and scope.
 
-## Operator
+## Operators
 
-Profile has a set of operators that result to one or more features. Sometimes the operators alltogether are referred as the "assembly".
+A profile has operators that run functions as part of its workflow. In YAML,
+`assembly` contains reads, calculations, and transformations, while `publish`
+contains operators that write or export results. Both sections become operators
+in Spec JSON, with a `role` indicating which section each operator came from.
 
-Operator binds to a an execution function together with the argument values. While you might have only a handful of reusable functions, there is typically much more operators that bind to them.
-
-Operator has always compute binding, whose function applies an operation to data.
+Operators bind to execution functions together with argument values. A project
+might have only a handful of reusable functions, but typically has more
+operators that bind to them.
 
 When the operator is computing data from another profile, an additional merge operation is required to consolidate it with the target profile.

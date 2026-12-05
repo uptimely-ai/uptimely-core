@@ -278,7 +278,7 @@ def test_string_locations_are_preserved_without_importing(
     payload = conversion.to_dict(profiles=[declaration])
 
     assert payload["functions"]["ceil"]["entrypoint"] == f"{location}:ceil"
-    assert payload["profiles"]["observations"]["assembly"]["ceil"]["compute"] == {
+    assert payload["profiles"]["observations"]["operators"]["ceil"]["compute"] == {
         "function": "ceil",
         "args": {"x": 1.2},
     }

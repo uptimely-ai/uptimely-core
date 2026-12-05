@@ -34,7 +34,7 @@ function sampleData() {
               id: { name: "Machine ID", type: "string" },
               value: { name: "<Value>", type: "float" },
             },
-            assembly: { calculate: {
+            operators: { calculate: {
               execution_form: "compute", binding_roles: ["compute"],
               grain_relationships: [], source_status: "resolved", produces_target_features: true,
               compute: { function: "calculate", args: {} },

@@ -259,8 +259,9 @@ def _collapse_spec(target_resolution: str) -> model.Spec:
                 "target": {
                     "grain": [{"dimension": "machine", "resolution": target_resolution}],
                     "features": {"maximum": {}},
-                    "assembly": {
+                    "operators": {
                         "maximum": {
+                            "role": "assembly",
                             "compute": {
                                 "function": "collapse",
                                 "args": {"data": "$profiles.source.dataset"},
@@ -354,8 +355,9 @@ def test_row_context_uses_the_selected_resolution_type(
 ) -> None:
     document = _document()
     document["profiles"]["pump_telemetry"]["grain"][2]["resolution"] = resolution_id
-    document["profiles"]["pump_telemetry"]["assembly"] = {
+    document["profiles"]["pump_telemetry"]["operators"] = {
         "contextual": {
+            "role": "assembly",
             "compute": {"function": "contextual", "args": {}},
             "row_context": {
                 "dimension": "$dimensions.measurement_time",

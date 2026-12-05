@@ -17,7 +17,7 @@ from . import profile as profile_module
 
 logger = logging.getLogger(__name__)
 
-SPEC_VERSION = 9
+SPEC_VERSION = 10
 type ProfileKey = str
 type OperatorKey = tuple[ProfileKey, str]
 type SpecPath = tuple[str | int, ...]
@@ -35,7 +35,7 @@ class Spec(base.StrictModel):
     """The complete JSON document with cached views of its declarations."""
 
     name: str | None = None
-    spec_version: typing.Literal[9] = SPEC_VERSION
+    spec_version: typing.Literal[10] = SPEC_VERSION
     source: SpecSource = pydantic.Field(
         default_factory=lambda: SpecSource(name="manual", generated=False)
     )
@@ -57,7 +57,7 @@ class Spec(base.StrictModel):
             version = value["spec_version"]
             if not isinstance(version, int) or isinstance(version, bool):
                 raise ValueError("spec_version must be an integer")
-            raise ValueError("Unsupported spec_version; rebuild or migrate to Spec version 9")
+            raise ValueError("Unsupported spec_version; rebuild or migrate to Spec version 10")
         return value
 
     def rebuild(self) -> typing.Self:
@@ -103,7 +103,7 @@ class Spec(base.StrictModel):
         return [
             ((profile_key, operator_id), operator)
             for profile_key, profile in self.profile_items
-            for operator_id, operator in profile.assembly.items()
+            for operator_id, operator in profile.operators.items()
         ]
 
     @functools.cached_property
@@ -300,7 +300,7 @@ class Spec(base.StrictModel):
     def operator_paths(self) -> dict[OperatorKey, SpecPath]:
         """Return model-ID paths used by operator contracts."""
         return {
-            key: ("profiles", self.profiles_by_key[key[0]].id, "assembly", key[1])
+            key: ("profiles", self.profiles_by_key[key[0]].id, "operators", key[1])
             for key, _ in self.operator_items
         }
 
@@ -308,7 +308,7 @@ class Spec(base.StrictModel):
     def declaration_paths(self) -> dict[OperatorKey, SpecPath]:
         """Return dictionary-key paths used by binding validation."""
         return {
-            key: ("profiles", self.profiles_by_key[key[0]].id, "assembly", key[1])
+            key: ("profiles", self.profiles_by_key[key[0]].id, "operators", key[1])
             for key, _ in self.operator_items
         }
 
@@ -510,17 +510,17 @@ class Spec(base.StrictModel):
         operator_count = 0
         profiles = cls.get_profiles(document)
         for profile in profiles.values() if isinstance(profiles, dict) else ():
-            assembly = (
-                profile.get("assembly", {})
+            operators = (
+                profile.get("operators", {})
                 if isinstance(profile, dict)
-                else profile.assembly
+                else profile.operators
                 if isinstance(profile, profile_module.Profile)
                 else {}
             )
-            if not isinstance(assembly, dict):
+            if not isinstance(operators, dict):
                 continue
             profile_count += 1
-            operator_count += len(assembly)
+            operator_count += len(operators)
         logger.debug("Check object keys as identifiers for %d profiles", profile_count)
         logger.debug("Check spec version is an integer")
         logger.debug("Check feature references for %d operators", operator_count)
@@ -549,7 +549,7 @@ class Spec(base.StrictModel):
 
     @classmethod
     def _normalize_profiles(cls, value: typing.Any) -> typing.Any:
-        """Recover profile IDs and normalize their features and assembly."""
+        """Recover profile IDs and normalize their features and operators."""
         if isinstance(value, dict):
             for profile_id, profile in value.items():
                 if isinstance(profile, dict) and "id" in profile:
@@ -557,18 +557,25 @@ class Spec(base.StrictModel):
                         f"Profile {profile_id} must use its object key as identifier, "
                         "not an 'id' attribute"
                     )
+                for obsolete_field in ("actions", "assembly", "commands"):
+                    if isinstance(profile, dict) and obsolete_field in profile:
+                        raise ValueError(
+                            f"Profile {profile_id} must use 'operators' instead of "
+                            f"'{obsolete_field}'"
+                        )
         profiles = cls._with_resource_ids(value)
         if isinstance(profiles, dict):
             for profile in profiles.values():
                 if not isinstance(profile, dict):
                     continue
                 profile["features"] = cls._with_resource_ids(profile.get("features", {}) or {})
-                profile["assembly"] = cls._normalize_assembly(profile.get("assembly", {}) or {})
+                operators = profile.get("operators", {}) or {}
+                profile["operators"] = cls._normalize_operators(operators)
         return profiles
 
     @classmethod
-    def _normalize_assembly(cls, value: typing.Any) -> typing.Any:
-        """Infer operator IDs from assembly keys and reject explicit ID attributes."""
+    def _normalize_operators(cls, value: typing.Any) -> typing.Any:
+        """Infer operator IDs from operator keys and reject explicit ID attributes."""
         if not isinstance(value, dict):
             return value
         for operator_id, operator in value.items():

@@ -54,6 +54,8 @@ def test_serialization_preserves_function_descriptions_and_profile_ids() -> None
     assert payload["functions"]["collapse"]["description"] is None
     assert list(payload["profiles"]) == ["first", "second"]
     assert all("id" not in profile for profile in payload["profiles"].values())
+    assert payload["profiles"]["first"]["operators"] == {}
+    assert "assembly" not in payload["profiles"]["first"]
     assert "id" not in payload["functions"]["collapse"]["args"]["dataset"]
     assert model.Spec.model_validate(payload) == document
 

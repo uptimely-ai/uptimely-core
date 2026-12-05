@@ -91,17 +91,25 @@ class _DocumentAuthoring:
         ):
             for operator_id, declaration in declarations.items():
                 if not isinstance(declaration, dict) or "function" not in declaration:
-                    new_operators[operator_id] = declaration
-                    if isinstance(declaration, dict):
-                        interface = declaration.get("interface")
-                        if isinstance(interface, dict) and isinstance(
-                            interface.get("outputs"), list
-                        ):
-                            produced.extend(
-                                output.removeprefix("$features.")
-                                for output in interface["outputs"]
-                                if isinstance(output, str) and output.startswith("$features.")
-                            )
+                    if not isinstance(declaration, dict):
+                        new_operators[operator_id] = declaration
+                        continue
+                    operator = dict(declaration)
+                    declared_role = operator.get("role")
+                    if declared_role is not None and declared_role != section:
+                        raise ValueError(
+                            f"profiles.{profile_id}.{section}.{operator_id}.role must be "
+                            f"'{section}'"
+                        )
+                    operator["role"] = section
+                    new_operators[operator_id] = operator
+                    interface = declaration.get("interface")
+                    if isinstance(interface, dict) and isinstance(interface.get("outputs"), list):
+                        produced.extend(
+                            output.removeprefix("$features.")
+                            for output in interface["outputs"]
+                            if isinstance(output, str) and output.startswith("$features.")
+                        )
                     continue
                 has_compact_operator = True
                 try:
@@ -115,7 +123,9 @@ class _DocumentAuthoring:
                 for output in operator.output_ids:
                     features.setdefault(output, {})
                     produced.append(output)
-                new_operators[operator_id] = operator_model.model_dump()
+                operator = operator_model.model_dump()
+                operator["role"] = section
+                new_operators[operator_id] = operator
                 key = (profile_id, operator_id)
                 self.operator_sections[key] = section
                 if inferred_argument is not None:
@@ -126,8 +136,9 @@ class _DocumentAuthoring:
                 (name, value) for name, value in features.items() if name not in ordered_features
             )
             features = ordered_features
+        converted.pop("assembly", None)
         converted["features"] = features
-        converted["assembly"] = new_operators
+        converted["operators"] = new_operators
         return converted
 
     def _resolve_dataframes(self) -> None:
@@ -154,7 +165,7 @@ class _DocumentAuthoring:
                     "profile dataset selector."
                 )
             selector = ref.dataset(None if source_profile == profile_id else source_profile).value
-            self.result["profiles"][profile_id]["assembly"][operator_id]["compute"]["args"][
+            self.result["profiles"][profile_id]["operators"][operator_id]["compute"]["args"][
                 argument
             ] = selector
 

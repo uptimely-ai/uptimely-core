@@ -16,10 +16,10 @@ def validate_seeds(spec: spec_model.Spec) -> None:
         if profile.seed is None:
             continue
         path = ("profiles", profile_id, "seed")
-        seed = profile.assembly.get(profile.seed)
+        seed = profile.operators.get(profile.seed)
         if not profile.seed.strip() or seed is None:
             raise errors.SpecError(
-                f"Profile {profile_id} seed must reference an operator in its assembly",
+                f"Profile {profile_id} seed must reference an operator in its operators",
                 code="invalid_profile_seed",
                 path=path,
             )
@@ -58,7 +58,7 @@ def validate_seeds(spec: spec_model.Spec) -> None:
                 code="invalid_profile_seed",
                 path=path,
             )
-        for operator_id, operator in profile.assembly.items():
+        for operator_id, operator in profile.operators.items():
             if operator_id == profile.seed or operator.merge is not None:
                 continue
             other_key = (profile_id, operator_id)
@@ -81,7 +81,7 @@ def validate_seeds(spec: spec_model.Spec) -> None:
                     f"Profile {profile_id} operator {operator_id} must merge its result "
                     "instead of replacing the seed",
                     code="invalid_profile_seed",
-                    path=("profiles", profile_id, "assembly", operator_id),
+                    path=("profiles", profile_id, "operators", operator_id),
                 )
 
 

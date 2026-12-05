@@ -1,6 +1,6 @@
 {
   "name": "Observation totals",
-  "spec_version": 9,
+  "spec_version": 10,
   "dimensions": {
     "id": {
       "resolutions": {
@@ -55,8 +55,9 @@
           "type": "integer"
         }
       },
-      "assembly": {
+      "operators": {
         "read_observations": {
+          "role": "assembly",
           "compute": {
             "function": "read_observations"
           },
@@ -76,6 +77,7 @@
           }
         },
         "calculate_total": {
+          "role": "assembly",
           "compute": {
             "function": "sum_features",
             "args": {

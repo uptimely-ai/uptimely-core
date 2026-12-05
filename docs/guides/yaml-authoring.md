@@ -49,7 +49,9 @@ Each profile can define `assembly` and `publish` mappings. Put reads,
 calculations, and transformations that prepare profile data in `assembly`.
 Use `publish` for calls that write or export results. Both sections contain
 operator declarations with the same syntax and are included in the profile's
-execution plan. A publish operator can refer to features produced by assembly.
+execution plan. They become entries in the profile's `operators` map in Spec
+JSON with a `role` matching the YAML section. Assembly operators produce
+profile features, and publish operators can refer to those features.
 
 For example, this profile aggregates telemetry and writes the result:
 

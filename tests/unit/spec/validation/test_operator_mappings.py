@@ -20,7 +20,8 @@ def _escape_configuration() -> dict:
         "args": {},
     }
     target = configuration["profiles"]["pump_telemetry"]
-    target["assembly"]["escape_first"] = {
+    target["operators"]["escape_first"] = {
+        "role": "assembly",
         "compute": {
             "function": "external_operator",
             "args": {},
@@ -34,7 +35,8 @@ def _escape_configuration() -> dict:
             "outputs": [],
         },
     }
-    target["assembly"]["escape_second"] = {
+    target["operators"]["escape_second"] = {
+        "role": "assembly",
         "compute": {
             "function": "external_operator",
             "args": {},
@@ -51,8 +53,8 @@ def test_operator_locations_preserve_keys_duplicates_and_unresolved_functions() 
     model = spec_model.Spec.model_validate(json.loads(SPEC_PATH.read_text(encoding="utf-8")))
     profile_id = next(iter(model.profiles))
     profile = model.profiles[profile_id]
-    operator = next(iter(profile.assembly.values()))
-    profile.assembly["alias"] = operator
+    operator = next(iter(profile.operators.values()))
+    profile.operators["alias"] = operator
     operator.compute.function = "missing"
     model.profiles["duplicate"] = profile.model_copy(update={"id": "duplicate"}, deep=True)
 
@@ -96,7 +98,7 @@ def test_location_indexes_describe_original_objects() -> None:
         id="new_dimension",
         resolutions={"default": spec_model.Resolution(id="default", key="new_key", type="integer")},
     )
-    item = next(iter(profile.assembly.values()))
+    item = next(iter(profile.operators.values()))
     item.interface.inputs = ["$features.new_input"]
     item.interface.outputs = ["$features.new_output"]
     item.compute.args = {
@@ -126,7 +128,8 @@ def test_operator_validation(tmp_path: pathlib.Path) -> None:
         "type": "float",
         "description": "Expanded feature",
     }
-    profile["assembly"]["expand_op"] = {
+    profile["operators"]["expand_op"] = {
+        "role": "assembly",
         "compute": {
             "function": "expand_telemetry",
             "args": {
@@ -137,7 +140,7 @@ def test_operator_validation(tmp_path: pathlib.Path) -> None:
             "inputs": ["$features.bearing_temperature_max"],
             "outputs": ["$features.expanded_feature"],
         },
-        "merge": configuration["profiles"]["pump"]["assembly"]["bearing_temperature_by_pump"][
+        "merge": configuration["profiles"]["pump"]["operators"]["bearing_temperature_by_pump"][
             "merge"
         ],
     }
@@ -147,15 +150,16 @@ def test_operator_validation(tmp_path: pathlib.Path) -> None:
     parsed_spec = spec.load_spec(spec_path)
     parsed_profile = parsed_spec.profiles["pump_telemetry"]
 
-    assert "read_pump_telemetry" in parsed_profile.assembly
-    assert "expand_op" in parsed_profile.assembly
+    assert "read_pump_telemetry" in parsed_profile.operators
+    assert "expand_op" in parsed_profile.operators
     assert "expanded_feature" in parsed_profile.all_features
 
     bad_source_config = json.loads(json.dumps(configuration))
     bad_source_config["profiles"]["pump_telemetry"]["features"]["bad_source_feature"] = {
         "type": "float"
     }
-    bad_source_config["profiles"]["pump_telemetry"]["assembly"]["bad_source"] = {
+    bad_source_config["profiles"]["pump_telemetry"]["operators"]["bad_source"] = {
+        "role": "assembly",
         "compute": {"function": "missing_read", "args": {}},
         "interface": {"inputs": [], "outputs": ["$features.bad_source_feature"]},
     }
@@ -168,7 +172,8 @@ def test_operator_validation(tmp_path: pathlib.Path) -> None:
     bad_transform_config["profiles"]["pump_telemetry"]["features"]["bad_transform_feature"] = {
         "type": "float"
     }
-    bad_transform_config["profiles"]["pump_telemetry"]["assembly"]["bad_transform"] = {
+    bad_transform_config["profiles"]["pump_telemetry"]["operators"]["bad_transform"] = {
+        "role": "assembly",
         "compute": {"function": "missing_expand", "args": {}},
         "interface": {
             "inputs": ["$features.bearing_temperature_max"],
@@ -207,21 +212,21 @@ def test_escape_operators_preserve_logical_inputs_and_outputs(
 ) -> None:
     configuration = _escape_configuration()
     profile_config = configuration["profiles"]["pump_telemetry"]
-    profile_config["assembly"]["escape_first"]["interface"]["inputs"].remove("$features.pump_id")
+    profile_config["operators"]["escape_first"]["interface"]["inputs"].remove("$features.pump_id")
     profile_config["features"]["external_result"] = {"type": "float"}
     profile_config["features"]["external_followup"] = {"type": "float"}
-    profile_config["assembly"]["escape_first"]["interface"]["outputs"] = [
+    profile_config["operators"]["escape_first"]["interface"]["outputs"] = [
         "$features.external_result"
     ]
-    profile_config["assembly"]["escape_second"]["interface"]["inputs"] = []
-    profile_config["assembly"]["escape_second"]["interface"]["outputs"] = [
+    profile_config["operators"]["escape_second"]["interface"]["inputs"] = []
+    profile_config["operators"]["escape_second"]["interface"]["outputs"] = [
         "$features.external_followup"
     ]
     path = tmp_path / "escape.json"
     path.write_text(json.dumps(configuration), encoding="utf-8")
 
     parsed_spec = spec.load_spec(path)
-    assembly = parsed_spec.profiles["pump_telemetry"].assembly
+    assembly = parsed_spec.profiles["pump_telemetry"].operators
 
     assert assembly["escape_first"].input_features == [
         "bearing_temperature",
@@ -258,7 +263,7 @@ def test_escape_operators_validate_declared_input_references(
     path_suffix: tuple[str, ...] | None,
 ) -> None:
     configuration = _escape_configuration()
-    operator_definition = configuration["profiles"]["pump_telemetry"]["assembly"]["escape_first"]
+    operator_definition = configuration["profiles"]["pump_telemetry"]["operators"]["escape_first"]
     operator_definition["interface"][field] = value
     path = tmp_path / "invalid_escape.json"
     path.write_text(json.dumps(configuration), encoding="utf-8")
@@ -288,14 +293,14 @@ def test_python_conversion_and_json_loading_accept_output_only_escape_operator(
         ],
     )
     python_spec = conversion.to_model(profiles=[declaration])
-    python_operator = python_spec.profiles["observations"].assembly["escape"]
+    python_operator = python_spec.profiles["observations"].operators["escape"]
     assert python_operator.input_features == []
     assert python_operator.output_features == ["external_result"]
 
     path = tmp_path / "python_escape.json"
     path.write_text(json.dumps(conversion.to_dict(profiles=[declaration])), encoding="utf-8")
     json_spec = spec.load_spec(path)
-    json_operator = json_spec.profiles["observations"].assembly["escape"]
+    json_operator = json_spec.profiles["observations"].operators["escape"]
     assert json_operator.input_features == []
     assert json_operator.output_features == ["external_result"]
 
@@ -314,7 +319,7 @@ def test_python_profile_accepts_escape_feature_outputs() -> None:
         ],
     )
 
-    assert declaration.to_model().assembly["escape"].output_features == ["external_result"]
+    assert declaration.to_model().operators["escape"].output_features == ["external_result"]
 
 
 def test_higher_dimensional_source_derives_collapse(tmp_path: pathlib.Path) -> None:
@@ -328,7 +333,8 @@ def test_higher_dimensional_source_derives_collapse(tmp_path: pathlib.Path) -> N
     }
     target = configuration["profiles"]["pump"]
     target["features"]["expanded_feature"] = {"type": "float"}
-    target["assembly"]["expand_op"] = {
+    target["operators"]["expand_op"] = {
+        "role": "assembly",
         "compute": {
             "function": "expand_telemetry",
             "args": {
@@ -339,7 +345,7 @@ def test_higher_dimensional_source_derives_collapse(tmp_path: pathlib.Path) -> N
             "inputs": ["$features.bearing_temperature"],
             "outputs": ["$features.expanded_feature"],
         },
-        "merge": target["assembly"]["bearing_temperature_by_pump"]["merge"],
+        "merge": target["operators"]["bearing_temperature_by_pump"]["merge"],
     }
     path = tmp_path / "invalid_expand_input.json"
     path.write_text(json.dumps(configuration), encoding="utf-8")
@@ -363,7 +369,8 @@ def test_shared_callable_can_derive_collapse(tmp_path: pathlib.Path) -> None:
     }
     target = configuration["profiles"]["pump"]
     target["features"]["conformed_feature"] = {"type": "float"}
-    target["assembly"]["conform_op"] = {
+    target["operators"]["conform_op"] = {
+        "role": "assembly",
         "compute": {
             "function": "conform_telemetry",
             "args": {
@@ -374,7 +381,7 @@ def test_shared_callable_can_derive_collapse(tmp_path: pathlib.Path) -> None:
             "inputs": ["$features.bearing_temperature"],
             "outputs": ["$features.conformed_feature"],
         },
-        "merge": target["assembly"]["bearing_temperature_by_pump"]["merge"],
+        "merge": target["operators"]["bearing_temperature_by_pump"]["merge"],
     }
     path = tmp_path / "invalid_conform_dimensions.json"
     path.write_text(json.dumps(configuration), encoding="utf-8")

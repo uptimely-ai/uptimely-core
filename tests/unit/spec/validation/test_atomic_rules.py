@@ -69,8 +69,9 @@ def make_spec(operator_scenario: str = "vectorize") -> model.Spec:
                     "s": {},
                 },
                 "order": [{"dimension": "machine", "resolution": "machine", "direction": "asc"}],
-                "assembly": {
+                "operators": {
                     "read_source": {
+                        "role": "assembly",
                         "compute": {"function": "read"},
                         "interface": {
                             "outputs": [
@@ -89,8 +90,9 @@ def make_spec(operator_scenario: str = "vectorize") -> model.Spec:
                     **({} if operator_scenario in {"write", "escape"} else {"y": {}}),
                 },
                 "order": [{"dimension": "machine", "resolution": "machine", "direction": "asc"}],
-                "assembly": {
+                "operators": {
                     "read_base": {
+                        "role": "assembly",
                         "compute": {"function": "read"},
                         "interface": {
                             "outputs": [
@@ -99,6 +101,7 @@ def make_spec(operator_scenario: str = "vectorize") -> model.Spec:
                         },
                     },
                     "compute": {
+                        "role": ("publish" if operator_scenario == "write" else "assembly"),
                         "compute": {"function": "compute", "args": binding_args},
                         "interface": {
                             "inputs": inputs,

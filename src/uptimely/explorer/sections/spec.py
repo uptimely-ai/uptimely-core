@@ -196,7 +196,7 @@ def _build_context(
             }
             for source, relationship in relationships_by_source.items()
         ]
-        operator_data = configuration["profiles"][key[0]]["assembly"][key[1]]
+        operator_data = configuration["profiles"][key[0]]["operators"][key[1]]
         operator_data["binding_contract"] = dataclasses.asdict(
             operator_bindings.OPERATOR_BINDINGS["compute"]
         )

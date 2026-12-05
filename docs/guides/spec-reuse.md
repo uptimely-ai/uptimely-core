@@ -145,7 +145,7 @@ import uptimely as up
 
 spec_definition = up.load_spec("shared-build/spec.json")
 telemetry = spec_definition.profiles["telemetry"]
-del telemetry.assembly["is_maintenance"]
+del telemetry.operators["is_maintenance"]
 del telemetry.features["is_maintenance"]
 
 updated_doc = "spec.json"

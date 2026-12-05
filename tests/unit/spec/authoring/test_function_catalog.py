@@ -195,7 +195,7 @@ def test_function_catalog_merges_and_deduplicates_contracts(scenario: str) -> No
             else "@"
         )
         expected_args["dataset"] = f"$profiles.{source_id}.dataset"
-    assert payload["profiles"]["first"]["assembly"]["first_mapping"]["compute"] == {
+    assert payload["profiles"]["first"]["operators"]["first_mapping"]["compute"] == {
         "function": function_id,
         "args": expected_args,
     }
@@ -298,7 +298,7 @@ def test_to_dict_preserves_name_grain_and_profile_metadata() -> None:
     )
     assert pump.to_model().name == "Machine"
     assert payload["name"] == "Pump analytics"
-    assert payload["spec_version"] == 9
+    assert payload["spec_version"] == 10
     assert "options" not in payload
     assert payload["source"] == {"name": "python_api", "generated": True}
     assert payload["dimensions"] == {
@@ -326,6 +326,6 @@ def test_to_dict_preserves_name_grain_and_profile_metadata() -> None:
             "seed": None,
             "order": [{"dimension": "machine", "resolution": "machine", "direction": "desc"}],
             "features": {},
-            "assembly": {},
+            "operators": {},
         }
     }

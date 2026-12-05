@@ -242,8 +242,8 @@ def test_compiler_still_validates_spec_when_signature_validation_is_disabled() -
     spec_definition = spec.load_spec(SPEC_PATH)
     spec_definition.functions["pump_analytics:ratio"].validate_signature = False
     profile = spec_definition.profiles["pump_telemetry"]
-    operator = profile.assembly[
-        example_support.operator_id_for_output(profile.assembly, "pressure_flow_efficiency")
+    operator = profile.operators[
+        example_support.operator_id_for_output(profile.operators, "pressure_flow_efficiency")
     ]
     operator.interface.inputs = ["$features.missing_input"]
     spec_definition = spec.Spec.model_validate(spec_definition.model_dump())

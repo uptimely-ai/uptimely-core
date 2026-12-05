@@ -129,7 +129,7 @@ def test_python_spec_infers_selected_key_and_available_resolutions() -> None:
     assert list(payload["dimensions"]["machine"]["resolutions"]) == ["machine", "fleet"]
     canonical = document.profiles["readings"]
     assert "pump" not in canonical.features
-    assert canonical.assembly["readings_mapping"].interface.outputs == []
+    assert canonical.operators["readings_mapping"].interface.outputs == []
     assert readings.grain == [pump.at("machine")]
 
 

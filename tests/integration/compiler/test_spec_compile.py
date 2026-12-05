@@ -29,7 +29,8 @@ def _add_unknown_result_operator(
         "entrypoint": entrypoint,
         "args": {},
     }
-    configuration["profiles"]["pump_telemetry"]["assembly"][operator_id] = {
+    configuration["profiles"]["pump_telemetry"]["operators"][operator_id] = {
+        "role": "assembly",
         "compute": {
             "function": function_id,
             "args": {},
@@ -115,7 +116,7 @@ def test_profile_dimension_selector_is_resolved_in_the_portable_plan(
     function["args"]["keys"] = {"type": "array[string]"}
     function["args"]["source_keys"] = {"type": "array[string]"}
     profile = configuration["profiles"]["pump_telemetry"]
-    profile["assembly"]["read_pump_telemetry"]["compute"]["args"].update(
+    profile["operators"]["read_pump_telemetry"]["compute"]["args"].update(
         {
             "keys": "$profiles.@.grain.ids",
             "source_keys": "$profiles.pump.grain.ids",
@@ -148,7 +149,7 @@ def test_profile_dimension_selector_is_resolved_in_the_portable_plan(
 
 def test_collapse_feature_placeholder_uses_declared_output(tmp_path: pathlib.Path) -> None:
     configuration = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
-    operator = configuration["profiles"]["pump"]["assembly"]["bearing_temperature_by_pump"]
+    operator = configuration["profiles"]["pump"]["operators"]["bearing_temperature_by_pump"]
     operator["compute"]["args"]["rename"] = {"bearing_temperature": "$features.@.id"}
     path = tmp_path / "collapse_feature_placeholder.json"
     path.write_text(json.dumps(configuration), encoding="utf-8")
@@ -251,7 +252,7 @@ def test_existing_invocation_ids_survive_unrelated_additions_and_reordering() ->
     configuration["functions"]["unrelated_unknown_result"]["validate_signature"] = False
     configuration["profiles"] = dict(reversed(configuration["profiles"].items()))
     for profile in configuration["profiles"].values():
-        profile["assembly"] = dict(reversed(profile["assembly"].items()))
+        profile["operators"] = dict(reversed(profile["operators"].items()))
     expanded = compiler_instance.compile(spec.Spec.model_validate(configuration))
 
     assert {item.id for item in original.invocations} < {item.id for item in expanded.invocations}
@@ -262,15 +263,16 @@ def test_compiler_emits_conform_invocation_with_its_dataset_dependency() -> None
     definition = spec.load_spec(SPEC_PATH)
     pump_profile = definition.profiles["pump"]
     pump_profile = pump_profile
-    read_operator = definition.profiles["pump_telemetry"].assembly["read_pump_telemetry"]
+    read_operator = definition.profiles["pump_telemetry"].operators["read_pump_telemetry"]
 
     definition.profiles["auxiliary_dataset"] = spec_model.Profile(
         id="auxiliary_dataset",
         grain=list(pump_profile.grain),
         features={"auxiliary_value": spec_model.Feature(id="auxiliary_value")},
-        assembly={
+        operators={
             "read_auxiliary": spec_model.Operator(
                 id="read_auxiliary",
+                role=spec_model.OperatorRole.ASSEMBLY,
                 compute=spec_model.Binding(
                     function="pump_io:read_pump_telemetry",
                     args=dict(read_operator.compute.args),
@@ -280,8 +282,9 @@ def test_compiler_emits_conform_invocation_with_its_dataset_dependency() -> None
         },
     )
     pump_profile.features["conformed_auxiliary"] = spec_model.Feature(id="conformed_auxiliary")
-    pump_profile.assembly["conform_auxiliary"] = spec_model.Operator(
+    pump_profile.operators["conform_auxiliary"] = spec_model.Operator(
         id="conform_auxiliary",
+        role=spec_model.OperatorRole.ASSEMBLY,
         compute=spec_model.Binding(
             function="conform_auxiliary",
             args={
@@ -367,7 +370,7 @@ def test_workflow_is_selected_only_for_its_profile_and_keeps_logical_dependencie
     tmp_path: pathlib.Path,
 ) -> None:
     configuration = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
-    assembly = configuration["profiles"]["pump"]["assembly"]
+    assembly = configuration["profiles"]["pump"]["operators"]
     operator = next(item for item in assembly.values() if item.get("is_workflow"))
     operator["interface"]["inputs"] = ["$features.bearing_temperature_max"]
     operator["interface"]["outputs"] = ["$features.external_result"]
@@ -408,9 +411,9 @@ def test_compiler_emits_one_invocation_for_multi_output_operator(
     spec_definition = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
     profile = spec_definition["profiles"]["pump"]
     operator_id = example_support.operator_id_for_output(
-        profile["assembly"], "health_signal_normalized"
+        profile["operators"], "health_signal_normalized"
     )
-    operator = profile["assembly"][operator_id]
+    operator = profile["operators"][operator_id]
     operator["interface"]["outputs"].append("$features.health_signal_secondary")
     profile["features"]["health_signal_secondary"] = {"type": "float"}
     spec_path = tmp_path / "spec.json"
@@ -446,7 +449,7 @@ def test_unknown_result_inputs_and_outputs_define_logical_dependencies(
     }
     process_operator_id = next(
         operator_id
-        for operator_id, operator in document.profiles["pump"].assembly.items()
+        for operator_id, operator in document.profiles["pump"].operators.items()
         if operator.is_workflow
     )
     assert {
@@ -654,7 +657,7 @@ def test_compiled_inputs_match_each_profile_operator() -> None:
 
     assert len(profiles) > 1
     for invocation in execution_plan.invocations:
-        operator = profiles[invocation.semantics.profile_id].assembly[
+        operator = profiles[invocation.semantics.profile_id].operators[
             invocation.semantics.operator_id
         ]
         if invocation.semantics.role == "merge":
@@ -670,7 +673,7 @@ def test_compiler_feature_subset_uses_source_profile_and_operator_declarations()
     subset = compiler.Compiler().compile(document, features=["health_signal_normalized"])
 
     for invocation in subset.invocations:
-        operator = document.profiles[invocation.semantics.profile_id].assembly[
+        operator = document.profiles[invocation.semantics.profile_id].operators[
             invocation.semantics.operator_id
         ]
         if invocation.semantics.role == "merge":

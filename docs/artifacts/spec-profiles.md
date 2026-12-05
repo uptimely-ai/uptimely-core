@@ -16,18 +16,18 @@ keys.
 | `description` | string or null | No | `null` | Explanation of the profile. |
 | `category` | string or null | No | `null` | Optional free-form grouping label. |
 | `scope` | string or null | No | `null` | Free-form descriptive information. It does not affect validation or execution. |
-| `seed` | string or null | No | `null` | Assembly operator ID initializing the complete profile dataset before accumulation. |
+| `seed` | string or null | No | `null` | Operator ID initializing the complete profile dataset before accumulation. |
 | `grain` | array of objects | No | `[]` | Ordered dimension-resolution references defining row detail. |
 | `relations` | array of objects | No | `[]` | Resolutions relating observations to foreign profiles without contributing to row identity. |
 | `order` | array of objects | No | `[]` | Logical ordering by selected grain references. |
 | `features` | object | No | `{}` | Feature metadata keyed by identifier. |
-| `assembly` | object | No | `{}` | Operators keyed by identifier, unique within this profile. |
+| `operators` | object | No | `{}` | Executable operators keyed by identifier, unique within this profile. Each operator requires a `role` of `assembly` or `publish`. |
 
 Selectors not accepted as values.
 
-### Seed operator
+### Seed command
 
-When set, `seed` refers to an operator in the profile's assembly. The operator
+When set, `seed` refers to an operator in the profile's `operators`. The operator
 returns a complete dataframe with the target grain keys, does not have a merge,
 and does not consume the target profile's dataframe. It can read a source or
 derive the dataset from another profile using a non-nullable dataframe input.

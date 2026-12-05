@@ -189,8 +189,8 @@ test("catalogs restore contextual browsing, overview charts and escaped item det
   const secondProfile = structuredClone(profileData.catalogs.configuration.profiles.readings);
   secondProfile.name = "Daily readings";
   secondProfile.category = "Batch";
-  secondProfile.assembly = Object.fromEntries(
-    ["load", "aggregate", "write"].map(id => [id, structuredClone(secondProfile.assembly.calculate)]),
+  secondProfile.operators = Object.fromEntries(
+    ["load", "aggregate", "write"].map(id => [id, structuredClone(secondProfile.operators.calculate)]),
   );
   profileData.catalogs.configuration.profiles.daily = secondProfile;
   profileData.catalogs.summary.operator_count = 400;
@@ -262,10 +262,10 @@ test("function source and operator usage handle qualified, missing and escaped v
   fn.source_distribution = "library <unsafe>";
   fn.signature_validation_disabled = true;
   fn.doc.raises = [{ type: "ValueError", description: "Invalid." }];
-  const assembly = data.catalogs.configuration.profiles.readings.assembly;
-  assembly.calculate.name = "Calculate <values>";
-  assembly.calculate.interface.outputs = [];
-  assembly.merge_values = { compute: { function: "other" }, merge: { function: "calculate" },
+  const operators = data.catalogs.configuration.profiles.readings.operators;
+  operators.calculate.name = "Calculate <values>";
+  operators.calculate.interface.outputs = [];
+  operators.merge_values = { compute: { function: "other" }, merge: { function: "calculate" },
     interface: { inputs: [], outputs: [] } };
   fn.operator_usages.push({
     profile: "readings", operator: "merge_values", role: "merge",
@@ -293,13 +293,13 @@ test("function source and operator usage handle qualified, missing and escaped v
   fn.signature_validation_disabled = false;
   fn.return_type = null;
   fn.doc.raises = [];
-  assembly.calculate.compute.function = "other";
-  delete assembly.merge_values.merge;
+  operators.calculate.compute.function = "other";
+  delete operators.merge_values.merge;
   fn.operator_usages = [];
   const empty = renderCatalog(data, "functions").content;
   assert.doesNotMatch(empty, /class="function-source"/);
   assert.match(empty, /class="function-return-type"><span class="data-type-label">[\s\S]*?class="data-type-label-text">unannotated/);
-  assert.match(empty, /Not used by any operator/);
+  assert.match(empty, /Not used by any command/);
 });
 
 test("disabled signature validation remains visible for functions without arguments", async () => {
@@ -373,12 +373,12 @@ test("merge phases remain represented in profile badges and invocation lineage",
     }],
     links: [{ source: "read", target: merge.invocation_id, dependency_type: "fragment" }],
   };
-  data.catalogs.configuration.profiles.readings.assembly.calculate.merge = {
+  data.catalogs.configuration.profiles.readings.operators.calculate.merge = {
     function: "join",
     args: { dataset: "$profiles.@.dataset", fragment: "$operators.@.fragment", dataset_keys: ["id"] },
   };
-  data.catalogs.configuration.profiles.readings.assembly.calculate.execution_form = "compute + merge";
-  data.catalogs.configuration.profiles.readings.assembly.calculate.binding_roles = ["compute", "merge"];
+  data.catalogs.configuration.profiles.readings.operators.calculate.execution_form = "compute + merge";
+  data.catalogs.configuration.profiles.readings.operators.calculate.binding_roles = ["compute", "merge"];
   data.catalogs.configuration.functions.join = { name: "Join results", returns: "dataframe", category: "Joining" };
   data.catalogs.function_groups.Joining = { join: data.catalogs.configuration.functions.join };
 
@@ -478,7 +478,7 @@ test("profile operators expose engineering contracts and spec argument values", 
   const config = data.catalogs.configuration;
   config.functions.aggregate = { name: "Maximum <reading>", returns: "dataframe" };
   config.functions.external = { returns: "any" };
-  config.profiles.readings.assembly.aggregate = {
+  config.profiles.readings.operators.aggregate = {
     execution_form: "compute",
     binding_roles: ["compute"],
     grain_relationships: [{ source_profile: "source", relationship: "collapse" }],
@@ -490,7 +490,7 @@ test("profile operators expose engineering contracts and spec argument values", 
     } },
     interface: { inputs: ["$features.raw"], outputs: ["$features.value"] },
   };
-  config.profiles.readings.assembly.external = {
+  config.profiles.readings.operators.external = {
     execution_form: "compute",
     binding_roles: ["compute"],
     grain_relationships: [],
@@ -513,9 +513,9 @@ test("profile operators expose engineering contracts and spec argument values", 
   });
   const html = renderCatalog(data, "profiles").content;
   const profileTabs = [...html.matchAll(/<button[^>]*role="tab"[^>]*>([\s\S]*?)<\/button>/g)];
-  assert.deepEqual(profileTabs.map(([, title]) => title), ["Structure", "Schema", "Assembly"]);
+  assert.deepEqual(profileTabs.map(([, title]) => title), ["Structure", "Schema", "Operators"]);
   assert.match(html, /role="tab"[^>]*>Schema<\/button>[^]*?<table data-dataset-schema="readings"/);
-  assert.doesNotMatch(html, /profile-detail-subheading[^>]*>[^]*?<span>Produced schema<\/span>|profile-detail-subheading[^>]*>[^]*?<span>Assembly<\/span><\/h3>/);
+  assert.doesNotMatch(html, /profile-detail-subheading[^>]*>[^]*?<span>Produced schema<\/span>|profile-detail-subheading[^>]*>[^]*?<span>Operators<\/span><\/h3>/);
   assert.doesNotMatch(html, /profile-operator-kicker|>OPERATION</);
   assert.match(html, /<div class="profile-operator-list">/);
   assert.doesNotMatch(html, /<div class="profile-operator">/);
@@ -555,7 +555,7 @@ test("feature catalog excludes grain keys, unused declarations and duplicate out
   const config = sampleData().catalogs.configuration;
   const profile = config.profiles.readings;
   profile.features.unused = { type: "string" };
-  profile.assembly.calculate.interface.outputs.push("$features.id", "$features.value");
+  profile.operators.calculate.interface.outputs.push("$features.id", "$features.value");
   assert.deepEqual(features(config).map(item => item.featureId), ["value"]);
   assert.deepEqual(schemaColumns(config, profile).map(column => column.role),
     ["ID", "Feature", "Feature"]);

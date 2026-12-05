@@ -41,8 +41,9 @@ def test_stage_arguments_include_compiled_function_data_types() -> None:
             "profiles": {
                 "data": {
                     "features": {"reading": {"type": "float"}},
-                    "assembly": {
+                    "operators": {
                         "calculate": {
+                            "role": "assembly",
                             "compute": {"function": "calculate", "args": arguments},
                             "interface": {"outputs": ["$features.reading"]},
                         }
@@ -102,8 +103,9 @@ def test_merge_invocations_expose_phase_binding_and_fragment_edge() -> None:
             "profiles": {
                 "data": {
                     "features": {"value": {"type": "float"}},
-                    "assembly": {
+                    "operators": {
                         "source": {
+                            "role": "assembly",
                             "compute": {"function": "read"},
                             "merge": {
                                 "function": "join",
@@ -243,8 +245,9 @@ def test_lineage_preserves_declared_feature_types_for_all_producers(
             "profiles": {
                 "data": {
                     "features": {"reading": {"type": "float"}},
-                    "assembly": {
+                    "operators": {
                         "calculate": {
+                            "role": "assembly",
                             "compute": {
                                 "function": "calculate",
                                 "args": (
@@ -290,8 +293,9 @@ def test_catalog_groups_callables_by_category_and_labels_each_operator_usage() -
             "profiles": {
                 "local": {
                     "features": {"value": {}},
-                    "assembly": {
+                    "operators": {
                         "calculate": {
+                            "role": "assembly",
                             "compute": {
                                 "function": "calculate",
                                 "args": {"dataset": "$profiles.local.dataset"},
@@ -302,8 +306,9 @@ def test_catalog_groups_callables_by_category_and_labels_each_operator_usage() -
                 },
                 "foreign": {
                     "features": {"copied": {}},
-                    "assembly": {
+                    "operators": {
                         "copy": {
+                            "role": "assembly",
                             "compute": {
                                 "function": "calculate",
                                 "args": {"dataset": "$profiles.local.dataset"},
@@ -331,11 +336,11 @@ def test_catalog_groups_callables_by_category_and_labels_each_operator_usage() -
         "compute",
     ]
     assert configuration["functions"]["calculate"]["declared_returns"] == "dataframe"
-    local_operator = configuration["profiles"]["local"]["assembly"]["calculate"]
-    foreign_operator = configuration["profiles"]["foreign"]["assembly"]["copy"]
+    local_operator = configuration["profiles"]["local"]["operators"]["calculate"]
+    foreign_operator = configuration["profiles"]["foreign"]["operators"]["copy"]
     assert local_operator["execution_form"] == "compute"
     assert foreign_operator["execution_form"] == "compute"
-    assert configuration["profiles"]["foreign"]["assembly"]["copy"]["grain_relationships"] == [
+    assert configuration["profiles"]["foreign"]["operators"]["copy"]["grain_relationships"] == [
         {"source_profile": "local", "relationship": "same"}
     ]
     assert local_operator["grain_relationships"] == [
@@ -531,8 +536,9 @@ def test_plan_and_lineage_present_roles_separately_from_grain_relationships() ->
                 "target": {
                     "grain": [{"dimension": "id", "resolution": "id"}],
                     "features": {"result": {}},
-                    "assembly": {
+                    "operators": {
                         "calculate": {
+                            "role": "assembly",
                             "compute": {
                                 "function": "calculate",
                                 "args": {"dataset": "$profiles.source.dataset"},

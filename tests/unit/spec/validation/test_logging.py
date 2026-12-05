@@ -10,6 +10,7 @@ from uptimely import spec
 from uptimely.spec import model
 
 SPEC_PATH = example_support.EXAMPLES_ROOT / "artifacts/build/spec.json"
+pytestmark = pytest.mark.usefixtures("example_projects")
 
 
 def test_loading_can_suppress_structure_debug_without_disabling_checks(
@@ -35,7 +36,7 @@ def test_document_structure_checks_emit_flat_debug_messages(
 ) -> None:
     configuration = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
     profiles = list(configuration["profiles"].values())
-    operator_count = sum(len(profile["assembly"]) for profile in profiles)
+    command_count = sum(len(profile["operators"]) for profile in profiles)
     caplog.set_level(logging.DEBUG, logger="uptimely.spec.model")
 
     spec.Spec.model_validate(configuration)
@@ -43,7 +44,7 @@ def test_document_structure_checks_emit_flat_debug_messages(
     assert caplog.messages == [
         f"Check object keys as identifiers for {len(profiles)} profiles",
         "Check spec version is an integer",
-        f"Check feature references for {operator_count} operators",
+        f"Check feature references for {command_count} operators",
     ]
     assert all(record.levelno == logging.DEBUG for record in caplog.records)
 
@@ -82,26 +83,35 @@ def test_structure_summary_counts_profiles_and_operator_once(
     caplog: pytest.LogCaptureFixture, level: int
 ) -> None:
     configuration = {
-        "spec_version": 9,
+        "spec_version": 10,
         "profiles": {
             "profile_1": {
                 "name": "First",
-                "assembly": {
-                    f"operator_{operator}": {"compute": {"function": "read"}}
+                "operators": {
+                    f"operator_{operator}": {
+                        "role": "assembly",
+                        "compute": {"function": "read"},
+                    }
                     for operator in range(8)
                 },
             },
             "profile_2": {
                 "name": "Second",
-                "assembly": {
-                    f"operator_{operator}": {"compute": {"function": "read"}}
+                "operators": {
+                    f"operator_{operator}": {
+                        "role": "assembly",
+                        "compute": {"function": "read"},
+                    }
                     for operator in range(5)
                 },
             },
             "profile_3": {
                 "name": "Third",
-                "assembly": {
-                    f"operator_{operator}": {"compute": {"function": "read"}}
+                "operators": {
+                    f"operator_{operator}": {
+                        "role": "assembly",
+                        "compute": {"function": "read"},
+                    }
                     for operator in range(7)
                 },
             },
@@ -145,7 +155,7 @@ def test_structure_summary_counts_existing_resource_models(
         {"profiles": ["invalid"]},
         {"profiles": {"profile": None}},
         {"profiles": {"profile": {"unknown": True}}},
-        {"profiles": {"profile": {"assembly": {"operator": ["invalid"]}}}},
+        {"profiles": {"profile": {"operators": {"operator": ["invalid"]}}}},
     ],
 )
 def test_structure_summary_preserves_invalid_document_errors(
