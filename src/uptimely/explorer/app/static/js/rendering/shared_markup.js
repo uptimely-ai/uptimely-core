@@ -242,6 +242,9 @@ export function shell(data, view, context, content) {
       : infoPageTitles[view] || view[0].toUpperCase() + view.slice(1);
   const projectLink = `<a class="site-product" href="${href("home")}" title="${projectName}" aria-label="${projectName}"${view === "home" ? ' aria-current="page"' : ""}><span>${projectName}</span></a>`;
   const navigationGroups = [
+    ["build", "Build", [
+      ["build", "Build", "gantt-chart"],
+    ]],
     ["spec", "Specification", [
       ["profiles", "Profiles", "profiles"],
       ["features", "Features", "features"], ["signatures", "Signatures", "signatures"],
@@ -251,9 +254,8 @@ export function shell(data, view, context, content) {
     ["codebase", "Codebase", [
       ["functions", "Functions", "functions"],
     ]],
-    ["build", "Build", [
-      ["build", "Build", "gantt-chart"], ["plan", "Plan", "invocation-lineage"],
-      ["stages", "Stages", "stages"],
+    ["plan", "Plan", [
+      ["plan", "Plan", "invocation-lineage"], ["stages", "Stages", "stages"],
     ]],
     ["test", "Test", [
       ["test", "Test", "test"], ["cases", "Cases", "cases"],
