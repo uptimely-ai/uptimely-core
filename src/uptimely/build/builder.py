@@ -18,6 +18,9 @@ from uptimely.codebase.python import dataframes, entrypoint
 from uptimely.codebase.python import packaging as python_packaging
 from uptimely.explorer.build import presentation
 from uptimely.inspector import BindingInspection
+from uptimely.inspector import models as inspection_models
+from uptimely.inspector import serialization as inspection_serialization
+from uptimely.inspector import spec as spec_inspector
 from uptimely.plan import serialization as plan_serialization
 from uptimely.project import config as project_config
 from uptimely.project import defaults, paths, python_imports
@@ -126,9 +129,14 @@ class ProjectBuilder:
                     signatures,
                     validate_spec=False,
                 )
+                try:
+                    inspection = spec_inspector.SpecInspector.inspect(spec_definition, self.root)
+                except _SPEC_PROCESSING_ERRORS as error:
+                    raise errors.ProjectBuildError("artifact generation", str(error)) from error
                 code_artifacts = self._generate_artifacts(
                     spec_definition,
                     execution_plan,
+                    inspection,
                     staging_root,
                     resolved_src_path,
                     requirements_file,
@@ -137,6 +145,7 @@ class ProjectBuilder:
                     staging_root,
                     spec_definition,
                     execution_plan,
+                    inspection,
                     selected_features,
                     spec_source.display_name,
                     code_artifacts,
@@ -230,15 +239,19 @@ class ProjectBuilder:
         self,
         spec_definition: spec.Spec,
         execution_plan: compiler.ExecutionPlan,
+        inspection: inspection_models.Inspection,
         staging_root: pathlib.Path,
         resolved_src_path: pathlib.Path,
         requirements_file: pathlib.Path | None,
     ) -> packaging.StagedCode:
-        """Stage portable source and runtime requirements."""
+        """Stage the Spec, plan, inspection, source, and runtime requirements."""
         try:
             spec.write_document(spec_definition, staging_root / paths.BUILD_SPEC_FILE.name)
             plan_serialization.export_json(
                 execution_plan, staging_root / paths.BUILD_EXECUTION_PLAN_FILE.name
+            )
+            inspection_serialization.export_json(
+                inspection, staging_root / paths.BUILD_INSPECTION_FILE.name
             )
             return self._code_packager.stage(
                 self.root, resolved_src_path, staging_root, requirements_file
@@ -251,6 +264,7 @@ class ProjectBuilder:
         staging_root: pathlib.Path,
         spec_definition: spec.Spec,
         execution_plan: compiler.ExecutionPlan,
+        inspection: inspection_models.Inspection,
         selected_features: list[str] | None,
         spec_source: str,
         code_artifacts: packaging.StagedCode,
@@ -279,6 +293,7 @@ class ProjectBuilder:
                 artifacts=models.BuildArtifactPaths(
                     spec=paths.BUILD_SPEC_FILE.name,
                     execution_plan=paths.BUILD_EXECUTION_PLAN_FILE.name,
+                    inspection=paths.BUILD_INSPECTION_FILE.name,
                     explorer="explorer.json",
                     code=packaging.CodeArtifacts(
                         language=selected_runtime_type,
@@ -301,6 +316,7 @@ class ProjectBuilder:
                     project_root=self.root,
                     src_path=resolved_src_path if resolved_src_path.is_dir() else None,
                     build_manifest=manifest,
+                    inspection=inspection,
                 )
                 (staging_root / paths.EXPLORER_DATA_FILE.name).write_text(
                     presentation.serialize_presentation_data(presentation_data), encoding="utf-8"

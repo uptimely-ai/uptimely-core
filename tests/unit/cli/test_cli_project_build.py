@@ -15,7 +15,9 @@ from uptimely import application, spec
 from uptimely import plan as plan_module
 from uptimely.build import builder as project_build
 from uptimely.cli import cli
+from uptimely.codebase.python import inspection as python_inspection
 from uptimely.compiler import compiler as compiler_module
+from uptimely.explorer.build import presentation
 
 REPOSITORY_ROOT = pathlib.Path(__file__).parents[3]
 
@@ -123,6 +125,7 @@ def test_project_build_examples(
     assert set(bundle_files(root)) == {
         "build.json",
         "plan.json",
+        "inspection.json",
         "explorer.json",
         "spec.json",
         "packages/project/__init__.py",
@@ -344,6 +347,139 @@ def test_project_build_explicit_source_does_not_execute_workflow(
     assert (root / application.EXPLORER_DATA_FILE).is_file()
     assert not (root / "artifacts/spec").exists()
     assert (root / application.EXPLORER_DATA_FILE).is_file()
+
+
+def test_build_saves_inspection_and_loads_it_without_project_imports(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path / "project"
+    root.mkdir()
+    module = root / "inspection_test_functions.py"
+    module.write_text(
+        "def calculate(value: int, *, scale: float = 2.0) -> float:\n"
+        '    """Calculate a scaled value."""\n'
+        "    raise RuntimeError('The build must not call this function')\n",
+        encoding="utf-8",
+    )
+    source = root / "source.json"
+    source.write_text(
+        json.dumps(
+            {
+                "functions": {
+                    "calculate": {
+                        "entrypoint": "inspection_test_functions:calculate",
+                        "returns": "any",
+                    },
+                    "disabled": {
+                        "entrypoint": "inspection_test_missing:calculate",
+                        "returns": "any",
+                        "validate_signature": False,
+                    },
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.delitem(sys.modules, "inspection_test_functions", raising=False)
+    original_read = python_inspection.CallableInspection.read
+    reads: list[str] = []
+
+    def read_once(*args: object, **kwargs: object) -> python_inspection.CallableInspection:
+        reads.append("read")
+        return original_read(*args, **kwargs)
+
+    monkeypatch.setattr(python_inspection.CallableInspection, "read", read_once)
+    built = project_build.build(root, json_spec=source)
+
+    assert reads == ["read"]
+    assert built.manifest.artifacts.inspection == "inspection.json"
+    assert built.inspection_path == root / application.BUILD_INSPECTION_FILE
+    assert built.inspection is not None
+    record = built.inspection.functions["calculate"]
+    assert record.status == "inspected"
+    assert record.source_file == module.as_uri()
+    assert record.source_origin == "project"
+    assert record.signature == "(value: int, *, scale: float = 2.0) -> float"
+    assert record.arguments == {"value": "int", "scale": "float"}
+    assert record.return_type == "float"
+    assert record.docstring == "Calculate a scaled value."
+    assert built.inspection.functions["disabled"].status == "disabled"
+    assert "inspection_test_missing" not in sys.modules
+    snapshot = json.loads((root / application.EXPLORER_DATA_FILE).read_text(encoding="utf-8"))
+    displayed = snapshot["catalogs"]["configuration"]["functions"]["calculate"]
+    assert displayed["python_args"] == record.arguments
+    assert displayed["doc"]["summary"] == record.docstring
+
+    module.unlink()
+    monkeypatch.delitem(sys.modules, "inspection_test_functions", raising=False)
+    loaded = application.load_build_bundle(root)
+    assert loaded.inspection == built.inspection
+    rebuilt_presentation = presentation.build_presentation_data(
+        loaded.spec_definition,
+        loaded.execution_plan,
+        project_root=root,
+        build_manifest=loaded.manifest,
+        inspection=loaded.inspection,
+    )
+    rebuilt = rebuilt_presentation["catalogs"]["configuration"]["functions"]["calculate"]
+    assert rebuilt == displayed
+    assert reads == ["read"]
+    assert "inspection_test_functions" not in sys.modules
+
+
+@pytest.mark.parametrize(
+    "damage", ["missing", "malformed", "version", "mismatch", "collision", "undeclared"]
+)
+def test_bundle_loader_rejects_invalid_inspection(tmp_path: pathlib.Path, damage: str) -> None:
+    source = tmp_path / "source.json"
+    spec.write_document(spec.Spec(), source)
+    built = project_build.build(tmp_path, json_spec=source)
+    assert built.inspection_path is not None
+    if damage == "missing":
+        built.inspection_path.unlink()
+    elif damage == "malformed":
+        built.inspection_path.write_text("{", encoding="utf-8")
+    elif damage == "version":
+        built.inspection_path.write_text('{"inspection_version": 2, "functions": {}}')
+    elif damage == "mismatch":
+        built.inspection_path.write_text(
+            json.dumps(
+                {
+                    "inspection_version": 1,
+                    "functions": {
+                        "unexpected": {"entrypoint": "missing:call", "status": "disabled"}
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+    else:
+        manifest_path = built.root / "build.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if damage == "collision":
+            manifest["artifacts"]["spec"] = "inspection.json"
+        else:
+            del manifest["artifacts"]["inspection"]
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    with pytest.raises(application.BuildError):
+        application.load_build_bundle(tmp_path)
+
+
+def test_failed_inspection_preserves_previous_build(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = copy_unbuilt_example(tmp_path)
+    project_build.build(root, code=application.Uptimely(root).config.code)
+    before = bundle_files(root)
+
+    def fail_inspection(*_args: object, **_kwargs: object) -> None:
+        raise ValueError("inspection failed")
+
+    monkeypatch.setattr(python_inspection.CallableInspection, "read", fail_inspection)
+    with pytest.raises(application.ProjectBuildError, match="inspection failed"):
+        project_build.build(root, code=application.Uptimely(root).config.code)
+    assert bundle_files(root) == before
 
 
 @pytest.mark.parametrize("scoped", [False, True])

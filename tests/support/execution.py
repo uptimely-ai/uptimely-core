@@ -176,6 +176,7 @@ def bundle_for_plan(
             artifacts=application_module.BuildArtifactPaths(
                 spec="spec.json",
                 execution_plan="execution_plan.json",
+                inspection="inspection.json",
                 code=packaging.CodeArtifacts(language="python"),
             ),
         ),

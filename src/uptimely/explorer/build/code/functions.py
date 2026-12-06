@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import pathlib
 import re
 import typing
 
 import docstring_parser
 
-from uptimely.codebase.python import entrypoint as entrypoint_module
-from uptimely.codebase.python import inspection
+from uptimely.inspector import models as inspection_models
 
 _SECTION_HEADER_COLON = re.compile(r"^([A-Z][A-Za-z ]*):(\n-+)$", flags=re.MULTILINE)
 _DOCTEST_PROMPT = re.compile(r"^(?:>>>|\.\.\.) ?", flags=re.MULTILINE)
@@ -73,41 +71,31 @@ def _parse_docstring(docstring: str) -> dict[str, typing.Any] | None:
 
 def enrich_functions(
     function_definitions: dict[str, typing.Any],
-    project_root: pathlib.Path | None,
+    inspection: inspection_models.Inspection,
 ) -> None:
-    """Add inspected Python metadata to function catalog entries in place.
+    """Add saved inspection metadata to function catalog entries in place.
 
     Args:
         function_definitions: Serialized function declarations to enrich.
-        project_root: Project directory used to identify source origins.
+        inspection: Results for the Spec's function declarations.
     """
-    for function in function_definitions.values():
+    for function_id, function in function_definitions.items():
         if not isinstance(function, dict):
             continue
-        validate_signature = function.get("validate_signature", True)
-        function["signature_validation_disabled"] = not validate_signature
-        entrypoint = function.get("entrypoint")
-        if not isinstance(entrypoint, str) or ":" not in entrypoint:
+        details = inspection.functions[function_id]
+        function["signature_validation_disabled"] = details.status == "disabled"
+        if details.status != "inspected":
             continue
-        if validate_signature:
-            function_entrypoint = entrypoint_module.Entrypoint(entrypoint)
-            callable_inspection = inspection.CallableInspection.read(
-                function_entrypoint, project_root
-            )
-            function["entrypoint_file"] = (
-                pathlib.Path(callable_inspection.source_file).resolve().as_uri()
-            )
-            function["source_origin"] = callable_inspection.source_origin.kind
-            if callable_inspection.source_origin.distribution is not None:
-                function["source_distribution"] = callable_inspection.source_origin.distribution
-            if callable_inspection.display_signature.args:
-                function["python_args"] = callable_inspection.display_signature.args
-            return_type = callable_inspection.display_signature.returns
-            if return_type:
-                function["return_type"] = return_type
-            docstring = callable_inspection.docstring
-            documentation = _parse_docstring(docstring) if docstring else None
-            if documentation:
-                function["doc"] = documentation
-                if not function.get("description"):
-                    function["description"] = documentation["summary"]
+        function["entrypoint_file"] = details.source_file
+        function["source_origin"] = details.source_origin
+        if details.source_distribution is not None:
+            function["source_distribution"] = details.source_distribution
+        if details.arguments:
+            function["python_args"] = details.arguments
+        if details.return_type:
+            function["return_type"] = details.return_type
+        documentation = _parse_docstring(details.docstring) if details.docstring else None
+        if documentation:
+            function["doc"] = documentation
+            if not function.get("description"):
+                function["description"] = documentation["summary"]

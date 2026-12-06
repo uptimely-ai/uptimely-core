@@ -33,6 +33,20 @@ a build. `build_lock` coordinates access to a project's build artifacts.
       show_root_heading: true
       members: [BuildError, BuildLockError, ProjectBuildError]
 
+## Function inspection
+
+::: uptimely.inspector.models
+    options:
+      heading_level: 2
+      show_root_heading: true
+      members: [Inspection, FunctionInspection]
+
+::: uptimely.inspector.spec
+    options:
+      heading_level: 2
+      show_root_heading: true
+      members: [SpecInspector]
+
 ## Feature selection
 
 ::: uptimely.build.features

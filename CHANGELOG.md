@@ -10,6 +10,8 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 ### Added
 
+- Save inspected function signatures, docstrings, and source origins in
+  `inspection.json`.
 - Document Explorer's live API through FastAPI and OpenAPI.
 - Add Structure, Schema, and Assembly tabs to profile details in the explorer.
 - Show a Seed badge on the configured seed operator in profile assembly details.
@@ -24,6 +26,7 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 ### Breaking
 
+- Require build format version 7. Rebuild existing projects to load their bundles.
 - Rename the Spec JSON `actions` field to `operators`.
 - Rename the Python profile `actions` attribute and `ActionRole` type to
   `operators` and `OperatorRole`.

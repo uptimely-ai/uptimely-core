@@ -19,6 +19,7 @@ from uptimely.explorer.build.plan import data_lineage
 from uptimely.explorer.build.plan import presentation as plan_section
 from uptimely.explorer.build.spec import catalog as spec_section
 from uptimely.explorer.build.spec import feature_lineage
+from uptimely.inspector import models as inspection_models
 from uptimely.project import python_imports
 from uptimely.spec import operator_bindings
 
@@ -90,6 +91,7 @@ def build_presentation_data(
     project_root: pathlib.Path | None = None,
     src_path: pathlib.Path | None = None,
     build_manifest: build_models.BuildManifest | None = None,
+    inspection: inspection_models.Inspection | None = None,
 ) -> ExplorerPresentationData:
     """Prepare complete Explorer presentation data without writing files.
 
@@ -102,6 +104,7 @@ def build_presentation_data(
         src_path: Optional source directory, relative to the project root unless absolute.
             Defaults to ``src``.
         build_manifest: Manifest for the generated build, when available.
+        inspection: Precomputed function inspection results, when available.
 
     Returns:
         Versioned JSON-ready project, catalog, graph, plan, and animation data.
@@ -113,7 +116,7 @@ def build_presentation_data(
     )
     with import_context:
         spec_data = spec_section.build_context(
-            spec_section._build_context(spec_definition, False, project_root)
+            spec_section._build_context(spec_definition, False, project_root, inspection)
         )
     feature_data = feature_lineage.build_context(
         spec.FeatureGraph(spec_definition, validate=validate_spec)
