@@ -59,7 +59,10 @@ def validate_binding_contracts(spec: spec_model.Spec) -> None:
             if function is not None and (
                 operator.merge is not None
                 or function.returns == "dataframe"
-                or any(arg_types.is_dataframe(arg.type) for arg in function.args.values())
+                or any(
+                    name in operator.compute.args and arg_types.is_dataframe(arg.type)
+                    for name, arg in function.args.items()
+                )
             ):
                 raise errors.SpecError(
                     "Workflow cannot declare dataframe inputs, a dataframe result, or a merge",
@@ -70,7 +73,10 @@ def validate_binding_contracts(spec: spec_model.Spec) -> None:
             function = spec.functions.get(binding.function)
             if function is None:
                 continue
-            dataframe_count = function.dataframe_argument_count
+            dataframe_count = sum(
+                name in binding.args and arg_types.is_dataframe(argument.type)
+                for name, argument in function.args.items()
+            )
             for value, path in binding.references_with_paths:
                 if value.is_profile_dataframe_reference and len(path) != 1:
                     raise errors.SpecError(

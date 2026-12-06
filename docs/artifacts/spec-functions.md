@@ -45,12 +45,15 @@ to a dataset in the operator declaration.
 | Field | JSON type | Required | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `type` | string | Yes | N/A | Argument type expression. |
+| `required` | boolean | No | `true` | Whether every binding must supply the argument. |
 | `comment` | string or null | No | `null` | Optional explanatory comment. |
 
 Selectors not accepted as values.
 
 Argument definitions are keyed by argument name in the function's `args`
-object.
+object. An optional argument is omitted from the function call when it is not
+bound, allowing the implementation to use its default. When signature inspection
+is enabled, an optional argument must not be a required Python parameter.
 
 ### Argument Types
 

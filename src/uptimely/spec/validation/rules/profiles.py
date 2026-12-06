@@ -40,6 +40,7 @@ def validate_seeds(spec: spec_model.Spec) -> None:
             (argument, seed.compute.args.get(name))
             for name, argument in function.args.items()
             if arg_types.is_dataframe(argument.type)
+            and (name in seed.compute.args or argument.required)
         ]
         if any(
             value is not None and value.profile_id(profile_id) == profile_id

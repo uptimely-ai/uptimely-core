@@ -353,8 +353,12 @@ class Spec(base.StrictModel):
             function = self.functions.root.get(operator.compute.function)
             arguments: list[DataFrameArgument] = []
             if function is not None:
-                for name in function.arguments_by_type.get(arg_types.DATAFRAME, {}):
+                for name, declaration in function.arguments_by_type.get(
+                    arg_types.DATAFRAME, {}
+                ).items():
                     argument = operator.arguments.get(name)
+                    if argument is None and not declaration.required:
+                        continue
                     arguments.append(
                         (
                             name,

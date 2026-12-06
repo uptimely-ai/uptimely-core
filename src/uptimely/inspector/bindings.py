@@ -198,6 +198,13 @@ class BindingInspection:
                     code="invalid_implementation_signature",
                     path=("functions", self.function.id, "args"),
                 )
+            if not self.function.args[parameter_name].required:
+                raise errors.SpecError(
+                    f"Implementation for function {self.function.id} requires parameter "
+                    f"{parameter_name!r}, but the function declares it optional",
+                    code="invalid_implementation_signature",
+                    path=("functions", self.function.id, "args", parameter_name),
+                )
 
     def inspect_dataframe_contract(self) -> None:
         """Reject declarations with too many dataframe arguments."""
@@ -205,7 +212,11 @@ class BindingInspection:
             max(contract.dataframe_inputs)
             for contract in operator_bindings.OPERATOR_BINDINGS.values()
         )
-        if self.function.dataframe_argument_count > max_dataframe_inputs:
+        required_dataframe_inputs = sum(
+            argument.required and arg_types.is_dataframe(argument.type)
+            for argument in self.function.args.values()
+        )
+        if required_dataframe_inputs > max_dataframe_inputs:
             raise errors.SpecError(
                 "Callable contracts support at most two dataframe argument slots",
                 code="invalid_implementation_signature",

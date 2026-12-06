@@ -7,6 +7,50 @@ import pytest
 
 from uptimely import application
 from uptimely.build import builder, bundle
+from uptimely.engine import engine
+
+
+def test_yaml_build_and_run_reused_function_with_optional_arguments(tmp_path: pathlib.Path) -> None:
+    source_dir = tmp_path / "src"
+    source_dir.mkdir()
+    (source_dir / "optional_argument_reader.py").write_text(
+        """
+import polars as pl
+
+def read(label: str, include_extra: bool = False) -> pl.LazyFrame:
+    data = {label: [1]}
+    if include_extra:
+        data["extra"] = [2]
+    return pl.LazyFrame(data)
+""",
+        encoding="utf-8",
+    )
+    (tmp_path / "spec.yaml").write_text(
+        """
+profiles:
+  readings:
+    assembly:
+      read:
+        function: optional_argument_reader:read
+        outputs: [reading]
+        args: {label: reading}
+  filtered:
+    assembly:
+      read:
+        function: optional_argument_reader:read
+        outputs: [filtered, extra]
+        args: {label: filtered, include_extra: true}
+""",
+        encoding="utf-8",
+    )
+
+    built = builder.ProjectBuilder(tmp_path).build(yaml_spec="spec.yaml")
+    result = engine.Engine(built).run(validate=True)
+
+    assert not result.failures
+    assert set(result.invocation_statuses.values()) == {"succeeded"}
+    assert built.spec_definition.functions["read"].args["include_extra"].required is False
+    assert set(result.datasets) == {"readings", "filtered"}
 
 
 def test_build_services_resolve_root_once(
