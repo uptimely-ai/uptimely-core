@@ -1,7 +1,8 @@
-"""Build and publish the active spec, execution plan, and Explorer snapshot."""
+"""Build and publish the active Spec, execution plan, and inspection."""
 
 from __future__ import annotations
 
+import datetime
 import importlib.metadata
 import json
 import os
@@ -16,7 +17,6 @@ from uptimely import compiler, spec
 from uptimely.codebase import packaging
 from uptimely.codebase.python import dataframes, entrypoint
 from uptimely.codebase.python import packaging as python_packaging
-from uptimely.explorer.build import presentation
 from uptimely.inspector import BindingInspection
 from uptimely.inspector import models as inspection_models
 from uptimely.inspector import serialization as inspection_serialization
@@ -69,7 +69,7 @@ class ProjectBuilder:
         features: feature_selection.FeatureSelection = None,
         code: project_config.CodeSettings | None = None,
     ) -> models.BuildBundle:
-        """Build and publish a spec, execution plan, and Explorer snapshot.
+        """Build and publish a Spec, execution plan, and inspection.
 
         Args:
             json_spec: Optional explicit spec JSON path, relative to the project root
@@ -143,14 +143,10 @@ class ProjectBuilder:
                 )
                 self._validate_staged_bundle(
                     staging_root,
-                    spec_definition,
-                    execution_plan,
-                    inspection,
                     selected_features,
                     spec_source.display_name,
                     code_artifacts,
                     runtime_type,
-                    resolved_src_path,
                 )
                 self._publish_bundle(staging_root)
             finally:
@@ -262,16 +258,12 @@ class ProjectBuilder:
     def _validate_staged_bundle(
         self,
         staging_root: pathlib.Path,
-        spec_definition: spec.Spec,
-        execution_plan: compiler.ExecutionPlan,
-        inspection: inspection_models.Inspection,
         selected_features: list[str] | None,
         spec_source: str,
         code_artifacts: packaging.StagedCode,
         runtime_type: str | None,
-        resolved_src_path: pathlib.Path,
     ) -> None:
-        """Write the manifest and Explorer snapshot, then validate the staged bundle."""
+        """Write the manifest and validate the staged bundle."""
         try:
             if (
                 runtime_type is not None
@@ -290,11 +282,11 @@ class ProjectBuilder:
                 uptimely_version=importlib.metadata.version("uptimely-core"),
                 features=selected_features,
                 spec_source=spec_source,
+                built_at=datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
                 artifacts=models.BuildArtifactPaths(
                     spec=paths.BUILD_SPEC_FILE.name,
                     execution_plan=paths.BUILD_EXECUTION_PLAN_FILE.name,
                     inspection=paths.BUILD_INSPECTION_FILE.name,
-                    explorer="explorer.json",
                     code=packaging.CodeArtifacts(
                         language=selected_runtime_type,
                         requirements=code_artifacts.requirements,
@@ -307,22 +299,6 @@ class ProjectBuilder:
                 json.dumps(manifest.model_dump(), indent=2),
                 encoding="utf-8",
             )
-            try:
-                presentation_data = presentation.build_presentation_data(
-                    spec_definition,
-                    execution_plan,
-                    features=selected_features,
-                    validate_spec=False,
-                    project_root=self.root,
-                    src_path=resolved_src_path if resolved_src_path.is_dir() else None,
-                    build_manifest=manifest,
-                    inspection=inspection,
-                )
-                (staging_root / paths.EXPLORER_DATA_FILE.name).write_text(
-                    presentation.serialize_presentation_data(presentation_data), encoding="utf-8"
-                )
-            except _SPEC_PROCESSING_ERRORS as error:
-                raise errors.ProjectBuildError("artifact generation", str(error)) from error
             self._store.load_at(staging_root, validate=False, log_structure=False)
         except (
             OSError,

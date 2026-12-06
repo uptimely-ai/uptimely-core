@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 const { sampleData, moduleAt } = require("./helpers/frontend.cjs");
-const { BrowserHarness } = require("./helpers/browser.cjs");
+const { BrowserHarness, sectionPayload } = require("./helpers/browser.cjs");
 
 async function boot(options = {}) {
   const { Explorer } = await moduleAt("application/explorer_application.js");
@@ -11,11 +11,12 @@ async function boot(options = {}) {
   return harness;
 }
 
-test("boots from configurable live or nested-export data URLs without changing the snapshot contract", async () => {
-  for (const dataUrl of ["/api/explorer", "./data/explorer.json"]) {
+test("boots from individual live or nested-export build sections", async () => {
+  for (const dataUrl of ["/api/build", "./data/build.json"]) {
     const result = await boot({ dataUrl });
     assert.deepEqual(result.fetched, [
       [dataUrl, "no-store"],
+      [dataUrl.startsWith("./") ? "./data/spec.json" : "/api/build/spec", "no-store"],
       ...(dataUrl.startsWith("./") ? [
         ["./data/run.json", "no-store"], ["./data/test.json", "no-store"],
       ] : [["/api/run", "no-store"], ["/api/test", "no-store"]]),
@@ -29,7 +30,7 @@ test("boots from configurable live or nested-export data URLs without changing t
 test("nested static exports navigate run pages without contacting live APIs", async () => {
   const { Explorer } = await moduleAt("application/explorer_application.js");
   const data = sampleData();
-  const app = new BrowserHarness({ data, dataUrl: "./data/explorer.json" });
+  const app = new BrowserHarness({ data, dataUrl: "./data/build.json" });
   const snapshot = {
     run: {
       run_id: "static-demo", status: "succeeded", duration_seconds: 0.1,
@@ -47,12 +48,14 @@ test("nested static exports navigate run pages without contacting live APIs", as
   app.browser.UTIMELY_EXPLORER_CONFIG.testDataUrl = "./data/test.json";
   app.browser.document.querySelectorAll = () => [];
   app.browser.fetch = async (url, options) => {
-    assert.ok(["./data/explorer.json", "./data/run.json", "./data/test.json"].includes(url), url);
+    assert.ok(url.startsWith("./data/"), url);
     app.fetched.push([url, options.cache]);
+    const section = Object.keys(app.browser.UTIMELY_EXPLORER_CONFIG.buildUrls)
+      .find(name => app.browser.UTIMELY_EXPLORER_CONFIG.buildUrls[name] === url);
     return {
       ok: true,
       json: async () => url === "./data/run.json" ? snapshot
-        : url === "./data/test.json" ? null : data,
+        : url === "./data/test.json" ? null : sectionPayload(data, section),
     };
   };
   app.explorer = new Explorer(app.browser, app.initializers);
@@ -65,17 +68,15 @@ test("nested static exports navigate run pages without contacting live APIs", as
     assert.equal(app.explorer.views.activeView, view);
     assert.match(app.body.innerHTML, expected);
   }
-  assert.deepEqual(app.fetched, [
-    ["./data/explorer.json", "no-store"], ["./data/run.json", "no-store"],
-    ["./data/test.json", "no-store"], ...Array(3).fill(["./data/run.json", "no-store"]),
-  ]);
+  assert.equal(app.fetched.filter(([url]) => url === "./data/run.json").length, 4);
+  assert.ok(app.fetched.every(([url, cache]) => url.startsWith("./data/") && cache === "no-store"));
   assert.deepEqual(app.errors, []);
 });
 
 test("static test pages navigate to saved case details", async () => {
   const { Explorer } = await moduleAt("application/explorer_application.js");
   const data = sampleData();
-  const app = new BrowserHarness({ data, dataUrl: "./data/explorer.json" });
+  const app = new BrowserHarness({ data, dataUrl: "./data/build.json" });
   const report = {
     status: "failed", version: 4, started_at: "2026-11-25T00:00:00Z", finished_at: null,
     build: null, cases: [{
@@ -94,11 +95,13 @@ test("static test pages navigate to saved case details", async () => {
   app.browser.document.querySelectorAll = () => [];
   app.browser.fetch = async (url, options) => {
     app.fetched.push([url, options.cache]);
+    const section = Object.keys(app.browser.UTIMELY_EXPLORER_CONFIG.buildUrls)
+      .find(name => app.browser.UTIMELY_EXPLORER_CONFIG.buildUrls[name] === url);
     return {
       ok: true,
       json: async () => url === "./data/test.json" ? report
         : url === "./data/test/cases/readings.json" ? cases
-        : url === "./data/run.json" ? { run: null } : data,
+        : url === "./data/run.json" ? { run: null } : sectionPayload(data, section),
     };
   };
   app.explorer = new Explorer(app.browser, app.initializers);
@@ -132,14 +135,15 @@ test("preserves migrated hash bookmarks and reports missing, incompatible or unk
   assert.equal(unknown.fetched.length, 0);
 });
 
-test("internal navigation reuses the document, snapshot and libraries while remounting views", async () => {
+test("internal navigation reloads needed build sections while reusing libraries", async () => {
   const app = await boot();
   for (const view of ["features", "functions", "signatures", "animation", "lineage", "plan", "home", "functions", "animation"]) {
     assert.equal(await app.click(`?view=${view}`), true);
     assert.equal(new URL(app.location.href).searchParams.get("view"), view);
     assert.match(app.body.innerHTML, new RegExp(`href="\\?view=${view}"`));
   }
-  assert.equal(app.fetched.length, 5);
+  assert.equal(app.fetched.filter(([url]) => url === "/api/build").length, 10);
+  assert.equal(app.fetched.filter(([url]) => url === "/api/build/code").length, 2);
   assert.equal(new Set(app.scripts).size, app.scripts.length);
   for (const instance of app.mounted.slice(0, -2)) assert.equal(instance.signal.aborted, true, instance.name);
   assert.equal(app.mounted.at(-1).name, "animation");
@@ -148,6 +152,22 @@ test("internal navigation reuses the document, snapshot and libraries while remo
   assert.equal(enabled.length, 1);
   assert.equal(enabled[0].href, "./css/data_lineage.css");
   assert.deepEqual(app.errors, []);
+});
+
+test("navigation reads the latest build and reports a required section failure", async () => {
+  const data = sampleData();
+  const app = await boot({ data });
+  data.project.name = "Rebuilt project";
+  await app.click("?view=features");
+  assert.match(app.browser.document.title, /Features/);
+  assert.match(app.body.innerHTML, /Rebuilt project/);
+
+  const originalFetch = app.browser.fetch;
+  app.browser.fetch = async (url, options) => url === "/api/build/code"
+    ? { ok: false, status: 503 } : originalFetch(url, options);
+  await app.click("?view=functions");
+  assert.match(app.elements["error-status"].textContent, /Explorer code.*HTTP 503/);
+  assert.equal(app.explorer.views.activeView, "features");
 });
 
 test("browser back/forward and item hashes update the active view without stale components", async () => {
@@ -167,7 +187,7 @@ test("browser back/forward and item hashes update the active view without stale 
   await app.forward();
   await app.forward();
   assert.equal(app.mounted.at(-1).name, "animation");
-  assert.equal(app.fetched.length, 3);
+  assert.equal(app.fetched.filter(([url]) => url === "/api/build").length, 5);
   assert.deepEqual(app.errors, []);
 });
 
@@ -182,7 +202,7 @@ test("same-page lineage options update the graph component without refetching or
   await app.forward();
   assert.equal(lineage.updates, 3);
   assert.equal(app.mounted.length, mounts);
-  assert.equal(app.fetched.length, 1);
+  assert.equal(app.fetched.length, 2);
   assert.deepEqual(app.errors, []);
   app.explorer.dispose();
 });
@@ -226,7 +246,7 @@ test("failed dependencies report an error and allow returning to the active page
   assert.equal(app.elements["error-status"], undefined);
   assert.match(app.body.innerHTML, /Functions overview/);
   assert.equal(app.scripts.filter(url => url.includes("highlight.min.js")).length, 2);
-  assert.equal(app.fetched.length, 3);
+  assert.equal(app.fetched.length, 7);
 });
 
 test("disposing the application cancels pending routes and removes navigation listeners", async () => {
@@ -261,14 +281,15 @@ test("disposing during startup does not mount a view or attach navigation listen
   const { Explorer } = await moduleAt("application/explorer_application.js");
   const app = new BrowserHarness({ data: sampleData() });
   const fetchData = app.browser.fetch;
-  let release;
+  const releases = [];
   app.browser.fetch = (...args) => new Promise(resolve => {
-    release = () => resolve(fetchData(...args));
+    releases.push(() => resolve(fetchData(...args)));
   });
   const explorer = new Explorer(app.browser, app.initializers);
   const startup = explorer.start();
+  await app.settle();
   explorer.dispose();
-  release();
+  releases.forEach(release => release());
   await startup;
   assert.deepEqual(app.mounted, []);
   assert.equal(await app.click("?view=features"), false);

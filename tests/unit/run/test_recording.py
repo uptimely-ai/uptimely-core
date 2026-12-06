@@ -390,6 +390,11 @@ def test_build_fingerprint_uses_loaded_objects_not_current_files(runtime: engine
         execution_plan=copy.replace(runtime.plan, invocations=[], stages=[], datasets={}),
     )
     assert models.BuildIdentity.from_bundle(other).fingerprint != identity.fingerprint
+    rebuilt = copy.replace(
+        runtime.bundle,
+        manifest=runtime.bundle.manifest.model_copy(update={"built_at": "2099-01-01T00:00:00Z"}),
+    )
+    assert models.BuildIdentity.from_bundle(rebuilt).fingerprint == identity.fingerprint
 
 
 def test_preview_paths_and_symlinks_cannot_escape_snapshot(

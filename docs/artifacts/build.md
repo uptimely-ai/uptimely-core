@@ -9,7 +9,6 @@ artifacts/
     ├── spec.json
     ├── plan.json
     ├── inspection.json
-    ├── explorer.json
     ├── packages/
     │   └── project/
     │       └── cooling_pump/
@@ -26,15 +25,16 @@ reference for its contents.
 
 ## Build manifest
 
-`build.json` uses build format version `7`:
+`build.json` uses build format version `8`:
 
 | Field | Contents |
 | --- | --- |
-| `build_version` | Build format version. Only `7` is accepted. |
+| `build_version` | Build format version. Only `8` is accepted. |
 | `uptimely_version` | Uptimely package version that produced the build. |
 | `features` | Selected output feature IDs, or `null` for all features. |
 | `spec_source` | Original Spec source reference, or `null` when unavailable. |
-| `artifacts` | Locations of the Spec, execution plan, inspection, Explorer snapshot, and code. |
+| `built_at` | Build timestamp in ISO 8601 format, or `null` when unavailable. |
+| `artifacts` | Locations of the Spec, execution plan, inspection, and code. |
 
 Artifact paths are relative to the build directory. They must stay inside it
 and cannot overlap. A successful build replaces the active bundle.
@@ -51,7 +51,6 @@ to the bundle and can be null when the corresponding artifact is absent.
     "spec": "spec.json",
     "execution_plan": "plan.json",
     "inspection": "inspection.json",
-    "explorer": "explorer.json",
     "code": {
       "language": "python",
       "requirements": "runtime/pyproject.toml",
@@ -66,15 +65,11 @@ directory directly under `packages/`, and `code.requirements` must point
 under `runtime/`. The builder validates these paths. Runtime metadata does not
 instruct Uptimely to install packages or launch a worker.
 
-## Explorer snapshot
+## Explorer data
 
-`explorer.json` contains the data used to display the build without rebuilding
-it. Its current `format_version` is `5`.
-
-The root contains `project`, `build`, and `scope` metadata, `catalogs`,
-`graphs`, `plan`, `stages`, and `animation`. This is presentation data, not a
-replacement for `spec.json` or `plan.json`.
-[Run](run.md) and [test](test.md) results are stored separately.
+Explorer derives its views from the manifest, Spec, plan, inspection, and
+runtime definition. It reads the saved artifacts without importing project
+code. [Run](run.md) and [test](test.md) results are stored separately.
 
 ## Packaged source code
 

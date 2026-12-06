@@ -9,11 +9,11 @@ Below is a screenshot from a feature lineage:
 
 ## Data sources
 
-A successful build creates `artifacts/build/explorer.json`, which provides the
-project structure and compiled plan. When available, the Explorer also reads
+A successful build provides the Spec, compiled plan, inspection, code, and
+runtime artifacts under `artifacts/build/`. When available, Explorer also reads
 the latest run artifacts from `artifacts/run/` and latest test report and case
 details from `artifacts/test/`. The Explorer presents these saved artifacts.
-The build snapshot is required. Run and test information appears when the
+The build is required. Run and test information appears when the
 corresponding artifacts exist.
 
 ## What it shows

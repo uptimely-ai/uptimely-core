@@ -32,8 +32,8 @@ The current report uses format version `4`. Explorer also reads versions
 
 Case statuses are `passed`, `failed`, or `error`. In version `4`, case inputs,
 outputs, and calls are stored in the separate profile files, not the report.
-The build fingerprint covers the build manifest, Spec, and plan, but not
-bundled code bytes.
+The build fingerprint covers the build manifest except its timestamp, the Spec,
+and plan, but not bundled code bytes.
 
 ## Case details
 

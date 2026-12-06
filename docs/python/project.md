@@ -40,7 +40,6 @@ locations. The same values are re-exported from `uptimely.application`.
         - DATA_DIR
         - DEFAULT_PROJECT_ROOT
         - DEFAULT_SRC_PATH
-        - EXPLORER_DATA_FILE
         - FUNCTIONS_DIR
         - RUN_MANIFEST_FILE
         - RUN_OUTPUT_DIR

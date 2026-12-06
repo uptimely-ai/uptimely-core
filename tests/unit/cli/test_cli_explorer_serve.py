@@ -1,4 +1,4 @@
-"""Tests for the packaged Explorer frontend and snapshot API."""
+"""Tests for the packaged Explorer frontend and artifact APIs."""
 
 import asyncio
 import datetime
@@ -12,45 +12,22 @@ import zipfile
 import polars as pl
 import pytest
 from starlette.types import ASGIApp, Message, Scope
+from support import examples as example_support
 
 from uptimely import application, engine, spec
 from uptimely import plan as execution_plan
 from uptimely.cli import explorer
+from uptimely.codebase.python import inspection as python_inspection
 from uptimely.explorer import server as explorer_server
 from uptimely.run import store as run_store
 from uptimely.test import models as test_models
 from uptimely.test import store as test_store
 
 
-def _snapshot(name: str = "Example project") -> dict[str, object]:
-    return {
-        "format_version": 5,
-        "project": {"name": name, "spec_version": 3},
-        "build": {
-            "built_at": "2026-11-25T06:00:00+00:00",
-            "build_version": 6,
-            "uptimely_version": "test",
-            "features": None,
-            "spec_source": None,
-            "code_language": None,
-        },
-        "scope": {"label": "all features", "features": None, "is_scoped": False},
-        "catalogs": {
-            "configuration": {},
-            "summary": {},
-            "feature_dependencies": [],
-            "function_groups": {},
-        },
-        "graphs": {
-            "feature_lineage": {"nodes": [], "links": []},
-            "feature_style": {},
-            "invocation_lineage": {"nodes": [], "links": []},
-            "invocation_style": {},
-        },
-        "plan": {"stage_count": 0, "invocation_count": 0},
-        "stages": [],
-        "animation": {"stages": []},
-    }
+def _build_project(project_root: pathlib.Path, name: str = "Example project") -> None:
+    source = project_root / "spec.json"
+    spec.write_document(spec.Spec(name=name), source)
+    application.build(project_root, json_spec=source)
 
 
 def _get(app: ASGIApp, path: str) -> tuple[int, bytes, dict[str, str]]:
@@ -141,7 +118,11 @@ def test_api_documentation_describes_explorer_endpoints(tmp_path: pathlib.Path) 
     schema = json.loads(body)
     assert schema["info"]["title"] == "Uptimely Explorer API"
     assert set(schema["paths"]) == {
-        "/api/explorer",
+        "/api/build",
+        "/api/build/spec",
+        "/api/build/plan",
+        "/api/build/code",
+        "/api/build/runtime",
         "/api/explorer/export",
         "/api/test",
         "/api/test/cases/{profile}",
@@ -149,11 +130,16 @@ def test_api_documentation_describes_explorer_endpoints(tmp_path: pathlib.Path) 
         "/api/run/preview/{profile_id}",
         "/api/run/logs",
     }
-    build = schema["paths"]["/api/explorer"]["get"]
-    assert build["responses"]["200"]["content"]["application/json"]["schema"]["$ref"].endswith(
-        "/ExplorerPresentationData"
-    )
-    assert "stages" in schema["components"]["schemas"]["ExplorerPresentationData"]["properties"]
+    for path, model in (
+        ("/api/build", "BuildData"),
+        ("/api/build/spec", "SpecData"),
+        ("/api/build/plan", "PlanData"),
+        ("/api/build/code", "CodeData"),
+        ("/api/build/runtime", "RuntimeData"),
+    ):
+        responses = schema["paths"][path]["get"]["responses"]
+        assert responses["200"]["content"]["application/json"]["schema"]["$ref"].endswith(model)
+        assert "503" in responses
     assert (
         schema["paths"]["/api/run/logs"]["get"]["responses"]["200"]["content"]["application/json"][
             "schema"
@@ -313,10 +299,8 @@ def test_run_api_reports_invalid_or_missing_artifacts(
     assert json.loads(body)["detail"]
 
 
-def test_app_serves_packaged_frontend_and_reads_fresh_snapshot(tmp_path: pathlib.Path) -> None:
-    snapshot_path = tmp_path / application.EXPLORER_DATA_FILE
-    snapshot_path.parent.mkdir(parents=True)
-    snapshot_path.write_text(json.dumps(_snapshot()), encoding="utf-8")
+def test_app_serves_packaged_frontend_and_build_sections(tmp_path: pathlib.Path) -> None:
+    _build_project(tmp_path)
     app = explorer_server.create_app(tmp_path)
 
     status, body, _ = _get(app, "/")
@@ -335,13 +319,18 @@ def test_app_serves_packaged_frontend_and_reads_fresh_snapshot(tmp_path: pathlib
     ):
         assert _get(app, path)[0] == 200
 
-    status, body, headers = _get(app, "/api/explorer")
-    assert status == 200
-    assert headers["cache-control"] == "no-store"
-    assert json.loads(body)["project"]["name"] == "Example project"
-
-    snapshot_path.write_text(json.dumps(_snapshot("Rebuilt project")), encoding="utf-8")
-    assert json.loads(_get(app, "/api/explorer")[1])["project"]["name"] == "Rebuilt project"
+    for path in (
+        "/api/build",
+        "/api/build/spec",
+        "/api/build/plan",
+        "/api/build/code",
+        "/api/build/runtime",
+    ):
+        status, body, headers = _get(app, path)
+        assert status == 200
+        assert headers["cache-control"] == "no-store"
+        assert isinstance(json.loads(body), dict)
+    assert json.loads(_get(app, "/api/build")[1])["project"]["name"] == "Example project"
 
 
 def test_apps_keep_project_artifacts_separate(
@@ -358,9 +347,7 @@ def test_apps_keep_project_artifacts_separate(
             status="passed",
         )
     )
-    snapshot_path = second / application.EXPLORER_DATA_FILE
-    snapshot_path.parent.mkdir(parents=True)
-    snapshot_path.write_text(json.dumps(_snapshot("Second project")), encoding="utf-8")
+    _build_project(second, "Second project")
 
     first_app = explorer_server.create_app(first)
     second_app = explorer_server.create_app(second)
@@ -369,15 +356,15 @@ def test_apps_keep_project_artifacts_separate(
     assert _get(second_app, "/api/run")[0] == 404
     assert _get(first_app, "/api/test")[0] == 200
     assert _get(second_app, "/api/test")[0] == 404
-    assert json.loads(_get(first_app, "/api/explorer")[1])["project"]["name"] != "Second project"
-    assert json.loads(_get(second_app, "/api/explorer")[1])["project"]["name"] == "Second project"
+    assert json.loads(_get(first_app, "/api/build")[1])["project"]["name"] != "Second project"
+    assert json.loads(_get(second_app, "/api/build")[1])["project"]["name"] == "Second project"
     status, body, _ = _get(second_app, "/api/explorer/export")
     assert status == 200
     with zipfile.ZipFile(io.BytesIO(body)) as archive:
-        assert json.loads(archive.read("data/explorer.json"))["project"]["name"] == "Second project"
+        assert json.loads(archive.read("data/build.json"))["project"]["name"] == "Second project"
 
 
-def test_api_reads_snapshot_after_project_rebuild(tmp_path: pathlib.Path) -> None:
+def test_api_reads_sections_after_project_rebuild(tmp_path: pathlib.Path) -> None:
     project_root = tmp_path / "project"
     spec_path = project_root / "spec.json"
     definition = spec.Spec(name="Before rebuild")
@@ -385,24 +372,60 @@ def test_api_reads_snapshot_after_project_rebuild(tmp_path: pathlib.Path) -> Non
     application.build(project_root, json_spec=spec_path)
     app = explorer_server.create_app(project_root)
 
-    assert json.loads(_get(app, "/api/explorer")[1])["project"]["name"] == "Before rebuild"
+    assert json.loads(_get(app, "/api/build")[1])["project"]["name"] == "Before rebuild"
 
     definition.name = "After rebuild"
     spec.write_document(definition, spec_path)
     application.build(project_root, json_spec=spec_path)
 
-    assert json.loads(_get(app, "/api/explorer")[1])["project"]["name"] == "After rebuild"
+    assert json.loads(_get(app, "/api/build")[1])["project"]["name"] == "After rebuild"
+    assert json.loads(_get(app, "/api/build/spec")[1])["catalogs"]["configuration"]["name"] == (
+        "After rebuild"
+    )
+
+
+def test_build_sections_read_only_the_artifacts_they_need(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    example_project_factory: example_support.ProjectFactory,
+) -> None:
+    root = example_project_factory(tmp_path / "project")
+    app = explorer_server.create_app(root)
+
+    def fail_inspection(*args: object, **kwargs: object) -> None:
+        pytest.fail("Reading a saved build must not inspect project code")
+
+    monkeypatch.setattr(python_inspection.CallableInspection, "read", fail_inspection)
+    assert _get(app, "/api/build/code")[0] == 200
+    runtime = json.loads(_get(app, "/api/build/runtime")[1])
+    assert runtime["language"] == "python"
+    assert runtime["requirements_path"] == "runtime/pyproject.toml"
+    assert "[project]" in runtime["requirements"]
+
+    (root / application.BUILD_EXECUTION_PLAN_FILE).write_text("{", encoding="utf-8")
+    assert _get(app, "/api/build/plan")[0] == 503
+    for path in ("/api/build", "/api/build/spec", "/api/build/code", "/api/build/runtime"):
+        assert _get(app, path)[0] == 200
+
+    (root / application.BUILD_INSPECTION_FILE).write_text("{", encoding="utf-8")
+    assert _get(app, "/api/build/code")[0] == 503
+    assert _get(app, "/api/build/spec")[0] == 200
+    assert _get(app, "/api/build/runtime")[0] == 200
+
+    (root / application.BUILD_OUTPUT_DIR / runtime["requirements_path"]).unlink()
+    assert _get(app, "/api/build/runtime")[0] == 503
+    assert _get(app, "/api/build/spec")[0] == 200
 
 
 @pytest.mark.parametrize("kind", ["missing", "corrupt", "unsupported"])
-def test_snapshot_api_reports_rebuild_instructions(tmp_path: pathlib.Path, kind: str) -> None:
-    snapshot_path = tmp_path / application.EXPLORER_DATA_FILE
+def test_build_api_reports_rebuild_instructions(tmp_path: pathlib.Path, kind: str) -> None:
+    manifest_path = tmp_path / application.BUILD_MANIFEST_FILE
     if kind != "missing":
-        snapshot_path.parent.mkdir(parents=True)
-        content = "not json" if kind == "corrupt" else json.dumps({"format_version": 99})
-        snapshot_path.write_text(content, encoding="utf-8")
+        _build_project(tmp_path)
+        content = "not json" if kind == "corrupt" else json.dumps({"build_version": 99})
+        manifest_path.write_text(content, encoding="utf-8")
 
-    status, body, _ = _get(explorer_server.create_app(tmp_path), "/api/explorer")
+    status, body, _ = _get(explorer_server.create_app(tmp_path), "/api/build")
 
     assert status == 503
     assert "uptimely build" in json.loads(body)["detail"]
@@ -411,17 +434,15 @@ def test_snapshot_api_reports_rebuild_instructions(tmp_path: pathlib.Path, kind:
 def test_export_route_returns_static_zip_with_relative_data_url(
     tmp_path: pathlib.Path,
 ) -> None:
-    snapshot_path = tmp_path / application.EXPLORER_DATA_FILE
-    snapshot_path.parent.mkdir(parents=True)
-    snapshot_path.write_text(json.dumps(_snapshot()), encoding="utf-8")
+    _build_project(tmp_path)
 
     status, body, headers = _get(explorer_server.create_app(tmp_path), "/api/explorer/export")
 
     assert status == 200
     assert headers["content-type"] == "application/zip"
     with zipfile.ZipFile(io.BytesIO(body)) as archive:
-        assert json.loads(archive.read("data/explorer.json")) == _snapshot()
-        assert '"./data/explorer.json"' in archive.read("config.js").decode("utf-8")
+        assert json.loads(archive.read("data/build.json"))["project"]["name"] == "Example project"
+        assert '"./data/spec.json"' in archive.read("config.js").decode("utf-8")
 
 
 @pytest.mark.parametrize("kind", ["missing", "file"])
@@ -441,16 +462,14 @@ def test_serve_explorer_uses_uvicorn_without_a_build_lock(
 ) -> None:
     root = tmp_path / "project"
     root.mkdir()
-    snapshot_path = root / application.EXPLORER_DATA_FILE
-    snapshot_path.parent.mkdir(parents=True)
-    snapshot_path.write_text(json.dumps(_snapshot()), encoding="utf-8")
+    _build_project(root)
     calls: list[tuple[str, int]] = []
     cwd = pathlib.Path.cwd()
 
     def run(app: ASGIApp, host: str, port: int) -> None:
         calls.append((host, port))
         assert _get(app, "/")[0] == 200
-        assert _get(app, "/api/explorer")[0] == 200
+        assert _get(app, "/api/build")[0] == 200
         with application.build_lock(root, exclusive=True, wait=False):
             pass
         raise KeyboardInterrupt

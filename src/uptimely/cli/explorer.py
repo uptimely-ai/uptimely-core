@@ -21,7 +21,7 @@ def serve_explorer(
     """Serve the packaged analytics explorer frontend for local preview.
 
     Args:
-        project_root: Project root containing the generated Explorer snapshot.
+        project_root: Project root containing the generated build.
         host: Address to bind; defaults to localhost.
         port: TCP port; defaults to 8001. Zero selects an available port.
         scope: Human-readable scope of the saved execution plan.
@@ -57,7 +57,7 @@ def configure_serve_parser(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--build",
         action="store_true",
-        help="Build and publish the project snapshot once before serving it",
+        help="Build and publish the project once before serving it",
     )
     parser.add_argument("--host", default="127.0.0.1", help="Bind address (default: 127.0.0.1)")
     parser.add_argument(
@@ -69,7 +69,7 @@ def configure_export_parser(parser: argparse.ArgumentParser) -> None:
     """Configure the static Explorer export command."""
     common.configure_project_root_arguments(
         parser,
-        option_help="Project root containing the Explorer snapshot",
+        option_help="Project root containing the active build",
     )
     parser.add_argument(
         "--output",

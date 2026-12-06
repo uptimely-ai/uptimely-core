@@ -1,3 +1,18 @@
+function sectionPayload(data, section) {
+  if (!data) return data;
+  if (section === "build") return {
+    format_version: data.format_version, project: data.project, build: data.build, scope: data.scope,
+  };
+  if (section === "spec") return { catalogs: data.catalogs, graphs: data.graphs };
+  if (section === "plan") return {
+    plan: data.plan, stages: data.stages, animation: data.animation, graphs: data.graphs,
+  };
+  if (section === "code") return {
+    functions: data.catalogs.configuration.functions, function_groups: data.catalogs.function_groups,
+  };
+  return { language: "python", requirements_path: "runtime/pyproject.toml", requirements: "" };
+}
+
 class BrowserHistory {
   constructor(url, emit) {
     this.entries = [url];
@@ -25,7 +40,7 @@ class BrowserHistory {
 }
 
 class BrowserHarness {
-  constructor({ data, ok = true, view = "home", hash = "", dataUrl = "/api/explorer",
+  constructor({ data, ok = true, view = "home", hash = "", dataUrl = "/api/build",
     deferredResources = [], failedResources = [] }) {
     this.fetched = [];
     this.scripts = [];
@@ -51,7 +66,12 @@ class BrowserHarness {
 
   createBrowser(data, ok, dataUrl) {
     const harness = this;
-    const configuration = { dataUrl };
+    const staticMode = dataUrl.startsWith("./");
+    const buildUrls = Object.fromEntries(["build", "spec", "plan", "code", "runtime"].map(
+      section => [section, staticMode ? `./data/${section}.json`
+        : section === "build" ? "/api/build" : `/api/build/${section}`],
+    ));
+    const configuration = { buildUrls };
     if (dataUrl.startsWith("./")) {
       configuration.runDataUrl = "./data/run.json";
       configuration.testDataUrl = "./data/test.json";
@@ -66,7 +86,8 @@ class BrowserHarness {
       scrollTo() {},
       fetch: async (url, options) => {
         this.fetched.push([url, options.cache]);
-        const payload = url === dataUrl ? data
+        const section = Object.keys(buildUrls).find(name => buildUrls[name] === url);
+        const payload = section ? sectionPayload(data, section)
           : url.endsWith("/run.json") ? { run: null, logs: [], previews: {} } : null;
         return { ok, status: ok ? 200 : 404, json: async () => payload };
       },
@@ -180,4 +201,4 @@ class BrowserHarness {
   }
 }
 
-module.exports = { BrowserHarness };
+module.exports = { BrowserHarness, sectionPayload };

@@ -126,7 +126,6 @@ def test_project_build_examples(
         "build.json",
         "plan.json",
         "inspection.json",
-        "explorer.json",
         "spec.json",
         "packages/project/__init__.py",
         "packages/project/cooling_pump/__init__.py",
@@ -141,9 +140,7 @@ def test_project_build_examples(
     project_metadata = tomllib.loads((root / "code" / "pyproject.toml").read_text(encoding="utf-8"))
     assert bundle.requirements_file is not None
     assert tomllib.loads(bundle.requirements_file.read_text(encoding="utf-8")) == project_metadata
-    explorer_data = json.loads((root / application.EXPLORER_DATA_FILE).read_text(encoding="utf-8"))
-    assert explorer_data["format_version"] == 5
-    assert explorer_data["build"]["spec_source"] == bundle.manifest.spec_source
+    assert bundle.manifest.built_at is not None
 
 
 def test_yaml_cli_source_overrides_configured_source(
@@ -243,7 +240,7 @@ def test_installed_console_script_builds_example(tmp_path: pathlib.Path) -> None
     assert bundle.manifest.features is None
     assert spec.load_spec(bundle.spec_path).profiles
     assert bundle.execution_plan.invocations
-    assert (root / application.EXPLORER_DATA_FILE).is_file()
+    assert (root / application.BUILD_INSPECTION_FILE).is_file()
 
 
 def test_project_rebuild_replaces_previous_bundle(
@@ -344,9 +341,8 @@ def test_project_build_explicit_source_does_not_execute_workflow(
         )
     assert spec.load_spec(bundle.spec_path).profiles
     assert bundle.execution_plan.invocations
-    assert (root / application.EXPLORER_DATA_FILE).is_file()
+    assert (root / application.BUILD_INSPECTION_FILE).is_file()
     assert not (root / "artifacts/spec").exists()
-    assert (root / application.EXPLORER_DATA_FILE).is_file()
 
 
 def test_build_saves_inspection_and_loads_it_without_project_imports(
@@ -405,11 +401,6 @@ def test_build_saves_inspection_and_loads_it_without_project_imports(
     assert record.docstring == "Calculate a scaled value."
     assert built.inspection.functions["disabled"].status == "disabled"
     assert "inspection_test_missing" not in sys.modules
-    snapshot = json.loads((root / application.EXPLORER_DATA_FILE).read_text(encoding="utf-8"))
-    displayed = snapshot["catalogs"]["configuration"]["functions"]["calculate"]
-    assert displayed["python_args"] == record.arguments
-    assert displayed["doc"]["summary"] == record.docstring
-
     module.unlink()
     monkeypatch.delitem(sys.modules, "inspection_test_functions", raising=False)
     loaded = application.load_build_bundle(root)
@@ -422,7 +413,8 @@ def test_build_saves_inspection_and_loads_it_without_project_imports(
         inspection=loaded.inspection,
     )
     rebuilt = rebuilt_presentation["catalogs"]["configuration"]["functions"]["calculate"]
-    assert rebuilt == displayed
+    assert rebuilt["python_args"] == record.arguments
+    assert rebuilt["doc"]["summary"] == record.docstring
     assert reads == ["read"]
     assert "inspection_test_functions" not in sys.modules
 

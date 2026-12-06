@@ -1,18 +1,21 @@
 # `uptimely explore`
 
 Preview the Analytics Explorer locally. The server serves the packaged static
-frontend and reads the current JSON snapshot on each API request. Use
+frontend and reads the current build artifacts on each API request. Use
 [`uptimely build`](project.md) to generate or replace the active
-project bundle and snapshot before serving it.
+project bundle before serving it.
 
 ## Serve the Explorer
 
-`explore` validates the active build and serves the packaged frontend. It does
-not load project source, compile, or prepare presentation data on requests.
+`explore` validates the active build and serves the packaged frontend. Requests
+prepare presentation data from the saved artifacts without loading project
+source or compiling.
 Pass `--build` to build and publish once before serving. If the build fails,
 the server does not start. This is a one-time build, not a file watcher. A
-separate build can publish a new complete snapshot while the server stays up.
-Refresh the browser to load it.
+separate build can publish a new bundle while the server stays up. Navigating to
+another page or refreshing loads the latest build. Each request reads one
+consistent build, but separate requests may see different builds if a rebuild
+finishes between them.
 
 ```console
 uptimely explore \
@@ -43,10 +46,14 @@ uptimely explore example --build
 
 If the build is missing or invalid, the command reports the problem and the
 `uptimely build --project-root ...` recovery command. A missing or
-invalid snapshot is reported by the data API with the same recovery
+invalid artifact is reported by the relevant data API with the same recovery
 instruction. Scoped builds are identified in the server output and frontend.
 Catalogs cover the full spec while the plan and animation reflect the selected
 outputs and their dependencies.
 
 The Explorer also reads the latest saved run and test results. Serving it does
 not execute the plan or rerun tests.
+
+The build APIs are `GET /api/build`, `/api/build/spec`, `/api/build/plan`,
+`/api/build/code`, and `/api/build/runtime`. Interactive API documentation is
+available at `/docs`.

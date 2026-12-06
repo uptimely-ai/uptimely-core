@@ -90,7 +90,7 @@ def main() -> None:
         commands.add_parser("explore", help="Serve the Analytics Explorer frontend")
     )
     explorer.configure_export_parser(
-        commands.add_parser("export", help="Export the static Explorer frontend and snapshot")
+        commands.add_parser("export", help="Export the static Explorer frontend and data")
     )
     spec.configure_parser(commands.add_parser("feature-graph", help="Inspect feature dependencies"))
     args = parser.parse_args()

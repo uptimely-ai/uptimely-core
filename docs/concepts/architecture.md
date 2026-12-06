@@ -27,7 +27,7 @@ This diagram shows how the parts work together:
         <div class="av-node av-result">
           <span class="av-node-label">OUTPUT</span>
           <strong>Build bundle</strong>
-          <span>Spec, plan, source, Explorer snapshot</span>
+          <span>Spec, plan, inspection, source, runtime</span>
         </div>
       </div>
     </section>
@@ -84,7 +84,7 @@ This diagram shows how the parts work together:
       <div class="av-flow">
         <div class="av-node av-definition">
           <span class="av-node-label">INPUTS</span>
-          <strong>Build snapshot and run results</strong>
+          <strong>Build artifacts and run results</strong>
         </div>
         <div class="av-connector" aria-hidden="true">&#8594;</div>
         <div class="av-node av-operator">
@@ -108,5 +108,5 @@ coordinates commands. Learn more about the [project layer](project.md) and
 
 The [Spec](spec.md) describes the analytics, and Python functions implement
 them. The [build](build.md) packages them into a bundle. The [Engine](engine.md)
-executes its plan, while the [Explorer](explorer.md) presents the build snapshot
+executes its plan, while the [Explorer](explorer.md) presents the build artifacts
 and run results.

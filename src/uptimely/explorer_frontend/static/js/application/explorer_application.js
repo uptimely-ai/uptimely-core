@@ -4,20 +4,43 @@ import { getView, ViewController } from "./view_controller.js";
 
 const FORMAT_VERSION = 5;
 
-export async function loadExplorerData(configuration, fetchData) {
-  if (!configuration || typeof configuration.dataUrl !== "string") {
-    throw new Error("Explorer data URL is not configured.");
-  }
-  const response = await fetchData(configuration.dataUrl, { cache: "no-store" });
-  if (!response.ok) {
-    throw new Error(`Could not load Explorer data (HTTP ${response.status}). Build the project with "uptimely build" and refresh this page.`);
-  }
-  const data = await response.json();
-  if (!data || data.format_version !== FORMAT_VERSION || !data.project || !data.build || !data.scope || !data.catalogs
-      || !data.graphs || !data.plan || !Array.isArray(data.stages) || !Array.isArray(data.animation?.stages)) {
+const PLAN_VIEWS = new Set(["build", "features", "profiles", "stages", "plan", "animation", "run"]);
+
+export async function loadExplorerData(configuration, fetchData, view) {
+  const sections = ["build", "spec"];
+  if (PLAN_VIEWS.has(view)) sections.push("plan");
+  if (view === "functions") sections.push("code");
+  if (view === "build") sections.push("runtime");
+  const entries = await Promise.all(sections.map(async section => {
+    const url = configuration?.buildUrls?.[section];
+    if (typeof url !== "string") throw new Error(`Explorer ${section} URL is not configured.`);
+    const response = await fetchData(url, { cache: "no-store" });
+    if (!response.ok) {
+      throw new Error(`Could not load Explorer ${section} (HTTP ${response.status}). Build the project with "uptimely build" and refresh this page.`);
+    }
+    return [section, await response.json()];
+  }));
+  const parts = Object.fromEntries(entries);
+  const overview = parts.build;
+  const spec = parts.spec;
+  if (!overview || overview.format_version !== FORMAT_VERSION || !overview.project || !overview.build
+      || !overview.scope || !spec?.catalogs?.configuration || !spec.catalogs.summary || !spec.graphs
+      || (sections.includes("plan") && (!parts.plan?.plan || !parts.plan.graphs || !Array.isArray(parts.plan.stages)
+        || !Array.isArray(parts.plan.animation?.stages)))
+      || (sections.includes("code") && (!parts.code?.functions || !parts.code.function_groups))
+      || (sections.includes("runtime") && typeof parts.runtime?.language !== "string")) {
     throw new Error('Explorer data is missing or uses an unsupported format. Rebuild with "uptimely build".');
   }
-  return data;
+  const catalogs = { ...spec.catalogs };
+  if (parts.code) {
+    catalogs.configuration = { ...catalogs.configuration, functions: parts.code.functions };
+    catalogs.function_groups = parts.code.function_groups;
+  }
+  return {
+    ...overview, ...spec, ...(parts.plan || {}), catalogs,
+    graphs: { ...spec.graphs, ...(parts.plan?.graphs || {}) },
+    runtime: parts.runtime,
+  };
 }
 
 export class Explorer {
@@ -34,11 +57,7 @@ export class Explorer {
     const version = ++this.navigation;
     try {
       getView(this.router.currentView());
-      const data = await loadExplorerData(
-        this.browser.UTIMELY_EXPLORER_CONFIG, this.browser.fetch.bind(this.browser),
-      );
-      if (version !== this.navigation) return;
-      this.views = new ViewController(this.browser, data, this.initializers);
+      this.views = new ViewController(this.browser, null, this.initializers);
       this.router.start();
       await this.navigate();
     } catch (error) {
@@ -58,10 +77,13 @@ export class Explorer {
       const stylesheets = await this.assets.prepare(view);
       // Ignore dependencies that finish after a newer navigation request.
       if (version !== this.navigation) return;
-      const pageData = view.load ? await view.load(
-        this.browser.fetch.bind(this.browser), this.browser.UTIMELY_EXPLORER_CONFIG,
-      ) : null;
+      const fetchData = this.browser.fetch.bind(this.browser);
+      const [data, pageData] = await Promise.all([
+        loadExplorerData(this.browser.UTIMELY_EXPLORER_CONFIG, fetchData, name),
+        view.load ? view.load(fetchData, this.browser.UTIMELY_EXPLORER_CONFIG) : null,
+      ]);
       if (version !== this.navigation) return;
+      this.views.data = data;
       this.views.mount(name, view, () => this.assets.activate(stylesheets), pageData);
     } catch (error) {
       if (version === this.navigation) this.showError(error);

@@ -9,9 +9,11 @@ import fastapi
 import fastapi.responses
 import starlette.background
 
+from uptimely.build import errors as build_errors
+
 from . import static
 
-_BUILD_INSTRUCTION = "Run 'uptimely build' to generate a valid Explorer snapshot."
+_BUILD_INSTRUCTION = "Run 'uptimely build' to generate a valid build."
 
 
 def create_router(project_root: pathlib.Path) -> fastapi.APIRouter:
@@ -49,6 +51,9 @@ def create_router(project_root: pathlib.Path) -> fastapi.APIRouter:
             json.JSONDecodeError,
             TypeError,
             ValueError,
+            LookupError,
+            build_errors.BuildError,
+            build_errors.BuildLockError,
         ) as error:
             shutil.rmtree(temporary_root)
             raise fastapi.HTTPException(

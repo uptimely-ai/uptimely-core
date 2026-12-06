@@ -13,16 +13,15 @@ The project directory may be given positionally or with `--project-root`, but
 not both. If omitted, the current working directory is used.
 
 The command validates the complete source specification, compiles one execution
-plan, and prepares a versioned Explorer data snapshot. The active build manifest
-tracks all three. The snapshot is published with the bundle at
-`artifacts/build/explorer.json`.
+plan, and records function inspection. The active build manifest tracks these
+artifacts and the bundled code.
 
 ### Feature selection
 
 The spec export always contains the complete model. If `--features` is
 provided, the plan includes the selected outputs, their dependencies, and the
-associated profile sinks. The Explorer snapshot contains that exact plan
-alongside the complete spec model. Omit `--features` to compile all features.
+associated profile sinks. Explorer displays that plan alongside the complete
+Spec model. Omit `--features` to compile all features.
 Selections must be nonempty and valid. Duplicate names are normalized.
 
 ### Options
@@ -53,5 +52,5 @@ active bundle. Source edits do not change an existing build. Rebuild explicitly
 to publish updated artifacts. If building fails, the last successful bundle
 remains active.
 Rebuilding after changing callable contracts, operator bindings, or descriptive
-function categories regenerates the plan and Explorer snapshot. It does not
+function categories regenerates the plan and inspection. It does not
 execute analytical functions or sinks.

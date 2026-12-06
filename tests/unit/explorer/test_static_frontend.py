@@ -34,7 +34,7 @@ def test_static_frontend_uses_packaged_assets_and_live_api() -> None:
     assert 'src="./config.js"' in index
     assert 'src="./js/application/bootstrap.js"' in index
     assert 'src="./js/theme/tailwind_theme.js"' in index
-    assert 'dataUrl: "/api/explorer"' in config
+    assert 'build: "/api/build"' in config
     assert 'class="with-navigation bg-slate-950"' in index
     assert "tailwindcss.com/3.4.17" in index
     assert 'import { Explorer } from "./explorer_application.js"' in script
@@ -43,7 +43,7 @@ def test_static_frontend_uses_packaged_assets_and_live_api() -> None:
     assert "hashchange" in router
     assert "textContent" in explorer
     assert "Loading Explorer data" in index
-    assert "fetchData(configuration.dataUrl" in explorer
+    assert "fetchData(url" in explorer
     assert "data/explorer.json" not in explorer
     assert '["logs", "Log", "logs"]' in navigation
     assert "logs: {" in views

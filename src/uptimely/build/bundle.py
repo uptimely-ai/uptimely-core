@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import functools
 import json
 import pathlib
 import typing
@@ -27,17 +28,11 @@ class BundleStore:
         """Resolve the project root without reading artifacts or acquiring a lock."""
         self.root = pathlib.Path(project_root).resolve()
 
-    def read_explorer_snapshot(self) -> bytes:
-        """Read the snapshot without validating execution artifacts or requiring write access."""
-        snapshot = self.root / paths.EXPLORER_DATA_FILE
-        try:
-            return snapshot.read_bytes()
-        except FileNotFoundError:
-            if not (self.root / paths.BUILD_LOCK_FILE).is_file():
-                raise
-        # A rebuild can briefly leave the path missing between directory renames.
+    @contextlib.contextmanager
+    def read_artifacts(self) -> typing.Generator[BundleArtifacts]:
+        """Read individual artifacts while holding the active build lock."""
         with locking.build_lock(self.root, exclusive=False):
-            return snapshot.read_bytes()
+            yield BundleArtifacts(self, self.root / paths.BUILD_OUTPUT_DIR)
 
     def load(self, *, validate: bool = True) -> models.BuildBundle:
         """Load the active build, releasing its reader lock before returning.
@@ -110,11 +105,6 @@ class BundleStore:
             if manifest.artifacts.code.requirements is not None
             else None
         )
-        explorer_path = (
-            self._load_artifact_path(bundle_root, manifest.artifacts.explorer, "file")
-            if manifest.artifacts.explorer is not None
-            else None
-        )
         inspection_path = self._load_artifact_path(
             bundle_root, manifest.artifacts.inspection, "file"
         )
@@ -134,7 +124,6 @@ class BundleStore:
             execution_plan=execution_plan,
             source_path=source_path,
             requirements_file=requirements_file,
-            explorer_path=explorer_path,
             inspection_path=inspection_path,
             inspection=inspection,
         )
@@ -221,6 +210,43 @@ class BundleStore:
             return spec.load_spec(spec_path, validate=validate, log_structure=log_structure)
         except (OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError) as error:
             raise errors.BuildError("invalid", f"cannot load Spec: {error}", self.root) from error
+
+
+class BundleArtifacts:
+    """Lazily load individual artifacts from one locked build."""
+
+    def __init__(self, store: BundleStore, root: pathlib.Path) -> None:
+        self.store = store
+        self.root = root
+        self.manifest = store._load_manifest(root)
+
+    @functools.cached_property
+    def spec_definition(self) -> spec.Spec:
+        """Load the saved Spec without running semantic validation."""
+        path = self.store._load_artifact_path(self.root, self.manifest.artifacts.spec, "file")
+        return self.store._load_spec_definition(path, validate=False, log_structure=False)
+
+    @functools.cached_property
+    def execution_plan(self) -> plan_models.ExecutionPlan:
+        """Load the saved execution plan."""
+        path = self.store._load_artifact_path(
+            self.root, self.manifest.artifacts.execution_plan, "file"
+        )
+        return self.store._load_execution_plan(path)
+
+    @functools.cached_property
+    def inspection(self) -> inspection_models.Inspection:
+        """Load inspection results and validate them against the saved Spec."""
+        path = self.store._load_artifact_path(self.root, self.manifest.artifacts.inspection, "file")
+        return self.store._load_inspection(path, self.spec_definition)
+
+    def requirements(self) -> str | None:
+        """Read the declared runtime definition, if present."""
+        location = self.manifest.artifacts.code.requirements
+        if location is None:
+            return None
+        path = self.store._load_artifact_path(self.root, location, "file")
+        return path.read_text(encoding="utf-8")
 
 
 def load_build_bundle(

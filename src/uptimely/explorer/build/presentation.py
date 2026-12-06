@@ -29,7 +29,7 @@ EXPLORER_FORMAT_VERSION = 5
 class ExplorerBuildData(typing.TypedDict):
     """Build provenance shown in the Explorer."""
 
-    built_at: str
+    built_at: str | None
     build_version: int
     uptimely_version: str | None
     features: list[str] | None
@@ -82,6 +82,130 @@ def _graph_payload(value: object) -> dict[str, object]:
     return payload
 
 
+def build_overview(
+    spec_definition: spec.Spec,
+    manifest: build_models.BuildManifest | None,
+    features: list[str] | None = None,
+) -> dict[str, object]:
+    """Prepare project and build provenance from the saved build."""
+    selected = manifest.features if manifest is not None else features
+    return {
+        "format_version": EXPLORER_FORMAT_VERSION,
+        "project": {"name": spec_definition.name, "spec_version": spec_definition.spec_version},
+        "build": {
+            "built_at": (
+                manifest.built_at
+                if manifest is not None
+                else datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+            ),
+            "build_version": manifest.build_version if manifest else build_models.BUILD_VERSION,
+            "uptimely_version": manifest.uptimely_version if manifest else None,
+            "features": selected,
+            "spec_source": manifest.spec_source if manifest else None,
+            "code_language": manifest.artifacts.code.language if manifest else None,
+        },
+        "scope": {
+            "label": (
+                "all features" if selected is None else f"selected features: {', '.join(selected)}"
+            ),
+            "features": selected,
+            "is_scoped": selected is not None,
+        },
+    }
+
+
+def build_spec_section(
+    spec_definition: spec.Spec,
+    *,
+    validate_spec: bool = True,
+    inspection: inspection_models.Inspection | None = None,
+    project_root: pathlib.Path | None = None,
+    src_path: pathlib.Path | None = None,
+    include_inspection: bool = True,
+) -> dict[str, object]:
+    """Prepare catalog and feature-lineage data from the saved Spec."""
+    import_context = (
+        python_imports.expose(project_root, src_path=src_path)
+        if include_inspection and inspection is None and project_root is not None
+        else contextlib.nullcontext()
+    )
+    with import_context:
+        spec_data = spec_section.build_context(
+            spec_section._build_context(
+                spec_definition, False, project_root, inspection, include_inspection
+            )
+        )
+    feature_data = feature_lineage.build_context(
+        spec.FeatureGraph(spec_definition, validate=validate_spec)
+    )
+    catalogs = {
+        "configuration": spec_data["configuration"],
+        "summary": spec_data["summary"],
+        "feature_dependencies": spec_data["feature_dependencies"],
+        "binding_contracts": {
+            name: dataclasses.asdict(contract)
+            for name, contract in operator_bindings.OPERATOR_BINDINGS.items()
+        },
+    }
+    if include_inspection:
+        catalogs["function_groups"] = spec_data["function_groups"]
+    return typing.cast(
+        dict[str, object],
+        _json_value(
+            {
+                "catalogs": catalogs,
+                "graphs": {
+                    "feature_lineage": _graph_payload(feature_data["graph_data"]),
+                    "feature_style": feature_data["graph_style_data"],
+                },
+            }
+        ),
+    )
+
+
+def build_code_section(
+    spec_definition: spec.Spec, inspection: inspection_models.Inspection
+) -> dict[str, object]:
+    """Prepare function metadata from the Spec and saved inspection."""
+    data = spec_section.build_context(
+        spec_section._build_context(spec_definition, False, inspection=inspection)
+    )
+    return typing.cast(
+        dict[str, object],
+        _json_value(
+            {
+                "functions": data["configuration"]["functions"],
+                "function_groups": data["function_groups"],
+            }
+        ),
+    )
+
+
+def build_plan_section(
+    spec_definition: spec.Spec, plan: plan_module.ExecutionPlan
+) -> dict[str, object]:
+    """Prepare plan, stages, topology and animation from saved models."""
+    plan_data = plan_section.build_context(plan, spec_definition)
+    return typing.cast(
+        dict[str, object],
+        _json_value(
+            {
+                "graphs": {
+                    "invocation_lineage": _graph_payload(plan_data["invocation_lineage_data"]),
+                    "invocation_style": plan_data["graph_style_data"],
+                },
+                "plan": {
+                    key: value
+                    for key, value in plan_data.items()
+                    if key not in {"stages", "invocation_lineage_data", "graph_style"}
+                },
+                "stages": plan_data["stages"],
+                "animation": data_lineage.build_context(spec_definition, plan),
+            }
+        ),
+    )
+
+
 def build_presentation_data(
     spec_definition: spec.Spec,
     plan: plan_module.ExecutionPlan,
@@ -109,70 +233,20 @@ def build_presentation_data(
     Returns:
         Versioned JSON-ready project, catalog, graph, plan, and animation data.
     """
-    import_context = (
-        python_imports.expose(project_root, src_path=src_path)
-        if project_root is not None
-        else contextlib.nullcontext()
+    overview = build_overview(spec_definition, build_manifest, features)
+    spec_data = build_spec_section(
+        spec_definition,
+        validate_spec=validate_spec,
+        inspection=inspection,
+        project_root=project_root,
+        src_path=src_path,
     )
-    with import_context:
-        spec_data = spec_section.build_context(
-            spec_section._build_context(spec_definition, False, project_root, inspection)
-        )
-    feature_data = feature_lineage.build_context(
-        spec.FeatureGraph(spec_definition, validate=validate_spec)
-    )
-    plan_data = plan_section.build_context(plan, spec_definition)
-    animation_data = data_lineage.build_context(spec_definition, plan)
-
-    execution_scope = (
-        "all features" if features is None else f"selected features: {', '.join(features)}"
-    )
-    result: ExplorerPresentationData = {
-        "format_version": EXPLORER_FORMAT_VERSION,
-        "project": {
-            "name": spec_definition.name,
-            "spec_version": spec_definition.spec_version,
-        },
-        "build": {
-            "built_at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
-            "build_version": (
-                build_manifest.build_version if build_manifest else build_models.BUILD_VERSION
-            ),
-            "uptimely_version": build_manifest.uptimely_version if build_manifest else None,
-            "features": build_manifest.features if build_manifest else features,
-            "spec_source": build_manifest.spec_source if build_manifest else None,
-            "code_language": (build_manifest.artifacts.code.language if build_manifest else None),
-        },
-        "scope": {
-            "label": execution_scope,
-            "features": features,
-            "is_scoped": features is not None,
-        },
-        "catalogs": {
-            "configuration": spec_data["configuration"],
-            "summary": spec_data["summary"],
-            "feature_dependencies": spec_data["feature_dependencies"],
-            "function_groups": spec_data["function_groups"],
-            "binding_contracts": {
-                name: dataclasses.asdict(contract)
-                for name, contract in operator_bindings.OPERATOR_BINDINGS.items()
-            },
-        },
-        "graphs": {
-            "feature_lineage": _graph_payload(feature_data["graph_data"]),
-            "feature_style": feature_data["graph_style_data"],
-            "invocation_lineage": _graph_payload(plan_data["invocation_lineage_data"]),
-            "invocation_style": plan_data["graph_style_data"],
-        },
-        "plan": {
-            key: value
-            for key, value in plan_data.items()
-            if key not in {"stages", "invocation_lineage_data", "graph_style"}
-        },
-        "stages": plan_data["stages"],
-        "animation": animation_data,
+    plan_data = build_plan_section(spec_definition, plan)
+    graphs = {
+        **typing.cast(dict[str, object], spec_data["graphs"]),
+        **typing.cast(dict[str, object], plan_data["graphs"]),
     }
-    return typing.cast(ExplorerPresentationData, _json_value(result))
+    return validate_presentation_data({**overview, **spec_data, **plan_data, "graphs": graphs})
 
 
 def validate_presentation_data(value: object) -> ExplorerPresentationData:

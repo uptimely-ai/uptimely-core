@@ -129,8 +129,8 @@ class InstalledImportsTest(unittest.TestCase):
         result = self.command("build", "--project-root", str(project), cwd=project)
         self.assertIn("Build files created", result.stdout)
         build = project / "artifacts" / "build"
-        snapshot = json.loads((build / "explorer.json").read_text(encoding="utf-8"))
-        self.assertEqual(snapshot["format_version"], 5)
+        manifest = json.loads((build / "build.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["artifacts"]["inspection"], "inspection.json")
         frontend = pathlib.Path(uptimely.__file__).parent / "explorer_frontend" / "static"
         self.assertTrue(frontend.resolve().is_relative_to(pathlib.Path(sys.prefix).resolve()))
         self.assertTrue((frontend / "index.html").is_file())
@@ -149,8 +149,10 @@ class InstalledImportsTest(unittest.TestCase):
         )
         self.assertTrue((exported / "js" / "lineage" / "feature_lineage.js").is_file())
         self.assertEqual(
-            json.loads((exported / "data" / "explorer.json").read_text(encoding="utf-8")),
-            snapshot,
+            json.loads((exported / "data" / "build.json").read_text(encoding="utf-8"))["build"][
+                "build_version"
+            ],
+            manifest["build_version"],
         )
         plan = json.loads((build / "plan.json").read_text(encoding="utf-8"))
         self.assertTrue(plan["invocations"])
