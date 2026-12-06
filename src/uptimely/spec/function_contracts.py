@@ -115,7 +115,7 @@ def check_return_annotation(role: ReturnRole, annotation: object) -> None:
 
 
 def validate_metadata(returns: ReturnRole | None, args: dict[str, str] | None) -> None:
-    """Validate explicit return and argument metadata at the authoring boundary."""
+    """Validate explicit return and argument metadata."""
     if returns is not None and returns not in RETURN_ROLES:
         raise ValueError(f"Unsupported return contract: {returns}")
     if args is not None and (

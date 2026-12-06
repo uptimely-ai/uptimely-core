@@ -57,16 +57,15 @@ class SpecSourceResolver:
         if json_spec is not None and yaml_spec is not None:
             raise ValueError("Specify only one JSON or YAML spec source")
 
-        if json_spec is not None:
-            json_path = pathlib.Path(json_spec)
-            if not json_path.is_absolute():
-                json_path = self.project_root / json_path
-            return JsonSpecSource(json_path)
-        if yaml_spec is not None:
-            yaml_path = pathlib.Path(yaml_spec)
-            if not yaml_path.is_absolute():
-                yaml_path = self.project_root / yaml_path
-            return YamlSpecSource(yaml_path)
+        explicit_source = json_spec if json_spec is not None else yaml_spec
+        if explicit_source is not None:
+            path = pathlib.Path(explicit_source)
+            if path.suffix.lower() == ".py":
+                raise ValueError(
+                    "Python Spec declarations are not supported. Use a JSON or YAML Spec."
+                )
+            path = self.project_root / path
+            return JsonSpecSource(path) if json_spec is not None else YamlSpecSource(path)
 
         json_path = self.project_root / paths.SPEC_JSON_ENTRY_FILE
         yaml_path = self.project_root / paths.SPEC_SOURCE_DIR

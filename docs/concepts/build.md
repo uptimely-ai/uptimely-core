@@ -21,11 +21,10 @@ Example of produced build artifacts:
 
 ![Uptimely execution plan](https://uptimely-public.s3.pl-waw.scw.cloud/uptimely-demo/uptimely-core/uptimely-artifacts.png)
 
-## Python spec serialization to json
+## Spec serialization
 
-If spec was authored in Pyhthon, to declrations are converted to json for the build bundle.
-
-When authored manually by json, simply copied to the bundle.
+YAML Specs are translated into the JSON document model during loading. JSON
+Specs are loaded directly. The build bundle stores the resulting JSON document.
 
 ## Operator compilation to invocations
 

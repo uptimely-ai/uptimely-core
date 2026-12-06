@@ -103,6 +103,26 @@ def test_spec_source_missing_source_error_is_not_cli_specific(tmp_path: pathlib.
     assert "--json-spec" not in str(error.value)
 
 
+@pytest.mark.parametrize(
+    ("option", "suffix"),
+    [
+        ("json_spec", ".py"),
+        ("yaml_spec", ".py"),
+        ("yaml_spec", ".PY"),
+    ],
+)
+def test_spec_source_rejects_python_declarations(
+    tmp_path: pathlib.Path,
+    option: str,
+    suffix: str,
+) -> None:
+    path = tmp_path / f"spec{suffix}"
+    path.write_text("def declarations():\n    return None\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Python Spec declarations are not supported"):
+        project_spec_source.SpecSourceResolver(tmp_path).resolve(**{option: path})
+
+
 @pytest.mark.parametrize("validate", [False, True])
 def test_json_source_forwards_validation_option(tmp_path: pathlib.Path, validate: bool) -> None:
     source = project_spec_source.SpecSourceResolver(tmp_path).resolve(json_spec=FIXTURE_SPEC)

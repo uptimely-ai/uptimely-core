@@ -3,6 +3,7 @@ import uptimely.compiler as compiler
 import uptimely.engine as engine
 import uptimely.inspector as inspector
 import uptimely.plan as execution_plan
+import uptimely.project as project
 import uptimely.spec as spec
 from uptimely.application import Params, ProjectConfig
 from uptimely.codebase.python import functions as function_metadata
@@ -75,3 +76,8 @@ def test_document_models_are_exported_from_focused_modules() -> None:
     assert spec_model.Resolution is dimension.Resolution
     assert spec_model.Argument is functions.Argument
     assert spec_model.SpecSource is document.SpecSource
+
+
+def test_python_source_spec_class_is_not_exported() -> None:
+    assert not hasattr(project, "PythonSource")
+    assert not hasattr(spec, "PythonSource")

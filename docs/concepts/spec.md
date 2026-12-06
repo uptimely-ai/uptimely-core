@@ -10,5 +10,5 @@ resources are:
 - **Profiles** define a grain, features, and operators with bindings to
   functions.
 
-A Spec can be authored in YAML, JSON, or Python. YAML supports splitting
-declarations across files, while Python can dynamically compose them.
+A Spec can be authored in YAML or JSON. YAML supports splitting declarations
+across files. Python functions implement the declarations' entrypoints.
