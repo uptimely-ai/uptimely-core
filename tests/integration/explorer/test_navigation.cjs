@@ -122,14 +122,14 @@ test("static test pages navigate to saved case details", async () => {
   assert.deepEqual(app.errors, []);
 });
 
-test("preserves migrated hash bookmarks and reports missing, incompatible or unknown data explicitly", async () => {
+test("preserves migrated hash bookmarks and reports missing, invalid or unknown data explicitly", async () => {
   const legacy = await boot({ hash: "#feature-lineage" });
   assert.equal(legacy.location.href, "https://example.test/docs/explorer/?view=lineage");
   const missing = await boot({ ok: false });
   assert.match(missing.elements["error-status"].textContent, /HTTP 404/);
   assert.match(missing.elements["error-status"].textContent, /uptimely build/);
-  const incompatible = await boot({ data: { format_version: 999 } });
-  assert.match(incompatible.elements["error-status"].textContent, /unsupported format/);
+  const invalid = await boot({ data: {} });
+  assert.match(invalid.elements["error-status"].textContent, /unsupported format/);
   const unknown = await boot({ view: "<unknown>" });
   assert.match(unknown.elements["error-status"].textContent, /Unknown Explorer page/);
   assert.equal(unknown.fetched.length, 0);

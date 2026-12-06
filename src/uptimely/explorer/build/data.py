@@ -13,7 +13,6 @@ SECTIONS: tuple[Section, ...] = ("build", "spec", "plan", "code", "runtime")
 class BuildData(typing.TypedDict):
     """Project identity, build metadata, and selected scope."""
 
-    format_version: typing.Literal[5]
     project: dict[str, object]
     build: presentation.ExplorerBuildData
     scope: dict[str, object]
@@ -56,9 +55,7 @@ def read_section(artifacts: bundle.BundleArtifacts, section: Section) -> dict[st
     if section == "build":
         return presentation.build_overview(artifacts.spec_definition, artifacts.manifest)
     if section == "spec":
-        return presentation.build_spec_section(
-            artifacts.spec_definition, validate_spec=False, include_inspection=False
-        )
+        return presentation.build_spec_section(artifacts.spec_definition, validate_spec=False)
     if section == "plan":
         return presentation.build_plan_section(artifacts.spec_definition, artifacts.execution_plan)
     if section == "code":

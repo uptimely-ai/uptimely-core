@@ -13,26 +13,24 @@ from uptimely import application, spec
 from uptimely.build import bundle
 from uptimely.explorer.build import data as build_data
 from uptimely.explorer.build import presentation
+from uptimely.inspector import spec as spec_inspector
 from uptimely.spec import operator_bindings
 
 
-def test_build_presentation_data_returns_versioned_json_structures(
+def test_build_sections_return_json_structures(
     example_bundle_factory: example_support.BundleFactory,
 ) -> None:
     bundle = example_bundle_factory(features=("health_signal_normalized",))
 
-    data = presentation.build_presentation_data(
-        bundle.spec_definition,
-        bundle.execution_plan,
-        features=["health_signal_normalized"],
-    )
-    serialized = json.dumps(data)
+    overview = presentation.build_overview(bundle.spec_definition, bundle.manifest)
+    data = presentation.build_spec_section(bundle.spec_definition)
+    plan = presentation.build_plan_section(bundle.spec_definition, bundle.execution_plan)
+    serialized = json.dumps(plan)
 
-    assert data["format_version"] == presentation.EXPLORER_FORMAT_VERSION
-    datetime.datetime.fromisoformat(data["build"]["built_at"])
-    assert data["project"]["name"] == bundle.spec_definition.name
-    assert data["scope"]["features"] == ["health_signal_normalized"]
-    assert data["scope"]["is_scoped"]
+    datetime.datetime.fromisoformat(overview["build"]["built_at"])
+    assert overview["project"]["name"] == bundle.spec_definition.name
+    assert overview["scope"]["features"] == ["health_signal_normalized"]
+    assert overview["scope"]["is_scoped"]
     assert data["catalogs"]["configuration"]
     assert data["catalogs"]["binding_contracts"] == {
         name: json.loads(json.dumps(dataclasses.asdict(contract)))
@@ -75,15 +73,15 @@ def test_build_presentation_data_returns_versioned_json_structures(
         "Cooling-pump telemetry and external workflow inputs for data centers"
     )
     assert data["graphs"]["feature_lineage"]["nodes"]
-    assert data["graphs"]["invocation_lineage"]["nodes"]
-    assert data["plan"]["stage_count"] == len(bundle.execution_plan.execution_stages)
-    assert data["stages"]
-    assert data["animation"]["stages"]
+    assert plan["graphs"]["invocation_lineage"]["nodes"]
+    assert plan["plan"]["stage_count"] == len(bundle.execution_plan.execution_stages)
+    assert plan["stages"]
+    assert plan["animation"]["stages"]
     merge_steps = [
-        step for stage in data["stages"] for step in stage["steps"] if step["role"] == "merge"
+        step for stage in plan["stages"] for step in stage["steps"] if step["role"] == "merge"
     ]
     merge_nodes = [
-        node for node in data["graphs"]["invocation_lineage"]["nodes"] if node["role"] == "merge"
+        node for node in plan["graphs"]["invocation_lineage"]["nodes"] if node["role"] == "merge"
     ]
     assert merge_steps
     assert merge_nodes
@@ -95,9 +93,9 @@ def test_build_presentation_data_returns_versioned_json_structures(
     assert all(step["role"] == "merge" and step["result"] == "target" for step in merge_steps)
     assert any(
         link["dependency_type"] == "fragment"
-        for link in data["graphs"]["invocation_lineage"]["links"]
+        for link in plan["graphs"]["invocation_lineage"]["links"]
     )
-    assert data["plan"]["invocation_role_counts"] == [
+    assert plan["plan"]["invocation_role_counts"] == [
         list(item) for item in bundle.execution_plan.count_per_role.items()
     ]
     assert "graph_data" not in serialized
@@ -124,33 +122,11 @@ def test_build_code_section_preserves_complete_function_example(
     )
 
 
-def test_individual_sections_match_presentation_from_saved_models(
-    pump_bundle: application.BuildBundle,
-) -> None:
-    with bundle.BundleStore(pump_bundle.project_root).read_artifacts() as artifacts:
-        overview = build_data.read_section(artifacts, "build")
-        spec_data = build_data.read_section(artifacts, "spec")
-        code = build_data.read_section(artifacts, "code")
-        plan = build_data.read_section(artifacts, "plan")
-    rebuilt = presentation.build_presentation_data(
-        pump_bundle.spec_definition,
-        pump_bundle.execution_plan,
-        features=pump_bundle.manifest.features,
-        build_manifest=pump_bundle.manifest,
-        inspection=pump_bundle.inspection,
-    )
-    catalogs = spec_data["catalogs"]
-    catalogs["configuration"]["functions"] = code["functions"]
-    catalogs["function_groups"] = code["function_groups"]
-    graphs = {**spec_data["graphs"], **plan["graphs"]}
-    assert {**overview, **spec_data, **plan, "catalogs": catalogs, "graphs": graphs} == rebuilt
-
-
 def test_presentation_follows_referenced_results_and_stage_order(
     pump_bundle: application.BuildBundle,
 ) -> None:
     execution_plan = pump_bundle.execution_plan
-    data = presentation.build_presentation_data(pump_bundle.spec_definition, execution_plan)
+    data = presentation.build_plan_section(pump_bundle.spec_definition, execution_plan)
     merge = next(
         invocation
         for invocation in execution_plan.invocations
@@ -178,9 +154,7 @@ def test_presentation_follows_referenced_results_and_stage_order(
 def test_topology_shows_logical_score_inputs_not_same_stage_dataframe_order(
     pump_bundle: application.BuildBundle,
 ) -> None:
-    data = presentation.build_presentation_data(
-        pump_bundle.spec_definition, pump_bundle.execution_plan
-    )
+    data = presentation.build_plan_section(pump_bundle.spec_definition, pump_bundle.execution_plan)
     topology = data["graphs"]["invocation_lineage"]
     nodes = {
         node["function_id"]: node
@@ -202,7 +176,9 @@ def test_topology_shows_logical_score_inputs_not_same_stage_dataframe_order(
     assert all((ratio["id"], delta["id"]) not in links for delta in deltas)
     assert set(score["dependency_ids"]) >= {node["id"] for node in [ratio, *deltas]}
 
-    feature_graph = data["graphs"]["feature_lineage"]
+    feature_graph = presentation.build_spec_section(pump_bundle.spec_definition)["graphs"][
+        "feature_lineage"
+    ]
     score_operator = next(
         node
         for node in feature_graph["nodes"]
@@ -216,22 +192,17 @@ def test_topology_shows_logical_score_inputs_not_same_stage_dataframe_order(
     } == {"bearing_temperature_delta", "vibration_delta", "pressure_flow_efficiency"}
 
 
-def test_presentation_captures_project_source_in_catalog_and_snapshot(
+def test_code_section_captures_project_source(
     pump_bundle: application.BuildBundle,
 ) -> None:
     assert analytics.__file__ is not None
     root = pathlib.Path(analytics.__file__).resolve().parents[1]
-    data = presentation.build_presentation_data(
-        pump_bundle.spec_definition, pump_bundle.execution_plan, project_root=root
-    )
-    serialized = json.loads(presentation.serialize_presentation_data(data))
-    function = serialized["catalogs"]["configuration"]["functions"]["pump_analytics:ratio"]
+    inspection = spec_inspector.SpecInspector.inspect(pump_bundle.spec_definition, root)
+    data = presentation.build_code_section(pump_bundle.spec_definition, inspection)
+    function = data["functions"]["pump_analytics:ratio"]
     assert function["source_origin"] == "project"
     assert (
-        serialized["catalogs"]["function_groups"]["calculate"]["pump_analytics:ratio"][
-            "source_origin"
-        ]
-        == "project"
+        data["function_groups"]["calculate"]["pump_analytics:ratio"]["source_origin"] == "project"
     )
 
 
@@ -242,17 +213,13 @@ def test_presentation_captures_installed_distribution_origin(
         "pump_analytics:ratio"
     ].entrypoint = "polars:thread_pool_size"
 
-    data = presentation.build_presentation_data(
-        pump_bundle.spec_definition, pump_bundle.execution_plan, project_root=tmp_path
-    )
-    serialized = json.loads(presentation.serialize_presentation_data(data))
-    function = serialized["catalogs"]["configuration"]["functions"]["pump_analytics:ratio"]
+    inspection = spec_inspector.SpecInspector.inspect(pump_bundle.spec_definition, tmp_path)
+    data = presentation.build_code_section(pump_bundle.spec_definition, inspection)
+    function = data["functions"]["pump_analytics:ratio"]
     assert function["source_origin"] == "third_party"
     assert function["source_distribution"] == "polars"
     assert (
-        serialized["catalogs"]["function_groups"]["calculate"]["pump_analytics:ratio"][
-            "source_origin"
-        ]
+        data["function_groups"]["calculate"]["pump_analytics:ratio"]["source_origin"]
         == "third_party"
     )
 
@@ -268,11 +235,10 @@ def test_reexport_uses_implementation_origin_not_local_module(
         "pump_analytics:ratio"
     ].entrypoint = "reexport_provenance_fixture:calculate"
 
-    data = presentation.build_presentation_data(
-        pump_bundle.spec_definition, pump_bundle.execution_plan, project_root=tmp_path
-    )
+    inspection = spec_inspector.SpecInspector.inspect(pump_bundle.spec_definition, tmp_path)
+    data = presentation.build_code_section(pump_bundle.spec_definition, inspection)
 
-    function = data["catalogs"]["configuration"]["functions"]["pump_analytics:ratio"]
+    function = data["functions"]["pump_analytics:ratio"]
     assert function["source_origin"] == "third_party"
     assert function["source_distribution"] == "polars"
 

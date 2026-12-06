@@ -1,7 +1,7 @@
 function sectionPayload(data, section) {
   if (!data) return data;
   if (section === "build") return {
-    format_version: data.format_version, project: data.project, build: data.build, scope: data.scope,
+    project: data.project, build: data.build, scope: data.scope,
   };
   if (section === "spec") return { catalogs: data.catalogs, graphs: data.graphs };
   if (section === "plan") return {

@@ -31,6 +31,8 @@ While the version is `0.x`, minor releases may include breaking changes.
 - Require build format version 8. Rebuild existing projects to load their bundles.
   Run and test reports containing older build manifests must also be regenerated.
 - Replace `GET /api/explorer` with the individual `/api/build` section endpoints.
+- Remove the combined Explorer presentation Python API and its snapshot format
+  marker from build data.
 - Rename the Spec JSON `actions` field to `operators`.
 - Rename the Python profile `actions` attribute and `ActionRole` type to
   `operators` and `OperatorRole`.

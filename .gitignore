@@ -3,7 +3,7 @@
 dist/
 build/
 !src/uptimely/build
-!src/uptimely/explorer/build/
+!src/uptimely/explorer/build
 *.egg-info/
 *.egg
 

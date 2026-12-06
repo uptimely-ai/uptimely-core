@@ -3,13 +3,10 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
-import pathlib
 import typing
 
 from uptimely.explorer.build.code import functions as code_functions
 from uptimely.inspector import models as inspection_models
-from uptimely.inspector import spec as spec_inspector
 from uptimely.spec import model as spec_model
 from uptimely.spec import operator_bindings, selectors
 
@@ -44,7 +41,6 @@ class ExplorerContext:
     configuration: dict[str, typing.Any]
     summary: ExplorerSummary
     feature_dependencies: list[dict[str, typing.Any]]
-    generated_at: str | None = None
 
 
 def build_context(
@@ -107,10 +103,7 @@ def _feature_data(
 
 def _build_context(
     spec_definition: spec_model.Spec,
-    include_generated_at: bool,
-    project_root: pathlib.Path | None = None,
     inspection: inspection_models.Inspection | None = None,
-    include_inspection: bool = True,
 ) -> ExplorerContext:
     """Build typed Explorer catalog data from a spec document model."""
     configuration = spec_definition.model_dump(mode="json", exclude_none=True)
@@ -162,9 +155,7 @@ def _build_context(
                     "grain_relationships": relationships,
                 }
             )
-    if include_inspection:
-        if inspection is None:
-            inspection = spec_inspector.SpecInspector.inspect(spec_definition, project_root)
+    if inspection is not None:
         inspection.validate_spec(spec_definition)
         code_functions.enrich_functions(function_definitions, inspection)
     (
@@ -220,14 +211,8 @@ def _build_context(
         for feature in operator.output_features
         if feature not in spec_definition.key_ids_by_profile[key[0]]
     ]
-    generated_at = (
-        datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-        if include_generated_at
-        else None
-    )
     return ExplorerContext(
         configuration=configuration,
         summary=summary,
         feature_dependencies=dependencies,
-        generated_at=generated_at,
     )
