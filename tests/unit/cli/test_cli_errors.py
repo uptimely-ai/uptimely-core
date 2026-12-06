@@ -37,6 +37,9 @@ def _write_empty_build(project_root: pathlib.Path) -> pathlib.Path:
     explorer_root = build_root / "explorer"
     explorer_root.mkdir(parents=True)
     (build_root / "spec.json").write_text("{}", encoding="utf-8")
+    (build_root / "inspection.json").write_text(
+        '{"inspection_version": 1, "functions": {}}', encoding="utf-8"
+    )
     (build_root / "execution_plan.json").write_text(
         json.dumps(
             {
@@ -57,6 +60,7 @@ def _write_empty_build(project_root: pathlib.Path) -> pathlib.Path:
         artifacts=application_module.BuildArtifactPaths(
             spec="spec.json",
             execution_plan="execution_plan.json",
+            inspection="inspection.json",
             code=packaging.CodeArtifacts(language="python"),
         ),
     )

@@ -11,10 +11,11 @@ import pydantic
 
 from uptimely.build import features
 from uptimely.codebase import packaging
+from uptimely.inspector import models as inspection_models
 from uptimely.plan import models as plan_models
 from uptimely.spec import model as spec_models
 
-BUILD_VERSION = 6
+BUILD_VERSION = 7
 
 
 class BuildArtifactPaths(pydantic.BaseModel):
@@ -24,6 +25,7 @@ class BuildArtifactPaths(pydantic.BaseModel):
 
     spec: str
     execution_plan: str
+    inspection: typing.Literal["inspection.json"]
     explorer: typing.Literal["explorer.json"] | None = None
     code: packaging.CodeArtifacts
 
@@ -88,6 +90,7 @@ class BuildArtifactPaths(pydantic.BaseModel):
             artifact_paths["code.requirements"] = requirements_file
         if self.explorer is not None:
             artifact_paths["explorer"] = pathlib.PurePosixPath(self.explorer)
+        artifact_paths["inspection"] = pathlib.PurePosixPath(self.inspection)
         return artifact_paths
 
 
@@ -143,3 +146,5 @@ class BuildBundle:
     source_path: pathlib.Path | None = None
     requirements_file: pathlib.Path | None = None
     explorer_path: pathlib.Path | None = None
+    inspection_path: pathlib.Path | None = None
+    inspection: inspection_models.Inspection | None = None

@@ -16,6 +16,7 @@ from uptimely.build import (
 from uptimely.project import (
     ARTIFACTS_DIR,
     BUILD_EXECUTION_PLAN_FILE,
+    BUILD_INSPECTION_FILE,
     BUILD_MANIFEST_FILE,
     BUILD_OUTPUT_DIR,
     BUILD_SPEC_FILE,
@@ -42,6 +43,7 @@ __all__ = [
     "Params",
     "Paths",
     "BUILD_EXECUTION_PLAN_FILE",
+    "BUILD_INSPECTION_FILE",
     "BUILD_MANIFEST_FILE",
     "BUILD_OUTPUT_DIR",
     "BUILD_VERSION",

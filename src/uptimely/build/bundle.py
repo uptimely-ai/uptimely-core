@@ -11,6 +11,8 @@ import pydantic
 
 from uptimely import spec
 from uptimely.codebase import packaging
+from uptimely.inspector import models as inspection_models
+from uptimely.inspector import serialization as inspection_serialization
 from uptimely.plan import models as plan_models
 from uptimely.plan import serialization as plan_serialization
 from uptimely.project import paths
@@ -113,10 +115,14 @@ class BundleStore:
             if manifest.artifacts.explorer is not None
             else None
         )
+        inspection_path = self._load_artifact_path(
+            bundle_root, manifest.artifacts.inspection, "file"
+        )
         spec_definition = self._load_spec_definition(
             spec_path, validate=validate, log_structure=log_structure
         )
         execution_plan = self._load_execution_plan(execution_plan_path)
+        inspection = self._load_inspection(inspection_path, spec_definition)
 
         return models.BuildBundle(
             project_root=self.root,
@@ -129,7 +135,21 @@ class BundleStore:
             source_path=source_path,
             requirements_file=requirements_file,
             explorer_path=explorer_path,
+            inspection_path=inspection_path,
+            inspection=inspection,
         )
+
+    def _load_inspection(
+        self, inspection_path: pathlib.Path, spec_definition: spec.Spec
+    ) -> inspection_models.Inspection:
+        try:
+            result = inspection_serialization.from_json(inspection_path)
+            result.validate_spec(spec_definition)
+            return result
+        except (OSError, UnicodeDecodeError, ValueError) as error:
+            raise errors.BuildError(
+                "invalid", f"cannot load inspection: {error}", self.root
+            ) from error
 
     @staticmethod
     def _resolve_bundle_path(bundle_root: pathlib.Path, relative_path: str) -> pathlib.Path:

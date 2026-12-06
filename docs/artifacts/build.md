@@ -8,6 +8,7 @@ artifacts/
     ├── build.json
     ├── spec.json
     ├── plan.json
+    ├── inspection.json
     ├── explorer.json
     ├── packages/
     │   └── project/
@@ -19,21 +20,21 @@ artifacts/
         └── pyproject.toml
 ```
 
-The build manifest names the Spec and plan artifacts. The plan includes each
+The build manifest names the Spec, plan and inspection artifacts. The plan includes each
 invocation's call data and semantic contract. See the [execution plan](execution-plan.md)
 reference for its contents.
 
 ## Build manifest
 
-`build.json` uses build format version `6`:
+`build.json` uses build format version `7`:
 
 | Field | Contents |
 | --- | --- |
-| `build_version` | Build format version. Only `6` is accepted. |
+| `build_version` | Build format version. Only `7` is accepted. |
 | `uptimely_version` | Uptimely package version that produced the build. |
 | `features` | Selected output feature IDs, or `null` for all features. |
 | `spec_source` | Original Spec source reference, or `null` when unavailable. |
-| `artifacts` | Locations of the Spec, execution plan, Explorer snapshot, and code. |
+| `artifacts` | Locations of the Spec, execution plan, inspection, Explorer snapshot, and code. |
 
 Artifact paths are relative to the build directory. They must stay inside it
 and cannot overlap. A successful build replaces the active bundle.
@@ -49,6 +50,7 @@ to the bundle and can be null when the corresponding artifact is absent.
   "artifacts": {
     "spec": "spec.json",
     "execution_plan": "plan.json",
+    "inspection": "inspection.json",
     "explorer": "explorer.json",
     "code": {
       "language": "python",
@@ -102,6 +104,21 @@ dependencies in the target environment. The generated `pyproject.toml` is
 runtime metadata, not an installable project or a lockfile. The build does not
 install dependencies. See [Python runtime preflight](../guides/python-setup.md#python-runtime-preflight)
 for what the Engine checks before execution.
+
+## Function inspection
+
+`inspection.json` records build-time Python inspection for each Spec function,
+keyed by function ID. `inspection_version` is `1`. Each entry includes the
+entrypoint and a status of `inspected`, `disabled`, or `unsupported_entrypoint`.
+Inspected entries contain a Python signature, formatted argument and return
+annotations, the docstring and source origin. Disabled entries are not imported
+for inspection. Inspection imports modules but does not call the functions.
+
+The source file is an absolute URI for the entrypoint module on the build
+machine and may not be usable on another machine. The source origin describes
+the callable's implementation, which can differ from the entrypoint module
+when a function is re-exported. A third-party origin can include a distribution
+name. Saved inspection data can be read without importing project code.
 
 ## Source paths and overrides
 

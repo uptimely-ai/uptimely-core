@@ -1,4 +1,5 @@
 import copy
+import inspect
 import json
 import types
 
@@ -8,8 +9,8 @@ from graphable import views
 
 from uptimely import plan as execution_plan
 from uptimely import spec
+from uptimely.codebase.python import inspection
 from uptimely.explorer import common
-from uptimely.explorer.build.code import functions as code_functions
 from uptimely.explorer.build.plan import data_lineage, invocation_lineage
 from uptimely.explorer.build.plan import presentation as plan_render
 from uptimely.explorer.build.spec import catalog as spec_render
@@ -375,13 +376,14 @@ def test_catalog_includes_actual_python_parameter_annotations(
     callable_inspection = types.SimpleNamespace(
         source_file="/tmp/test_functions.py",
         source_origin=types.SimpleNamespace(kind="project", distribution=None),
+        raw_signature=inspect.Signature(),
         display_signature=types.SimpleNamespace(
             args={"dataset": "pyarrow.Table"}, returns="pyarrow.RecordBatch"
         ),
         docstring=None,
     )
     monkeypatch.setattr(
-        code_functions.inspection.CallableInspection,
+        inspection.CallableInspection,
         "read",
         lambda *_: callable_inspection,
     )

@@ -8,6 +8,8 @@ import pathlib
 import typing
 
 from uptimely.explorer.build.code import functions as code_functions
+from uptimely.inspector import models as inspection_models
+from uptimely.inspector import spec as spec_inspector
 from uptimely.spec import model as spec_model
 from uptimely.spec import operator_bindings, selectors
 
@@ -107,6 +109,7 @@ def _build_context(
     spec_definition: spec_model.Spec,
     include_generated_at: bool,
     project_root: pathlib.Path | None = None,
+    inspection: inspection_models.Inspection | None = None,
 ) -> ExplorerContext:
     """Build typed Explorer catalog data from a spec document model."""
     configuration = spec_definition.model_dump(mode="json", exclude_none=True)
@@ -158,7 +161,10 @@ def _build_context(
                     "grain_relationships": relationships,
                 }
             )
-    code_functions.enrich_functions(function_definitions, project_root)
+    if inspection is None:
+        inspection = spec_inspector.SpecInspector.inspect(spec_definition, project_root)
+    inspection.validate_spec(spec_definition)
+    code_functions.enrich_functions(function_definitions, inspection)
     (
         fragment_features,
         calculated_features,

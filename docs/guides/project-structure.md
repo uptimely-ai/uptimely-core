@@ -38,6 +38,7 @@ project/
     │   ├── build.json
     │   ├── spec.json
     │   ├── plan.json
+    │   ├── inspection.json
     │   └── explorer.json
     └── run/
         ├── run.json
