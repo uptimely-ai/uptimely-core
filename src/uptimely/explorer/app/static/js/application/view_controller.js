@@ -27,18 +27,18 @@ const catalog = (name, highlight = false) => ({
   render: data => renderCatalog(data, name),
 });
 const content = render => data => ({ context: "", content: render(data) });
-const INFO_PAGE_TITLES = { plan: "Build info", "test-info": "Test info", info: "Run info" };
+const INFO_PAGE_TITLES = { build: "Build info", test: "Test info", run: "Run info" };
 const VIEWS = {
   home: {
     stylesheet: "dashboard", initialize: icons, load: loadDashboard,
     render: (data, homeData) => ({ context: "", content: dashboard(data, homeData) }),
   },
-  plan: { stylesheet: "engine", engine: true, initialize: icons, render: content(planInfo) },
-  "test-info": {
+  build: { stylesheet: "engine", engine: true, initialize: icons, render: content(planInfo) },
+  test: {
     stylesheet: "engine", engine: true, initialize: icons, load: loadTest,
     render: (data, test) => testInfoPage(test),
   },
-  "test-cases": {
+  cases: {
     stylesheet: "engine", engine: true, highlight: true,
     initialize: [...icons, initializer("highlight")], load: loadTestCases,
     initializePage: initializeTestCases,
@@ -55,7 +55,7 @@ const VIEWS = {
     initialize: [initializer("lineage", true), ...icons],
     render: data => lineage(data, false),
   },
-  topology: {
+  plan: {
     stylesheet: "lineage", lineageStyle: "invocation_style",
     initialize: [initializer("topology"), ...icons],
     render: data => lineage(data, true),
@@ -65,7 +65,7 @@ const VIEWS = {
     initialize: [...icons, initializer("animation", true)],
     render: animation,
   },
-  info: {
+  run: {
     stylesheet: "engine", engine: true, initialize: icons, load: loadInfo,
     render: (data, runData) => infoPage(runData, data.stages),
   },

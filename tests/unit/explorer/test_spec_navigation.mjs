@@ -30,8 +30,8 @@ const {
 const { dashboard, lineage, planInfo } = await import(pages);
 
 test("Build info uses the Gantt chart icon in navigation and has its own page title", () => {
-  const markup = shell({ project: {}, scope: {} }, "plan", "", "");
-  assert.match(markup, /href="\?view=plan"[^>]*>[\s\S]*?data-lucide="gantt-chart"[\s\S]*?Build/);
+  const markup = shell({ project: {}, scope: {} }, "build", "", "");
+  assert.match(markup, /href="\?view=build"[^>]*>[\s\S]*?data-lucide="gantt-chart"[\s\S]*?Build/);
   const content = planInfo({
     plan: {
       plan_version: 1, invocation_count: 0, function_count: 0, profile_count: 0,
@@ -996,7 +996,7 @@ test("dashboard shows build, test and run summaries without an analytics journey
       duration_seconds: 1.2, invocations: { first: {} }, profiles: { pump: {} },
     },
   });
-  assert.doesNotMatch(content, /View run information|href="\?view=info"/);
+  assert.doesNotMatch(content, /View run information|href="\?view=run"/);
   assert.equal((content.match(/<summary>Details<\/summary>/g) || []).length, 3);
   assert.match(content, /Uptimely version/);
   assert.match(content, /<h2>Build<\/h2><p class="dashboard-result-meta"><time datetime="2026-11-25T09:00:00\+03:00">2026-\d{2}-\d{2} \d{2}:\d{2}:\d{2}<\/time>/);
@@ -1279,7 +1279,7 @@ test("Spec navigation no longer links to the removed overview", () => {
 });
 
 test("main menu sections have headings and separator styling", async () => {
-  const markup = shell({ project: {}, scope: {} }, "plan", "", "");
+  const markup = shell({ project: {}, scope: {} }, "build", "", "");
   for (const [key, title] of [["spec", "Specification"], ["codebase", "Codebase"], ["build", "Build"], ["test", "Test"], ["execution", "Execution"]]) {
     assert.match(markup, new RegExp(`<section class="site-nav-group" aria-labelledby="nav-group-${key}">`));
     assert.match(markup, new RegExp(`<h2 class="site-nav-group-title" id="nav-group-${key}">${title}</h2>`));
@@ -1306,9 +1306,9 @@ test("main menu preserves link order and marks only the current page active", ()
   assert.deepEqual(routes, [
     ["profiles", "features", "signatures", "dimensions", "lineage"],
     ["functions"],
-    ["plan", "topology", "stages"],
-    ["test-info", "test-cases"],
-    ["info", "logs", "preview", "animation"],
+    ["build", "plan", "stages"],
+    ["test", "cases"],
+    ["run", "logs", "preview", "animation"],
   ]);
   assert.equal((markup.match(/aria-current="page"/g) || []).length, 1);
   assert.match(markup, /href="\?view=preview" aria-current="page"/);
@@ -1342,4 +1342,23 @@ test("bookmarks for the removed spec overview redirect to Features", () => {
   assert.equal(replacement.searchParams.get("view"), "features");
   assert.equal(replacement.hash, "");
   router.dispose();
+});
+
+test("renamed view URLs canonicalize previous info and topology routes", () => {
+  for (const [legacy, current] of [
+    ["info", "run"],
+    ["test-info", "test"],
+    ["test-cases", "cases"],
+    ["topology", "plan"],
+  ]) {
+    let replacement;
+    const browser = {
+      location: { href: `https://example.test/?view=${legacy}` },
+      history: { replaceState(state, title, url) { replacement = url; } },
+    };
+    const router = new Router(browser, () => {});
+    assert.equal(router.currentView(), current);
+    assert.equal(replacement.searchParams.get("view"), current);
+    router.dispose();
+  }
 });
