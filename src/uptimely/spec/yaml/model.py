@@ -478,7 +478,7 @@ class _OperatorBuilder:
         operator_model = spec_model.Operator(
             id=identifier,
             role="assembly",
-            is_workflow=declaration.is_workflow or compute_template.category == "workflow",
+            is_workflow=declaration.is_workflow,
             interface=spec_model.Interface(
                 inputs=[f"{selectors.FEATURE_PREFIX}{value}" for value in input_ids],
                 outputs=[f"{selectors.FEATURE_PREFIX}{value}" for value in output_ids],

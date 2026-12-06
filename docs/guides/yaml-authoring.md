@@ -132,8 +132,10 @@ Use `"$profiles.@.dataset"` to refer to the current profile. Explicit `input`
 bindings are also supported, with `input: '@'` selecting the current profile.
 Set `merge: default` to merge a fragment by grain. For a custom merge, provide
 its `function` and `args` under `merge`. `row_context` uses the same fields as
-the Spec JSON operator. Full JSON-shaped operator declarations are supported
-alongside the concise YAML form.
+the Spec JSON operator. Set `is_workflow: true` for an opaque workflow without
+dataframe inputs, a dataframe result, or a merge. Function categories are
+descriptive and do not select workflow behavior. Full JSON-shaped operator
+declarations are supported alongside the concise YAML form.
 
 ## Values and references
 

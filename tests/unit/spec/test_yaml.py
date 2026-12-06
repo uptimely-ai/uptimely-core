@@ -34,6 +34,11 @@ def decorated_export(value: str) -> None:
     pass
 
 
+@functions.function(returns="any", category="workflow")
+def decorated_workflow_category(value: str) -> None:
+    pass
+
+
 @functions.function(
     returns="dataframe",
     args={"dataset": "dataframe", "column": "column_name"},
@@ -111,6 +116,93 @@ profiles:
     assert function.args["value"].type == "string"
     assert function.validate_signature is True
     bindings.BindingInspection.inspect_spec(document)
+
+
+def test_workflow_classification_is_explicit_and_independent_of_category(
+    tmp_path: pathlib.Path,
+) -> None:
+    source = tmp_path / "spec.yaml"
+    source.write_text(
+        f"""
+functions:
+  named:
+    entrypoint: {__name__}:decorated_workflow_category
+    category: workflow
+    returns: any
+    args:
+      value: {{type: string}}
+profiles:
+  summary:
+    publish:
+      implicit:
+        function: {__name__}:decorated_workflow_category
+        args: {{value: first}}
+      explicitly_false:
+        function: {__name__}:decorated_workflow_category
+        is_workflow: false
+        args: {{value: second}}
+      named:
+        function: named
+        args: {{value: third}}
+      workflow:
+        function: {__name__}:decorated_export
+        is_workflow: true
+        args: {{value: fourth}}
+""",
+        encoding="utf-8",
+    )
+
+    document = yaml_spec.load_spec(source)
+    operators = document.profiles["summary"].operators
+    assert document.functions["decorated_workflow_category"].category == "workflow"
+    assert document.functions["named"].category == "workflow"
+    assert document.functions["decorated_export"].category == "export"
+    assert not operators["implicit"].is_workflow
+    assert not operators["explicitly_false"].is_workflow
+    assert not operators["named"].is_workflow
+    assert operators["workflow"].is_workflow
+    plan = compiler.Compiler().compile(document)
+    semantics = {
+        invocation.semantics.operator_id: invocation.semantics for invocation in plan.invocations
+    }
+    for name in ("implicit", "explicitly_false", "named"):
+        assert not semantics[name].is_workflow
+        assert not semantics[name].is_sink
+    assert semantics["workflow"].is_workflow
+    assert semantics["workflow"].is_sink
+
+
+@pytest.mark.parametrize("workflow", [False, True])
+def test_dataframe_category_does_not_imply_workflow(tmp_path: pathlib.Path, workflow: bool) -> None:
+    source = tmp_path / "spec.yaml"
+    source.write_text(
+        f"""
+functions:
+  transform:
+    entrypoint: {__name__}:custom_frame_transform
+    category: workflow
+    returns: dataframe
+    args:
+      dataset: {{type: dataframe}}
+profiles:
+  readings: {{}}
+  summary:
+    assembly:
+      calculate:
+        function: transform
+        input: readings
+        is_workflow: {str(workflow).lower()}
+        outputs: [value]
+""",
+        encoding="utf-8",
+    )
+
+    if workflow:
+        with pytest.raises(ValueError, match="Workflow cannot declare dataframe inputs"):
+            yaml_spec.load_spec(source)
+    else:
+        document = yaml_spec.load_spec(source)
+        assert not document.profiles["summary"].operators["calculate"].is_workflow
 
 
 def test_concise_operator_uses_explicit_decorated_argument_contract(

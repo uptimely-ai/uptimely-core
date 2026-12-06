@@ -36,6 +36,8 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 ### Breaking
 
+- Mark opaque YAML workflows with `is_workflow: true`. Function categories no
+  longer select workflow behavior.
 - Require build format version 8. Rebuild existing projects to load their bundles.
   Run and test reports containing older build manifests must also be regenerated.
 - Replace `GET /api/explorer` with the individual `/api/build` section endpoints.
