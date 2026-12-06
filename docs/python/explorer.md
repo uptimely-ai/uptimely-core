@@ -27,7 +27,7 @@ For user workflows, see the [Explorer guide](../concepts/explorer.md) and
       show_root_heading: true
       members: [create_app, serve_explorer]
 
-::: uptimely.explorer.export
+::: uptimely.explorer.export.static
     options:
       heading_level: 2
       show_root_heading: true
