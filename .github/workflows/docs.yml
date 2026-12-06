@@ -61,6 +61,10 @@ jobs:
             --alluredir=allure-results \
             --clean-alluredir
       - run: poetry run mkdocs build --site-dir site
+      - name: Verify published static Explorer
+        env:
+          UPTIMELY_STATIC_EXPORT_DIR: site/example
+        run: node --test tests/integration/explorer/test_published_export.cjs
       - name: Generate test report
         run: |
           npx --yes allure@3.33.0 awesome allure-results \

@@ -405,14 +405,9 @@ def test_build_saves_inspection_and_loads_it_without_project_imports(
     monkeypatch.delitem(sys.modules, "inspection_test_functions", raising=False)
     loaded = application.load_build_bundle(root)
     assert loaded.inspection == built.inspection
-    rebuilt_presentation = presentation.build_presentation_data(
-        loaded.spec_definition,
-        loaded.execution_plan,
-        project_root=root,
-        build_manifest=loaded.manifest,
-        inspection=loaded.inspection,
-    )
-    rebuilt = rebuilt_presentation["catalogs"]["configuration"]["functions"]["calculate"]
+    assert loaded.inspection is not None
+    code = presentation.build_code_section(loaded.spec_definition, loaded.inspection)
+    rebuilt = code["functions"]["calculate"]
     assert rebuilt["python_args"] == record.arguments
     assert rebuilt["doc"]["summary"] == record.docstring
     assert reads == ["read"]

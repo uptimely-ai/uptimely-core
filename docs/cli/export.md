@@ -2,7 +2,7 @@
 
 Export the packaged HTML, CSS, JavaScript, current build views, and latest
 run and test results for ordinary static HTTP hosting. The output can be a
-directory or a ZIP file. A `.zip` suffix selects archive output. The generated `config.js` uses a
+directory or a ZIP file. A `.zip` suffix selects archive output. The generated `config.js` uses
 relative URLs for the `data/build.json`, `spec.json`, `plan.json`, `code.json`,
 and `runtime.json` sections, so the export can live beneath a
 documentation site's path prefix. Run information, logs, and profile previews

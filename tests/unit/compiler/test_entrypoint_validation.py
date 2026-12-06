@@ -10,8 +10,8 @@ from support import examples as example_support
 from uptimely import application, compiler, spec
 from uptimely import plan as plan
 from uptimely.codebase.python import entrypoint as shared_entrypoint
-from uptimely.explorer.build.spec import catalog as spec_render
 from uptimely.inspector import BindingInspection
+from uptimely.inspector import spec as spec_inspector
 
 SPEC_PATH = example_support.EXAMPLES_ROOT / "artifacts/build/spec.json"
 
@@ -177,14 +177,14 @@ def test_compiler_summarizes_invocation_checks_once(
     assert not any(message.startswith("\nCompiler function:") for message in caplog.messages)
 
 
-def test_explorer_context_reports_unloadable_function_modules() -> None:
+def test_inspection_reports_unloadable_function_modules() -> None:
     spec_definition = spec.load_spec(SPEC_PATH)
     spec_definition.functions[
         "pump_analytics:ratio"
     ].entrypoint = "uptimely_test_missing_dependency:calculate"
 
     with pytest.raises(ModuleNotFoundError, match="uptimely_test_missing_dependency"):
-        spec_render._build_context(spec_definition, False)
+        spec_inspector.SpecInspector.inspect(spec_definition, None)
 
 
 def test_compiler_skips_disabled_signatures_without_changing_dependencies(

@@ -65,7 +65,7 @@ Tests that read files directly under `EXAMPLES_ROOT` must request the
 `@pytest.mark.usefixtures("example_projects")`. Do not read generated artifacts
 or check their existence during collection.
 
-Explorer presentation tests use `build_presentation_data(..., plan)` with an
+Explorer plan presentation tests use `build_plan_section(..., plan)` with an
 explicitly supplied plan. For unchanged examples, use
 `pump_bundle.execution_plan` alongside `pump_bundle.spec_definition`. For custom
 or changed workflow specs, compile explicitly and reuse that plan for

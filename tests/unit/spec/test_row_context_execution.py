@@ -103,7 +103,7 @@ def test_spec_plan_execution_and_presentation_preserve_context(
     assert not result.failures
     frame = result.datasets["observations"]
     assert frame.sort("timestamp")["result"].to_list() == [21, 11]
-    data = presentation.build_presentation_data(restored, compiled)
+    data = presentation.build_plan_section(restored, compiled)
     rendered_invocation = next(
         step
         for stage in data["stages"]
@@ -186,7 +186,7 @@ def test_spec_plan_and_batch_execution_preserve_context_and_arguments(
         datetime.datetime(2026, 1, 1),
     ]
 
-    data = presentation.build_presentation_data(restored_spec, restored_plan)
+    data = presentation.build_plan_section(restored_spec, restored_plan)
     step = next(
         step
         for stage in data["stages"]

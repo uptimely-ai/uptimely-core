@@ -2,8 +2,6 @@ import { AssetLoader } from "./asset_loader.js";
 import { Router } from "./history_router.js";
 import { getView, ViewController } from "./view_controller.js";
 
-const FORMAT_VERSION = 5;
-
 const PLAN_VIEWS = new Set(["build", "features", "profiles", "stages", "plan", "animation", "run"]);
 
 export async function loadExplorerData(configuration, fetchData, view) {
@@ -23,7 +21,7 @@ export async function loadExplorerData(configuration, fetchData, view) {
   const parts = Object.fromEntries(entries);
   const overview = parts.build;
   const spec = parts.spec;
-  if (!overview || overview.format_version !== FORMAT_VERSION || !overview.project || !overview.build
+  if (!overview || !overview.project || !overview.build
       || !overview.scope || !spec?.catalogs?.configuration || !spec.catalogs.summary || !spec.graphs
       || (sections.includes("plan") && (!parts.plan?.plan || !parts.plan.graphs || !Array.isArray(parts.plan.stages)
         || !Array.isArray(parts.plan.animation?.stages)))

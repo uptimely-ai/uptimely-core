@@ -29,7 +29,7 @@ def test_presentation_uses_saved_plan_without_recompiling(
         pytest.fail("A supplied plan must not be recompiled")
 
     monkeypatch.setattr(compiler.Compiler, "compile", fail_compile)
-    data = presentation.build_presentation_data(definition, supplied)
+    data = presentation.build_plan_section(definition, supplied)
 
     assert SAVED_PLAN_MARKER in json.dumps(data)
     assert plan_module.to_dict(supplied) == original
@@ -41,7 +41,7 @@ def test_topology_preserves_invocation_ids_from_the_supplied_plan(
 ) -> None:
     definition = pump_bundle.spec_definition
     compiled = pump_bundle.execution_plan
-    original = presentation.build_presentation_data(definition, compiled)
+    original = presentation.build_plan_section(definition, compiled)
     original_links = original["graphs"]["invocation_lineage"]["links"]
     old_id = original_links[0]["source"]
     new_id = "custom-invocation-id"
@@ -57,7 +57,7 @@ def test_topology_preserves_invocation_ids_from_the_supplied_plan(
         ],
     )
 
-    rebuilt = presentation.build_presentation_data(definition, supplied)
+    rebuilt = presentation.build_plan_section(definition, supplied)
     links = rebuilt["graphs"]["invocation_lineage"]["links"]
     assert {
         (

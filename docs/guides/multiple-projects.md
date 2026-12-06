@@ -47,7 +47,8 @@ Some amount of code repetition across independent projects is acceptable. When t
 ### Consolidating artifacts
 
 In this approach builds from multiple independent projects are combined in deployment.
-If needed, the master project can combine build artifacts such as specs, plans or explorer data to a centralized database.
+If needed, the master project can combine build artifacts such as Specs,
+plans, or inspection data in a centralized database.
 
 Each project can build and publish its own artifacts.
 

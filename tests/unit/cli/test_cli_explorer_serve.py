@@ -330,7 +330,9 @@ def test_app_serves_packaged_frontend_and_build_sections(tmp_path: pathlib.Path)
         assert status == 200
         assert headers["cache-control"] == "no-store"
         assert isinstance(json.loads(body), dict)
-    assert json.loads(_get(app, "/api/build")[1])["project"]["name"] == "Example project"
+    overview = json.loads(_get(app, "/api/build")[1])
+    assert set(overview) == {"project", "build", "scope"}
+    assert overview["project"]["name"] == "Example project"
 
 
 def test_apps_keep_project_artifacts_separate(

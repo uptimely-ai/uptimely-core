@@ -11,7 +11,7 @@ the Engine, and external frameworks can consume.
 3. Inspect enabled function bindings and validate implementation signatures
    against their declarative function templates.
 4. Compile the validated Spec and inspected metadata into an execution plan.
-5. Package the implementation and prepare bundle and Explorer artifacts.
+5. Package the implementation and publish the build artifacts.
 
 ## Build manifest
 
@@ -35,6 +35,6 @@ not perform implementation inspection.
 
 ## Explorer data
 
-The build process prepares explorer data artifact. It restructures data from spec and execution plan to be suitable for rendering.
-
-Function docstrings are parsed to show code documentation automatically.
+Explorer prepares views from the saved Spec, execution plan, and inspection
+data. Function docstrings from the inspection are used to show code
+documentation.

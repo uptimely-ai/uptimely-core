@@ -8,6 +8,7 @@ from support import examples as example_support
 
 from uptimely import compiler, spec
 from uptimely.explorer.build import presentation
+from uptimely.inspector import spec as spec_inspector
 
 SPEC_PATH = example_support.EXAMPLES_ROOT / "artifacts/build/spec.json"
 pytestmark = pytest.mark.usefixtures("example_projects")
@@ -41,8 +42,10 @@ def test_disabled_signature_does_not_import_entrypoint_module(
     invocation = next(
         item for item in compiled.invocations if item.semantics.function_id == function.id
     )
-    data = presentation.build_presentation_data(definition, compiled, project_root=tmp_path)
-    function_data = data["catalogs"]["configuration"]["functions"]["pump_analytics:ratio"]
+    inspection = spec_inspector.SpecInspector.inspect(definition, tmp_path)
+    code = presentation.build_code_section(definition, inspection)
+    data = presentation.build_plan_section(definition, compiled)
+    function_data = code["functions"]["pump_analytics:ratio"]
     step = next(
         step
         for stage in data["stages"]

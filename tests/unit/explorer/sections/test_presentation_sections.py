@@ -15,6 +15,7 @@ from uptimely.explorer.build.plan import data_lineage, invocation_lineage
 from uptimely.explorer.build.plan import presentation as plan_render
 from uptimely.explorer.build.spec import catalog as spec_render
 from uptimely.explorer.build.spec import feature_lineage
+from uptimely.inspector import spec as spec_inspector
 from uptimely.spec import model
 from uptimely.spec.feature_graph import feature_graph, models
 
@@ -327,7 +328,7 @@ def test_catalog_groups_callables_by_category_and_labels_each_operator_usage() -
         }
     )
 
-    context = spec_render.build_context(spec_render._build_context(definition, False))
+    context = spec_render.build_context(spec_render._build_context(definition))
     configuration = context["configuration"]
 
     assert set(context["function_groups"]) == {"Analysis", "Uncategorized"}
@@ -388,7 +389,8 @@ def test_catalog_includes_actual_python_parameter_annotations(
         lambda *_: callable_inspection,
     )
 
-    context = spec_render._build_context(definition, False)
+    inspected = spec_inspector.SpecInspector.inspect(definition, None)
+    context = spec_render._build_context(definition, inspection=inspected)
 
     function = context.configuration["functions"]["calculate"]
     assert function["python_args"] == {"dataset": "pyarrow.Table"}

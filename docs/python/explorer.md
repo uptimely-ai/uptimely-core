@@ -1,8 +1,8 @@
 # Explorer
 
 The Explorer displays a project Spec, its build provenance, and its execution
-plan. The functions below prepare and check the data used by the static
-Explorer. They do not build the project or run calculations.
+plan. The functions below prepare the data used by Explorer. They do not build
+the project or run calculations.
 
 The live API and static export derive individual build sections from saved
 artifacts.
@@ -15,12 +15,11 @@ For user workflows, see the [Explorer guide](../concepts/explorer.md) and
       heading_level: 2
       show_root_heading: true
       members:
-        - EXPLORER_FORMAT_VERSION
         - ExplorerBuildData
-        - ExplorerPresentationData
-        - build_presentation_data
-        - validate_presentation_data
-        - serialize_presentation_data
+        - build_overview
+        - build_spec_section
+        - build_plan_section
+        - build_code_section
 
 ## Serving and exporting
 

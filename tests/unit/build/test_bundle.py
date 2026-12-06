@@ -27,7 +27,6 @@ def test_default_spec_attribute() -> None:
         (application.DATA_DIR, "data"),
         (application.FUNCTIONS_DIR, "functions"),
         (application.ARTIFACTS_DIR, "artifacts"),
-        (application.EXPLORER_DATA_FILE, "artifacts/explorer.json"),
         (application.BUILD_OUTPUT_DIR, "artifacts/build"),
         (application.BUILD_MANIFEST_FILE, "artifacts/build/build.json"),
         (application.BUILD_SPEC_FILE, "artifacts/build/spec.json"),

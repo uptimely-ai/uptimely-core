@@ -44,7 +44,6 @@ def test_static_frontend_uses_packaged_assets_and_live_api() -> None:
     assert "textContent" in explorer
     assert "Loading Explorer data" in index
     assert "fetchData(url" in explorer
-    assert "data/explorer.json" not in explorer
     assert '["logs", "Log", "logs"]' in navigation
     assert "logs: {" in views
     assert "export function logsPage" in engine_pages

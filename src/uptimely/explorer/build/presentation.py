@@ -1,13 +1,10 @@
-"""Prepare versioned, JSON-ready presentation data for the Explorer."""
+"""Prepare JSON-ready presentation sections for the Explorer."""
 
 from __future__ import annotations
 
-import contextlib
 import dataclasses
-import datetime
 import enum
 import json
-import pathlib
 import typing
 
 import pydantic
@@ -20,10 +17,7 @@ from uptimely.explorer.build.plan import presentation as plan_section
 from uptimely.explorer.build.spec import catalog as spec_section
 from uptimely.explorer.build.spec import feature_lineage
 from uptimely.inspector import models as inspection_models
-from uptimely.project import python_imports
 from uptimely.spec import operator_bindings
-
-EXPLORER_FORMAT_VERSION = 5
 
 
 class ExplorerBuildData(typing.TypedDict):
@@ -35,20 +29,6 @@ class ExplorerBuildData(typing.TypedDict):
     features: list[str] | None
     spec_source: str | None
     code_language: str | None
-
-
-class ExplorerPresentationData(typing.TypedDict):
-    """Versioned data consumed by the Explorer frontend."""
-
-    format_version: typing.Literal[5]
-    project: dict[str, object]
-    build: ExplorerBuildData
-    scope: dict[str, object]
-    catalogs: dict[str, object]
-    graphs: dict[str, object]
-    plan: dict[str, object]
-    stages: list[dict[str, object]]
-    animation: dict[str, object]
 
 
 def _json_value(value: object) -> object:
@@ -84,25 +64,19 @@ def _graph_payload(value: object) -> dict[str, object]:
 
 def build_overview(
     spec_definition: spec.Spec,
-    manifest: build_models.BuildManifest | None,
-    features: list[str] | None = None,
+    manifest: build_models.BuildManifest,
 ) -> dict[str, object]:
     """Prepare project and build provenance from the saved build."""
-    selected = manifest.features if manifest is not None else features
+    selected = manifest.features
     return {
-        "format_version": EXPLORER_FORMAT_VERSION,
         "project": {"name": spec_definition.name, "spec_version": spec_definition.spec_version},
         "build": {
-            "built_at": (
-                manifest.built_at
-                if manifest is not None
-                else datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-            ),
-            "build_version": manifest.build_version if manifest else build_models.BUILD_VERSION,
-            "uptimely_version": manifest.uptimely_version if manifest else None,
+            "built_at": manifest.built_at,
+            "build_version": manifest.build_version,
+            "uptimely_version": manifest.uptimely_version,
             "features": selected,
-            "spec_source": manifest.spec_source if manifest else None,
-            "code_language": manifest.artifacts.code.language if manifest else None,
+            "spec_source": manifest.spec_source,
+            "code_language": manifest.artifacts.code.language,
         },
         "scope": {
             "label": (
@@ -118,23 +92,9 @@ def build_spec_section(
     spec_definition: spec.Spec,
     *,
     validate_spec: bool = True,
-    inspection: inspection_models.Inspection | None = None,
-    project_root: pathlib.Path | None = None,
-    src_path: pathlib.Path | None = None,
-    include_inspection: bool = True,
 ) -> dict[str, object]:
     """Prepare catalog and feature-lineage data from the saved Spec."""
-    import_context = (
-        python_imports.expose(project_root, src_path=src_path)
-        if include_inspection and inspection is None and project_root is not None
-        else contextlib.nullcontext()
-    )
-    with import_context:
-        spec_data = spec_section.build_context(
-            spec_section._build_context(
-                spec_definition, False, project_root, inspection, include_inspection
-            )
-        )
+    spec_data = spec_section.build_context(spec_section._build_context(spec_definition))
     feature_data = feature_lineage.build_context(
         spec.FeatureGraph(spec_definition, validate=validate_spec)
     )
@@ -147,8 +107,6 @@ def build_spec_section(
             for name, contract in operator_bindings.OPERATOR_BINDINGS.items()
         },
     }
-    if include_inspection:
-        catalogs["function_groups"] = spec_data["function_groups"]
     return typing.cast(
         dict[str, object],
         _json_value(
@@ -168,7 +126,7 @@ def build_code_section(
 ) -> dict[str, object]:
     """Prepare function metadata from the Spec and saved inspection."""
     data = spec_section.build_context(
-        spec_section._build_context(spec_definition, False, inspection=inspection)
+        spec_section._build_context(spec_definition, inspection=inspection)
     )
     return typing.cast(
         dict[str, object],
@@ -204,81 +162,3 @@ def build_plan_section(
             }
         ),
     )
-
-
-def build_presentation_data(
-    spec_definition: spec.Spec,
-    plan: plan_module.ExecutionPlan,
-    *,
-    features: list[str] | None = None,
-    validate_spec: bool = True,
-    project_root: pathlib.Path | None = None,
-    src_path: pathlib.Path | None = None,
-    build_manifest: build_models.BuildManifest | None = None,
-    inspection: inspection_models.Inspection | None = None,
-) -> ExplorerPresentationData:
-    """Prepare complete Explorer presentation data without writing files.
-
-    Args:
-        spec_definition: Project specification used for catalog labels and metadata.
-        plan: Compiled execution plan; analytical functions are not executed.
-        features: Selected output features, or ``None`` for all features.
-        validate_spec: Run semantic checks when building the feature graph.
-        project_root: Project directory used to identify project-owned source files.
-        src_path: Optional source directory, relative to the project root unless absolute.
-            Defaults to ``src``.
-        build_manifest: Manifest for the generated build, when available.
-        inspection: Precomputed function inspection results, when available.
-
-    Returns:
-        Versioned JSON-ready project, catalog, graph, plan, and animation data.
-    """
-    overview = build_overview(spec_definition, build_manifest, features)
-    spec_data = build_spec_section(
-        spec_definition,
-        validate_spec=validate_spec,
-        inspection=inspection,
-        project_root=project_root,
-        src_path=src_path,
-    )
-    plan_data = build_plan_section(spec_definition, plan)
-    graphs = {
-        **typing.cast(dict[str, object], spec_data["graphs"]),
-        **typing.cast(dict[str, object], plan_data["graphs"]),
-    }
-    return validate_presentation_data({**overview, **spec_data, **plan_data, "graphs": graphs})
-
-
-def validate_presentation_data(value: object) -> ExplorerPresentationData:
-    """Validate the versioned structure expected by the Explorer frontend."""
-    required_keys = {
-        "format_version",
-        "project",
-        "build",
-        "scope",
-        "catalogs",
-        "graphs",
-        "plan",
-        "stages",
-        "animation",
-    }
-    if not isinstance(value, dict):
-        raise ValueError("Explorer presentation data must be an object")
-    if (
-        set(value) != required_keys
-        or type(value.get("format_version")) is not int
-        or value["format_version"] != EXPLORER_FORMAT_VERSION
-    ):
-        raise ValueError("Explorer presentation data has an unsupported schema")
-    for key in ("project", "build", "scope", "catalogs", "graphs", "plan", "animation"):
-        if not isinstance(value[key], dict):
-            raise ValueError(f"Explorer presentation field {key!r} must be an object")
-    if not isinstance(value["stages"], list):
-        raise ValueError("Explorer presentation field 'stages' must be a list")
-    return typing.cast(ExplorerPresentationData, value)
-
-
-def serialize_presentation_data(data: ExplorerPresentationData) -> str:
-    """Validate and serialize an Explorer presentation snapshot."""
-    data = validate_presentation_data(data)
-    return json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False)
