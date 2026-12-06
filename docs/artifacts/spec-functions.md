@@ -25,9 +25,9 @@ Selectors not accepted as values.
 When enabled, binding inspection checks that the implementation accepts the
 declared arguments as keywords, has no undeclared required parameters, and that
 any available parameter and return annotations are compatible. The build passes
-inspected signatures to compilation for plan serialization. Explorer inspects
-the implementation signature to show its details. Neither check verifies
-calculated results. Dataframe input and output counts are derived from function
+inspected signatures to compilation for plan serialization. Explorer displays
+signature details saved during the build. Inspection does not verify calculated
+results. Dataframe input and output counts are derived from function
 declarations for Explorer presentation and are not stored in the Spec. See
 [Function contracts](../concepts/functions.md#functions-and-contracts) for the signature mapping,
 and the [Compiler](../concepts/compiler.md) page for validation details.
