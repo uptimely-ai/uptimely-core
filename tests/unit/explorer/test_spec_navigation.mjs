@@ -1267,7 +1267,7 @@ test("Spec navigation no longer links to the removed overview", () => {
 
 test("main menu sections have noninteractive titles and separator styling", async () => {
   const markup = shell({ project: {}, scope: {} }, "plan", "", "");
-  for (const [key, title] of [["spec", "Specification"], ["test", "Test"], ["plan", "Execution plan"], ["execution", "Run results"]]) {
+  for (const [key, title] of [["spec", "Specification"], ["codebase", "Codebase"], ["build", "Build"], ["test", "Test"], ["execution", "Execution"]]) {
     assert.match(markup, new RegExp(`<section class="site-nav-group" aria-labelledby="nav-group-${key}">`));
     assert.match(markup, new RegExp(`<h2 class="site-nav-group-title" id="nav-group-${key}">${title}</h2>`));
     assert.doesNotMatch(markup, new RegExp(`<a[^>]*aria-label="${title}"`));
@@ -1294,8 +1294,8 @@ test("main menu preserves link order and marks only the current page active", ()
   assert.deepEqual(routes, [
     ["profiles", "features", "signatures", "dimensions", "lineage"],
     ["functions"],
-    ["test-info", "test-cases"],
     ["plan", "topology", "stages"],
+    ["test-info", "test-cases"],
     ["info", "logs", "preview", "animation"],
   ]);
   assert.equal((markup.match(/aria-current="page"/g) || []).length, 1);

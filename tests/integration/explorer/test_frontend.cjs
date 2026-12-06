@@ -2,24 +2,27 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 const { sampleData, moduleAt } = require("./helpers/frontend.cjs");
 
-test("navigation shows model, plan and run results with project identity and build badge", async () => {
+test("navigation separates specification and codebase from build, tests and execution", async () => {
   const { shell } = await moduleAt("rendering/shared_markup.js");
   const data = sampleData();
   const html = shell(data, "functions", "", "");
-  for (const section of ["Specification sections", "Execution plan sections", "Run results sections"]) assert.ok(html.includes(section));
+  for (const section of ["Specification sections", "Codebase sections", "Build sections", "Test sections", "Execution sections"]) assert.ok(html.includes(section));
   assert.match(html, /id="explorer-navigation"/);
   assert.match(html, /nav-label-toggle/);
   assert.match(html, /href="\?view=functions" aria-current="page"/);
-  const specNavigation = html.match(/aria-label="Specification sections">([^]*?)<\/div>/)[1];
-  assert.deepEqual([...specNavigation.matchAll(/<span>([^<]+)<\/span>/g)].map(match => match[1]),
+  const specificationNavigation = html.match(/aria-label="Specification sections">([^]*?)<\/div>/)[1];
+  assert.deepEqual([...specificationNavigation.matchAll(/<span>([^<]+)<\/span>/g)].map(match => match[1]),
     ["Profiles", "Features", "Signatures", "Dimensions", "Lineage"]);
-  const codebaseNavigation = html.match(/aria-label="CODEBASE sections">([^]*?)<\/div>/)[1];
+  const codebaseNavigation = html.match(/aria-label="Codebase sections">([^]*?)<\/div>/)[1];
   assert.deepEqual([...codebaseNavigation.matchAll(/<span>([^<]+)<\/span>/g)].map(match => match[1]),
     ["Functions"]);
-  assert.match(specNavigation, /icon--features[^>]*data-lucide="hash"/);
-  assert.match(specNavigation, /icon--profiles[^>]*data-lucide="layers-2"/);
-  assert.match(specNavigation, /icon--dimensions[^>]*data-lucide="axis-3d"/);
-  assert.match(specNavigation, /icon--signatures[^>]*data-lucide="variable"/);
+  const buildNavigation = html.match(/aria-label="Build sections">([^]*?)<\/div>/)[1];
+  assert.deepEqual([...buildNavigation.matchAll(/<span>([^<]+)<\/span>/g)].map(match => match[1]),
+    ["Overview", "Plan", "Stages"]);
+  assert.match(specificationNavigation, /icon--features[^>]*data-lucide="hash"/);
+  assert.match(specificationNavigation, /icon--profiles[^>]*data-lucide="layers-2"/);
+  assert.match(specificationNavigation, /icon--dimensions[^>]*data-lucide="axis-3d"/);
+  assert.match(specificationNavigation, /icon--signatures[^>]*data-lucide="variable"/);
   assert.match(codebaseNavigation, /icon--functions[^>]*data-lucide="square-function"/);
   assert.match(html, /icon--invocation-lineage[^>]*data-lucide="layout-arrow-right"/);
   assert.match(html, /icon--data-lineage[^>]*data-lucide="monitor-play"/);

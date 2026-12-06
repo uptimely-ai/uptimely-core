@@ -246,17 +246,17 @@ export function shell(data, view, context, content) {
       ["dimensions", "Dimensions", "dimensions"],
       ["lineage", "Lineage", "feature-lineage"],
     ]],
-    ["codebase", "CODEBASE", [
+    ["codebase", "Codebase", [
       ["functions", "Functions", "functions"],
+    ]],
+    ["build", "Build", [
+      ["plan", "Overview", "overview"], ["topology", "Plan", "invocation-lineage"],
+      ["stages", "Stages", "stages"],
     ]],
     ["test", "Test", [
       ["test-info", "Info", "test"], ["test-cases", "Cases", "cases"],
     ]],
-    ["plan", "Execution plan", [
-      ["plan", "Overview", "overview"], ["topology", "Topology", "invocation-lineage"],
-      ["stages", "Stages", "stages"],
-    ]],
-    ["execution", "Run results", [
+    ["execution", "Execution", [
       ["info", "Info", "execution"], ["logs", "Log", "logs"],
       ["preview", "Preview", "preview"],
       ["animation", "Animation", "data-lineage"],
