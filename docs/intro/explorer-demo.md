@@ -4,7 +4,7 @@
 
 The project's demo web explorer is created from the repository's [Data center cooling pump example](https://github.com/uptimely-ai/uptimely-core/tree/main/example).
 
-Explorer consists of web server and front end. This particular demo Explorer is created as a frontend snapshot, so it rans as a static website of only html javascript.
+The demo is a static export of the Explorer frontend and saved data. It does not require the Explorer server.
 
 ## Run explorer
 
