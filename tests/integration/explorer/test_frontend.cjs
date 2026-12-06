@@ -2,11 +2,13 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 const { sampleData, moduleAt } = require("./helpers/frontend.cjs");
 
-test("navigation separates specification and codebase from build, tests and execution", async () => {
+test("build, specification, codebase and plan are separate navigation groups", async () => {
   const { shell } = await moduleAt("rendering/shared_markup.js");
   const data = sampleData();
   const html = shell(data, "functions", "", "");
-  for (const section of ["Specification sections", "Codebase sections", "Build sections", "Test sections", "Execution sections"]) assert.ok(html.includes(section));
+  for (const section of ["Build sections", "Specification sections", "Codebase sections", "Plan sections", "Test sections", "Execution sections"]) {
+    assert.ok(html.includes(section));
+  }
   assert.match(html, /id="explorer-navigation"/);
   assert.match(html, /nav-label-toggle/);
   assert.match(html, /href="\?view=functions" aria-current="page"/);
@@ -18,7 +20,10 @@ test("navigation separates specification and codebase from build, tests and exec
     ["Functions"]);
   const buildNavigation = html.match(/aria-label="Build sections">([^]*?)<\/div>/)[1];
   assert.deepEqual([...buildNavigation.matchAll(/<span>([^<]+)<\/span>/g)].map(match => match[1]),
-    ["Build", "Plan", "Stages"]);
+    ["Build"]);
+  const planNavigation = html.match(/aria-label="Plan sections">([^]*?)<\/div>/)[1];
+  assert.deepEqual([...planNavigation.matchAll(/<span>([^<]+)<\/span>/g)].map(match => match[1]),
+    ["Plan", "Stages"]);
   const testNavigation = html.match(/aria-label="Test sections">([^]*?)<\/div>/)[1];
   assert.match(testNavigation, />Test<\/span>/);
   const executionNavigation = html.match(/aria-label="Execution sections">([^]*?)<\/div>/)[1];
@@ -28,7 +33,7 @@ test("navigation separates specification and codebase from build, tests and exec
   assert.match(specificationNavigation, /icon--dimensions[^>]*data-lucide="axis-3d"/);
   assert.match(specificationNavigation, /icon--signatures[^>]*data-lucide="variable"/);
   assert.match(codebaseNavigation, /icon--functions[^>]*data-lucide="square-function"/);
-  assert.match(html, /icon--invocation-lineage[^>]*data-lucide="layout-arrow-right"/);
+  assert.match(planNavigation, /icon--invocation-lineage[^>]*data-lucide="layout-arrow-right"/);
   assert.match(html, /icon--data-lineage[^>]*data-lucide="monitor-play"/);
   assert.match(html, /href="\?view=test"[^]*?icon--test nav-icon" data-lucide="flask-conical"/);
   assert.match(html, /href="\?view=run"[^]*?icon--execution nav-icon" data-lucide="play"/);
