@@ -14,6 +14,14 @@ Open <http://127.0.0.1:8001/>
 The home page shows build provenance and the latest saved test and run
 summaries.
 
+The live server provides interactive API documentation at
+<http://127.0.0.1:8001/docs>, alternative documentation at
+<http://127.0.0.1:8001/redoc>, and the OpenAPI schema at
+<http://127.0.0.1:8001/openapi.json>. These are not part of static exports.
+The interactive documentation loads its UI assets from public CDNs.
+The API has no authentication and exposes saved artifacts. Bind the server
+only to a trusted interface.
+
 
 ## Show test and run details
 

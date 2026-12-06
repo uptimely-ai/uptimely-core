@@ -48,7 +48,10 @@ def create_app(project_root: pathlib.Path) -> fastapi.FastAPI:
 
     static_root = explorer_frontend.static_root()
 
-    app = fastapi.FastAPI()
+    app = fastapi.FastAPI(
+        title="Uptimely Explorer API",
+        description="Read the project's saved build, test, and run artifacts.",
+    )
     app.include_router(build_api.create_router(project_root))
     app.include_router(test_api.create_router(project_root))
     app.include_router(run_api.create_router(project_root))

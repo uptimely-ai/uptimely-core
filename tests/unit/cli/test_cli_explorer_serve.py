@@ -129,6 +129,43 @@ def test_frontend_assets_require_cache_revalidation(tmp_path: pathlib.Path, path
     assert "etag" in headers
 
 
+def test_api_documentation_describes_explorer_endpoints(tmp_path: pathlib.Path) -> None:
+    app = explorer_server.create_app(tmp_path)
+    for path in ("/docs", "/redoc"):
+        status, body, _ = _get(app, path)
+        assert status == 200
+        assert b"/openapi.json" in body
+
+    status, body, _ = _get(app, "/openapi.json")
+    assert status == 200
+    schema = json.loads(body)
+    assert schema["info"]["title"] == "Uptimely Explorer API"
+    assert set(schema["paths"]) == {
+        "/api/explorer",
+        "/api/explorer/export",
+        "/api/test",
+        "/api/test/cases/{profile}",
+        "/api/run",
+        "/api/run/preview/{profile_id}",
+        "/api/run/logs",
+    }
+    build = schema["paths"]["/api/explorer"]["get"]
+    assert build["responses"]["200"]["content"]["application/json"]["schema"]["$ref"].endswith(
+        "/ExplorerPresentationData"
+    )
+    assert "stages" in schema["components"]["schemas"]["ExplorerPresentationData"]["properties"]
+    assert (
+        schema["paths"]["/api/run/logs"]["get"]["responses"]["200"]["content"]["application/json"][
+            "schema"
+        ]["type"]
+        == "array"
+    )
+    export = schema["paths"]["/api/explorer/export"]["get"]["responses"]["200"]["content"]
+    assert export == {"application/zip": {"schema": {"type": "string", "format": "binary"}}}
+    case_parameters = schema["paths"]["/api/test/cases/{profile}"]["get"]["parameters"]
+    assert any(item["name"] == "started_at" and item["required"] for item in case_parameters)
+
+
 def test_run_api_reads_fresh_metadata_previews_and_logs(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

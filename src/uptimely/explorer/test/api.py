@@ -2,10 +2,12 @@
 
 import datetime
 import pathlib
+import typing
 
 import fastapi
 import fastapi.responses
 
+from uptimely.test import models as test_models
 from uptimely.test import store as test_store
 
 
@@ -18,10 +20,18 @@ def create_router(project_root: pathlib.Path) -> fastapi.APIRouter:
     Returns:
         Router bound to the project.
     """
-    router = fastapi.APIRouter()
+    router = fastapi.APIRouter(tags=["Test"])
 
-    @router.get("/api/test", include_in_schema=False)
+    @router.get(
+        "/api/test",
+        response_model=test_models.TestReport,
+        responses={
+            404: {"description": "No saved test report is available."},
+            503: {"description": "The saved test report could not be read."},
+        },
+    )
     def test_data() -> fastapi.responses.Response:
+        """Read the latest saved test report."""
         try:
             report = test_store.TestStore(project_root).read_report()
         except FileNotFoundError as error:
@@ -38,8 +48,23 @@ def create_router(project_root: pathlib.Path) -> fastapi.APIRouter:
             headers={"Cache-Control": "no-store"},
         )
 
-    @router.get("/api/test/cases/{profile}", include_in_schema=False)
-    def test_cases(profile: str, started_at: datetime.datetime) -> fastapi.responses.Response:
+    @router.get(
+        "/api/test/cases/{profile}",
+        response_model=dict[str, test_models.OperatorCaseArtifacts],
+        responses={
+            404: {"description": "The profile has no saved test cases."},
+            409: {"description": "The requested test is no longer the latest test."},
+            503: {"description": "The saved test cases could not be read."},
+        },
+    )
+    def test_cases(
+        profile: str,
+        started_at: typing.Annotated[
+            datetime.datetime,
+            fastapi.Query(description="Start time from the latest test report."),
+        ],
+    ) -> fastapi.responses.Response:
+        """Read saved case details for a profile."""
         tests = test_store.TestStore(project_root)
         try:
             report = tests.read_report()

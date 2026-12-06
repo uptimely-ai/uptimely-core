@@ -8,6 +8,7 @@ from collections import abc
 import fastapi
 import fastapi.responses
 
+from uptimely.run import models as run_models
 from uptimely.run import store as run_store
 
 
@@ -39,23 +40,60 @@ def create_router(project_root: pathlib.Path) -> fastapi.APIRouter:
     Returns:
         Router bound to the project.
     """
-    router = fastapi.APIRouter()
+    router = fastapi.APIRouter(tags=["Run"])
     runs = run_store.RunStore(project_root)
 
-    @router.get("/api/run", include_in_schema=False)
+    @router.get(
+        "/api/run",
+        response_model=run_models.RunManifest,
+        responses={
+            404: {"description": "No saved run is available."},
+            503: {"description": "The saved run could not be read."},
+        },
+    )
     def run_data() -> fastapi.responses.Response:
+        """Read the latest saved run manifest."""
         return _read_run(lambda: runs.read_manifest().model_dump_json())
 
-    @router.get("/api/run/preview/{profile_id}", include_in_schema=False)
-    def run_preview(profile_id: str, run_id: str | None = None) -> fastapi.responses.Response:
+    @router.get(
+        "/api/run/preview/{profile_id}",
+        response_model=run_models.ProfilePreview,
+        responses={
+            404: {"description": "The run or profile preview was not found."},
+            409: {"description": "The requested run is no longer the latest run."},
+            503: {"description": "The saved preview could not be read."},
+        },
+    )
+    def run_preview(
+        profile_id: str,
+        run_id: typing.Annotated[
+            str | None, fastapi.Query(description="Run ID from the latest manifest.")
+        ] = None,
+    ) -> fastapi.responses.Response:
+        """Read a saved profile preview."""
         return _read_run(lambda: runs.read_preview(profile_id, run_id=run_id).model_dump_json())
 
-    @router.get("/api/run/logs", include_in_schema=False)
+    @router.get(
+        "/api/run/logs",
+        response_model=list[run_models.LogEntry],
+        responses={
+            404: {"description": "No saved run is available."},
+            409: {"description": "The requested run is no longer the latest run."},
+            503: {"description": "The saved logs could not be read."},
+        },
+    )
     def run_logs(
-        run_id: str | None = None,
-        offset: typing.Annotated[int, fastapi.Query(ge=0)] = 0,
-        limit: typing.Annotated[int, fastapi.Query(ge=1, le=1000)] = 1000,
+        run_id: typing.Annotated[
+            str | None, fastapi.Query(description="Run ID from the latest manifest.")
+        ] = None,
+        offset: typing.Annotated[
+            int, fastapi.Query(ge=0, description="Number of log entries to skip.")
+        ] = 0,
+        limit: typing.Annotated[
+            int, fastapi.Query(ge=1, le=1000, description="Maximum number of entries to return.")
+        ] = 1000,
     ) -> fastapi.responses.Response:
+        """Read a page of saved run logs."""
         return _read_run(
             lambda: json.dumps(
                 [
