@@ -46,6 +46,7 @@ allure-report/
 Thumbs.db
 
 *.html
+!src/uptimely/explorer_frontend/static/index.html
 artifacts/*.html
 artifacts/.build.lock
 example/artifacts/output/

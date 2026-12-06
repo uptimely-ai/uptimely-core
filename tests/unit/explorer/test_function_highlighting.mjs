@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { initializeHighlighting } from "../../../src/uptimely/explorer/app/static/js/catalogs/function_highlighting.js";
+import { initializeHighlighting } from "../../../src/uptimely/explorer_frontend/static/js/catalogs/function_highlighting.js";
 
 function container(childNodes = [], nodeType = 1) {
   return {

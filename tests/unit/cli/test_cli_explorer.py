@@ -9,7 +9,7 @@ import pytest
 from starlette.types import ASGIApp
 from support import examples as example_support
 
-from uptimely import application, compiler
+from uptimely import application, compiler, explorer_frontend
 from uptimely.cli import cli, explorer
 from uptimely.explorer import server as explorer_server
 from uptimely.project import spec_source
@@ -100,7 +100,7 @@ def test_explorer_serves_packaged_frontend_without_building(
 
     def serve_and_check_assets(app: ASGIApp, host: str, port: int) -> None:
         served.append((built_project, "127.0.0.1", 0, "all features"))
-        static_root = pathlib.Path(explorer_server.__file__).parent / "app" / "static"
+        static_root = explorer_frontend.static_root()
         assert app.routes[-1].app.directory == str(static_root)
         with application.build_lock(built_project, exclusive=True, wait=False):
             pass

@@ -35,5 +35,5 @@ repos:
         entry: node --test tests/integration/explorer/*.cjs tests/unit/explorer/*.mjs
         language: system
         stages: [pre-commit]
-        files: '^(src/uptimely/explorer/app/static/js/.*\.js|tests/integration/explorer/.*\.cjs|tests/unit/explorer/.*\.mjs)$'
+        files: '^(src/uptimely/explorer_frontend/static/js/.*\.js|tests/integration/explorer/.*\.cjs|tests/unit/explorer/.*\.mjs)$'
         pass_filenames: false

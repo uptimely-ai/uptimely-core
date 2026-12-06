@@ -1,5 +1,6 @@
 """Run against built wheels in a clean virtualenv, without pytest's conftest."""
 
+import asyncio
 import importlib.metadata
 import json
 import os
@@ -12,10 +13,53 @@ import tempfile
 import unittest
 
 import installed_analytics
+from starlette.types import ASGIApp, Message, Scope
 
 import uptimely
+from uptimely.explorer import server as explorer_server
 
 REPOSITORY_ROOT = pathlib.Path(__file__).resolve().parents[2]
+
+
+def _get(app: ASGIApp, path: str) -> tuple[int, bytes]:
+    async def request() -> tuple[int, bytes]:
+        messages: list[Message] = []
+        request_sent = False
+
+        async def receive() -> Message:
+            nonlocal request_sent
+            if request_sent:
+                return {"type": "http.disconnect"}
+            request_sent = True
+            return {"type": "http.request", "body": b"", "more_body": False}
+
+        async def send(message: Message) -> None:
+            messages.append(message)
+
+        scope: Scope = {
+            "type": "http",
+            "asgi": {"version": "3.0", "spec_version": "2.4"},
+            "http_version": "1.1",
+            "method": "GET",
+            "scheme": "http",
+            "path": path,
+            "raw_path": path.encode(),
+            "query_string": b"",
+            "root_path": "",
+            "headers": [],
+            "client": ("127.0.0.1", 1234),
+            "server": ("127.0.0.1", 8001),
+        }
+        await app(scope, receive, send)
+        start = next(message for message in messages if message["type"] == "http.response.start")
+        body = b"".join(
+            message.get("body", b"")
+            for message in messages
+            if message["type"] == "http.response.body"
+        )
+        return start["status"], body
+
+    return asyncio.run(request())
 
 
 class InstalledImportsTest(unittest.TestCase):
@@ -87,11 +131,27 @@ class InstalledImportsTest(unittest.TestCase):
         build = project / "artifacts" / "build"
         snapshot = json.loads((build / "explorer.json").read_text(encoding="utf-8"))
         self.assertEqual(snapshot["format_version"], 5)
-        frontend = pathlib.Path(uptimely.__file__).parent / "explorer" / "app" / "static"
+        frontend = pathlib.Path(uptimely.__file__).parent / "explorer_frontend" / "static"
+        self.assertTrue(frontend.resolve().is_relative_to(pathlib.Path(sys.prefix).resolve()))
         self.assertTrue((frontend / "index.html").is_file())
         self.assertTrue((frontend / "css" / "explorer.css").is_file())
         self.assertTrue((frontend / "js" / "lineage" / "feature_lineage.js").is_file())
         self.assertTrue((frontend / "css" / "lineage.css").is_file())
+        app = explorer_server.create_app(project)
+        for path in ("/", "/css/explorer.css", "/js/lineage/feature_lineage.js"):
+            status, body = _get(app, path)
+            self.assertEqual(status, 200, path)
+            self.assertTrue(body, path)
+        exported = self.root / "explorer-export"
+        self.command("export", str(project), "--output", str(exported))
+        self.assertEqual(
+            (exported / "index.html").read_bytes(), (frontend / "index.html").read_bytes()
+        )
+        self.assertTrue((exported / "js" / "lineage" / "feature_lineage.js").is_file())
+        self.assertEqual(
+            json.loads((exported / "data" / "explorer.json").read_text(encoding="utf-8")),
+            snapshot,
+        )
         plan = json.loads((build / "plan.json").read_text(encoding="utf-8"))
         self.assertTrue(plan["invocations"])
         deployment = self.root / "deployed-pump-analytics"

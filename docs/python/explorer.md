@@ -21,6 +21,12 @@ For user workflows, see the [Explorer guide](../concepts/explorer.md) and
 
 ## Serving and exporting
 
+::: uptimely.explorer_frontend
+    options:
+      heading_level: 2
+      show_root_heading: true
+      members: [static_root]
+
 ::: uptimely.explorer.server
     options:
       heading_level: 2

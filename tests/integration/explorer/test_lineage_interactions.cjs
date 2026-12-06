@@ -4,7 +4,7 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 
-const scriptDirectory = path.resolve(__dirname, '../../../src/uptimely/explorer/app/static/js');
+const scriptDirectory = path.resolve(__dirname, '../../../src/uptimely/explorer_frontend/static/js');
 
 for (const withSectionCount of [false, true]) {
 	test(`catalog selects one function and updates its heading category (section count: ${withSectionCount})`, () => {
