@@ -71,6 +71,7 @@ def test_build_and_run_use_configured_source_path(tmp_path: pathlib.Path) -> Non
         "features",
         "artifacts",
         "spec_source",
+        "built_at",
     }
     assert loaded_bundle.manifest.artifacts.code.src == "packages/project"
     assert not result.failures

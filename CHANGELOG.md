@@ -19,6 +19,8 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 ### Changed
 
+- Derive Explorer build views from individual saved artifacts instead of
+  publishing `explorer.json`. Static exports contain separate build sections.
 - Use `operators` for all executable entries in Spec JSON, matching the
   Python model and YAML authoring terminology.
 - Show dataframe input and output counts instead of semantic function labels in
@@ -26,7 +28,9 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 ### Breaking
 
-- Require build format version 7. Rebuild existing projects to load their bundles.
+- Require build format version 8. Rebuild existing projects to load their bundles.
+  Run and test reports containing older build manifests must also be regenerated.
+- Replace `GET /api/explorer` with the individual `/api/build` section endpoints.
 - Rename the Spec JSON `actions` field to `operators`.
 - Rename the Python profile `actions` attribute and `ActionRole` type to
   `operators` and `OperatorRole`.

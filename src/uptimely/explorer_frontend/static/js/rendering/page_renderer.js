@@ -162,6 +162,8 @@ export function planInfo(data) {
       <h2 class="ui-section-title">Details</h2>
       <dl class="engine-fields">
         ${field("Plan version", plan.plan_version)}
+        ${field("Code language", data.runtime?.language)}
+        ${field("Runtime definition", data.runtime?.requirements_path)}
         ${field("Functions", plan.function_count)}
         ${field("Profiles", plan.profile_count)}
         ${field("Calculated features", plan.feature_count)}

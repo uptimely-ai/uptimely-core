@@ -178,7 +178,7 @@ def test_complete_build_validates_spec_semantics_once(
     assert caplog.messages.count("Check spec version is an integer") == 1
     assert bundle.manifest.spec_source == str(path.resolve())
     assert bundle.spec_path.is_file()
-    assert (tmp_path / application.EXPLORER_DATA_FILE).is_file()
+    assert (tmp_path / application.BUILD_INSPECTION_FILE).is_file()
     assert application.load_build_bundle(tmp_path).spec_definition == bundle.spec_definition
 
 

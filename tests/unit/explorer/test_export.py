@@ -4,6 +4,7 @@ import dataclasses
 import datetime
 import json
 import pathlib
+import shutil
 import zipfile
 
 import polars as pl
@@ -12,33 +13,30 @@ from support import examples as example_support
 
 from uptimely import application, engine
 from uptimely import plan as execution_plan
-from uptimely.explorer.build import presentation
+from uptimely.build import bundle as build_bundle
 from uptimely.explorer.export import static as export
 from uptimely.run import models, store
 from uptimely.test import models as test_models
 from uptimely.test import store as test_store
 
 
-def _write_snapshot(
+def _copy_build(
     project_root: pathlib.Path,
     example_bundle_factory: example_support.BundleFactory,
 ) -> pathlib.Path:
-    bundle = example_bundle_factory()
-    data = presentation.build_presentation_data(bundle.spec_definition, bundle.execution_plan)
-    snapshot_path = project_root / application.EXPLORER_DATA_FILE
-    snapshot_path.parent.mkdir(parents=True)
-    snapshot_path.write_text(presentation.serialize_presentation_data(data), encoding="utf-8")
-    return snapshot_path
+    build = example_bundle_factory()
+    root = project_root / application.BUILD_OUTPUT_DIR
+    shutil.copytree(build.root, root)
+    return root
 
 
-def test_export_directory_uses_relative_assets_and_preserves_snapshot_bytes(
+def test_export_directory_uses_relative_assets_and_build_sections(
     tmp_path: pathlib.Path,
     example_bundle_factory: example_support.BundleFactory,
 ) -> None:
     project_root = tmp_path / "project"
     project_root.mkdir()
-    snapshot_path = _write_snapshot(project_root, example_bundle_factory)
-    snapshot_bytes = snapshot_path.read_bytes()
+    _copy_build(project_root, example_bundle_factory)
     output = tmp_path / "docs" / "example" / "pump"
 
     exported = export.export_static(project_root, output)
@@ -52,10 +50,11 @@ def test_export_directory_uses_relative_assets_and_preserves_snapshot_bytes(
     assert (output / "js" / "lineage" / "feature_lineage.js").is_file()
     assert (output / "css" / "lineage.css").is_file()
     assert (output / "js" / "animation" / "playback_controller.js").is_file()
-    assert (output / "data" / "explorer.json").read_bytes() == snapshot_bytes
     config = (output / "config.js").read_text(encoding="utf-8")
-    assert '"./data/explorer.json"' in config
-    assert "/api/explorer" not in config
+    for section in ("build", "spec", "plan", "code", "runtime"):
+        assert json.loads((output / "data" / f"{section}.json").read_bytes())
+        assert f'"./data/{section}.json"' in config
+    assert "/api/build" not in config
     assert '"./data/run.json"' in config
     assert '"./data/test.json"' in config
     assert json.loads((output / "data/run.json").read_bytes()) == {
@@ -75,7 +74,7 @@ def test_export_zip_contains_static_frontend_and_data(
 ) -> None:
     project_root = tmp_path / "project"
     project_root.mkdir()
-    snapshot_path = _write_snapshot(project_root, example_bundle_factory)
+    _copy_build(project_root, example_bundle_factory)
     output = tmp_path / "artifacts" / "pump.zip"
 
     exported = export.export_static(project_root, output)
@@ -95,14 +94,18 @@ def test_export_zip_contains_static_frontend_and_data(
             "js/rendering/shared_markup.js",
             "js/navigation/sidebar_controls.js",
             "js/theme/tailwind_theme.js",
-            "data/explorer.json",
+            "data/build.json",
+            "data/spec.json",
+            "data/plan.json",
+            "data/code.json",
+            "data/runtime.json",
             "data/run.json",
             "data/test.json",
         } <= set(archive.namelist())
-        assert archive.read("data/explorer.json") == snapshot_path.read_bytes()
+        assert json.loads(archive.read("data/build.json"))["project"]["name"]
         config = archive.read("config.js").decode("utf-8")
-        assert '"./data/explorer.json"' in config
-        assert "/api/explorer" not in config
+        assert '"./data/spec.json"' in config
+        assert "/api/build" not in config
         assert '"./data/run.json"' in config
         assert '"./data/test.json"' in config
         assert json.loads(archive.read("data/run.json"))["run"] is None
@@ -118,7 +121,7 @@ def test_export_includes_validated_run_previews_and_all_log_pages(
 ) -> None:
     project_root = tmp_path / "project"
     project_root.mkdir()
-    _write_snapshot(project_root, example_bundle_factory)
+    _copy_build(project_root, example_bundle_factory)
     bundle = dataclasses.replace(example_bundle_factory(), project_root=project_root)
     runtime = engine.Engine(bundle, engine.EngineConfig())
     frame = pl.DataFrame({"value": range(20)})
@@ -209,7 +212,7 @@ def test_export_rejects_invalid_run_manifest(
     tmp_path: pathlib.Path,
     example_bundle_factory: example_support.BundleFactory,
 ) -> None:
-    _write_snapshot(tmp_path, example_bundle_factory)
+    _copy_build(tmp_path, example_bundle_factory)
     runs = store.RunStore(tmp_path)
     runs.root.mkdir()
     (runs.root / models.MANIFEST_FILE).write_text("{}", encoding="utf-8")
@@ -218,41 +221,40 @@ def test_export_rejects_invalid_run_manifest(
         export.export_static(tmp_path, tmp_path / "invalid")
 
 
-def test_export_reads_snapshot_once(
+def test_export_reads_spec_once(
     tmp_path: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,
     example_bundle_factory: example_support.BundleFactory,
 ) -> None:
     project_root = tmp_path / "project"
     project_root.mkdir()
-    snapshot_path = _write_snapshot(project_root, example_bundle_factory)
-    original_read_bytes = pathlib.Path.read_bytes
-    snapshot_reads = 0
+    _copy_build(project_root, example_bundle_factory)
+    original_load = build_bundle.BundleStore._load_spec_definition
+    reads = 0
 
-    def track_snapshot_read(path: pathlib.Path) -> bytes:
-        nonlocal snapshot_reads
-        if path == snapshot_path:
-            snapshot_reads += 1
-        return original_read_bytes(path)
+    def track_spec_read(*args: object, **kwargs: object) -> object:
+        nonlocal reads
+        reads += 1
+        return original_load(*args, **kwargs)
 
-    monkeypatch.setattr(pathlib.Path, "read_bytes", track_snapshot_read)
+    monkeypatch.setattr(build_bundle.BundleStore, "_load_spec_definition", track_spec_read)
 
     export.export_static(project_root, tmp_path / "export.zip")
 
-    assert snapshot_reads == 1
+    assert reads == 1
 
 
 @pytest.mark.parametrize("kind", ["missing", "invalid"])
-def test_export_rejects_missing_or_invalid_snapshot(
+def test_export_rejects_missing_or_invalid_build(
     tmp_path: pathlib.Path,
     kind: str,
+    example_bundle_factory: example_support.BundleFactory,
 ) -> None:
     project_root = tmp_path / "project"
     project_root.mkdir()
     if kind == "invalid":
-        snapshot_path = project_root / application.EXPLORER_DATA_FILE
-        snapshot_path.parent.mkdir(parents=True)
-        snapshot_path.write_text(json.dumps({"format_version": 1}), encoding="utf-8")
+        _copy_build(project_root, example_bundle_factory)
+        (project_root / application.BUILD_MANIFEST_FILE).write_text("{}", encoding="utf-8")
 
-    with pytest.raises((FileNotFoundError, ValueError), match="Explorer snapshot"):
+    with pytest.raises(application.BuildError):
         export.export_static(project_root, tmp_path / "missing.zip")

@@ -114,7 +114,7 @@ class Uptimely:
         src_path: pathlib.Path | None = None,
         requirements_file: str | pathlib.Path | None = None,
     ) -> models.BuildBundle:
-        """Build and publish the project's spec, plan, and Explorer snapshot.
+        """Build and publish the project's Spec, plan, inspection, and code.
 
         Args:
             json_spec: Optional explicit spec JSON path, relative to the project root

@@ -31,9 +31,9 @@ class BuildIdentity(ArtifactModel):
 
     @classmethod
     def from_bundle(cls, bundle: build_models.BuildBundle) -> typing.Self:
-        """Fingerprint the loaded spec, plan, and build manifest, not mutable paths."""
+        """Fingerprint the loaded Spec, plan, and manifest except the build timestamp."""
         payload = {
-            "manifest": bundle.manifest.model_dump(mode="json"),
+            "manifest": bundle.manifest.model_dump(mode="json", exclude={"built_at"}),
             "spec": bundle.spec_definition.model_dump(mode="json"),
             "plan": serialization.to_dict(bundle.execution_plan),
         }

@@ -10,8 +10,9 @@ from cooling_pump import analytics
 from support import examples as example_support
 
 from uptimely import application, spec
+from uptimely.build import bundle
+from uptimely.explorer.build import data as build_data
 from uptimely.explorer.build import presentation
-from uptimely.project import python_imports
 from uptimely.spec import operator_bindings
 
 
@@ -103,14 +104,12 @@ def test_build_presentation_data_returns_versioned_json_structures(
     assert "invocation_lineage_data" not in serialized
 
 
-def test_build_snapshot_preserves_complete_function_example(
+def test_build_code_section_preserves_complete_function_example(
     example_projects: pathlib.Path,
 ) -> None:
-    snapshot = json.loads(
-        (example_projects / application.EXPLORER_DATA_FILE).read_text(encoding="utf-8")
-    )
-    configuration = snapshot["catalogs"]["configuration"]["functions"]
-    function = configuration["pump_analytics:operation_point_optimization"]
+    with bundle.BundleStore(example_projects).read_artifacts() as artifacts:
+        code = build_data.read_section(artifacts, "code")
+    function = code["functions"]["pump_analytics:operation_point_optimization"]
     examples = function["doc"]["examples"]
 
     assert len(examples) == 1
@@ -118,33 +117,33 @@ def test_build_snapshot_preserves_complete_function_example(
     assert '\n)\nfeatures = ["pressure", "flow", "power", "temp", "vib"]\n' in examples[0]
     assert examples[0].endswith('["converged"]\nTrue')
     assert (
-        snapshot["catalogs"]["function_groups"]["estimate"][
-            "pump_analytics:operation_point_optimization"
-        ]["doc"]["examples"]
+        code["function_groups"]["estimate"]["pump_analytics:operation_point_optimization"]["doc"][
+            "examples"
+        ]
         == examples
     )
 
 
-def test_saved_explorer_snapshot_matches_rebuilt_spec_and_plan(
+def test_individual_sections_match_presentation_from_saved_models(
     pump_bundle: application.BuildBundle,
 ) -> None:
-    saved = json.loads(
-        (pump_bundle.project_root / application.EXPLORER_DATA_FILE).read_text(encoding="utf-8")
+    with bundle.BundleStore(pump_bundle.project_root).read_artifacts() as artifacts:
+        overview = build_data.read_section(artifacts, "build")
+        spec_data = build_data.read_section(artifacts, "spec")
+        code = build_data.read_section(artifacts, "code")
+        plan = build_data.read_section(artifacts, "plan")
+    rebuilt = presentation.build_presentation_data(
+        pump_bundle.spec_definition,
+        pump_bundle.execution_plan,
+        features=pump_bundle.manifest.features,
+        build_manifest=pump_bundle.manifest,
+        inspection=pump_bundle.inspection,
     )
-    project = application.Uptimely(pump_bundle.project_root)
-    with python_imports.expose(pump_bundle.project_root, src_path=project.config.code.src):
-        rebuilt = presentation.build_presentation_data(
-            pump_bundle.spec_definition,
-            pump_bundle.execution_plan,
-            features=pump_bundle.manifest.features,
-            project_root=pump_bundle.project_root,
-            build_manifest=pump_bundle.manifest,
-        )
-
-    rebuilt["build"]["built_at"] = saved["build"]["built_at"]
-    assert saved == json.loads(presentation.serialize_presentation_data(rebuilt))
-    assert saved["format_version"] == 5
-    assert saved["build"]["uptimely_version"] == pump_bundle.manifest.uptimely_version
+    catalogs = spec_data["catalogs"]
+    catalogs["configuration"]["functions"] = code["functions"]
+    catalogs["function_groups"] = code["function_groups"]
+    graphs = {**spec_data["graphs"], **plan["graphs"]}
+    assert {**overview, **spec_data, **plan, "catalogs": catalogs, "graphs": graphs} == rebuilt
 
 
 def test_presentation_follows_referenced_results_and_stage_order(
@@ -297,14 +296,9 @@ def test_project_build_persists_source_origin(
 
     application.build(tmp_path, json_spec=source)
 
-    snapshot = json.loads((tmp_path / application.EXPLORER_DATA_FILE).read_text(encoding="utf-8"))
+    with bundle.BundleStore(tmp_path).read_artifacts() as artifacts:
+        code = build_data.read_section(artifacts, "code")
+    assert code["functions"]["pump_analytics:ratio"]["source_origin"] == "project"
     assert (
-        snapshot["catalogs"]["configuration"]["functions"]["pump_analytics:ratio"]["source_origin"]
-        == "project"
-    )
-    assert (
-        snapshot["catalogs"]["function_groups"]["calculate"]["pump_analytics:ratio"][
-            "source_origin"
-        ]
-        == "project"
+        code["function_groups"]["calculate"]["pump_analytics:ratio"]["source_origin"] == "project"
     )

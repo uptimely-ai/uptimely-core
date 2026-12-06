@@ -1,18 +1,16 @@
-"""Export the packaged Explorer frontend with a saved data snapshot."""
+"""Export the packaged Explorer frontend and saved build sections."""
 
 import json
 import pathlib
 import zipfile
 
 from uptimely import explorer_frontend
-from uptimely.build import bundle, errors
-from uptimely.explorer.build import presentation
+from uptimely.build import bundle
+from uptimely.explorer.build import data as build_data
 from uptimely.run import store as run_store
 from uptimely.test import store as test_store
 
-_BUILD_INSTRUCTION = "Run 'uptimely build' to generate a valid Explorer snapshot."
 _STATIC_CONFIG_FILE = pathlib.Path("config.js")
-_EXPORTED_DATA_FILE = pathlib.Path("data") / "explorer.json"
 _EXPORTED_RUN_FILE = pathlib.Path("data") / "run.json"
 _EXPORTED_TEST_FILE = pathlib.Path("data") / "test.json"
 _EXPORTED_TEST_CASES_DIR = pathlib.Path("data") / "test" / "cases"
@@ -63,21 +61,15 @@ def _read_test_snapshot(project_root: pathlib.Path) -> tuple[bytes, dict[str, by
     return tests.report_json(report).encode("utf-8"), cases
 
 
-def _read_snapshot(project_root: pathlib.Path) -> bytes:
-    """Read and validate the snapshot once, preserving its original JSON bytes."""
-    try:
-        contents = bundle.BundleStore(project_root).read_explorer_snapshot()
-    except FileNotFoundError as error:
-        raise FileNotFoundError(f"Explorer snapshot is missing. {_BUILD_INSTRUCTION}") from error
-    except (OSError, errors.BuildLockError) as error:
-        raise OSError(f"Could not read Explorer snapshot: {error}. {_BUILD_INSTRUCTION}") from error
-
-    try:
-        data: object = json.loads(contents)
-        presentation.validate_presentation_data(data)
-    except (UnicodeDecodeError, json.JSONDecodeError, TypeError, ValueError) as error:
-        raise ValueError(f"Explorer snapshot is invalid: {error}. {_BUILD_INSTRUCTION}") from error
-    return contents
+def _read_build_sections(project_root: pathlib.Path) -> dict[str, bytes]:
+    """Prepare all sections while holding one build reader lock."""
+    with bundle.BundleStore(project_root).read_artifacts() as artifacts:
+        return {
+            section: json.dumps(
+                build_data.read_section(artifacts, section), ensure_ascii=False, allow_nan=False
+            ).encode("utf-8")
+            for section in build_data.SECTIONS
+        }
 
 
 def _static_config() -> str:
@@ -86,7 +78,7 @@ def _static_config() -> str:
         "window.UTIMELY_EXPLORER_CONFIG = Object.freeze("
         + json.dumps(
             {
-                "dataUrl": "./data/explorer.json",
+                "buildUrls": {section: f"./data/{section}.json" for section in build_data.SECTIONS},
                 "runDataUrl": "./data/run.json",
                 "testDataUrl": "./data/test.json",
                 "testCasesUrl": "./data/test/cases",
@@ -107,12 +99,12 @@ def _write_directory_export(
     files: list[pathlib.Path],
     static_root: pathlib.Path,
     output: pathlib.Path,
-    snapshot: bytes,
+    sections: dict[str, bytes],
     run_snapshot: bytes,
     test_snapshot: bytes,
     test_cases: dict[str, bytes],
 ) -> None:
-    """Write frontend assets and the snapshot to an export directory."""
+    """Write frontend assets and build sections to an export directory."""
     output.mkdir(parents=True, exist_ok=True)
     for source in files:
         relative = source.relative_to(static_root)
@@ -120,9 +112,9 @@ def _write_directory_export(
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(_static_asset_content(source, relative))
 
-    data_target = output / _EXPORTED_DATA_FILE
-    data_target.parent.mkdir(parents=True, exist_ok=True)
-    data_target.write_bytes(snapshot)
+    (output / "data").mkdir(parents=True, exist_ok=True)
+    for section, content in sections.items():
+        (output / "data" / f"{section}.json").write_bytes(content)
     (output / _EXPORTED_RUN_FILE).write_bytes(run_snapshot)
     (output / _EXPORTED_TEST_FILE).write_bytes(test_snapshot)
     case_dir = output / _EXPORTED_TEST_CASES_DIR
@@ -139,12 +131,12 @@ def _write_zip_export(
     files: list[pathlib.Path],
     static_root: pathlib.Path,
     output: pathlib.Path,
-    snapshot: bytes,
+    sections: dict[str, bytes],
     run_snapshot: bytes,
     test_snapshot: bytes,
     test_cases: dict[str, bytes],
 ) -> None:
-    """Write frontend assets and the snapshot to a ZIP archive."""
+    """Write frontend assets and build sections to a ZIP archive."""
     if output.exists() and output.is_dir():
         raise IsADirectoryError(f"ZIP destination is a directory: {output}")
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -155,7 +147,8 @@ def _write_zip_export(
                 relative.as_posix(),
                 _static_asset_content(source, relative),
             )
-        archive.writestr(_EXPORTED_DATA_FILE.as_posix(), snapshot)
+        for section, content in sections.items():
+            archive.writestr(f"data/{section}.json", content)
         archive.writestr(_EXPORTED_RUN_FILE.as_posix(), run_snapshot)
         archive.writestr(_EXPORTED_TEST_FILE.as_posix(), test_snapshot)
         for profile, content in test_cases.items():
@@ -166,13 +159,13 @@ def export_static(
     project_root: str | pathlib.Path,
     output_path: str | pathlib.Path,
 ) -> pathlib.Path:
-    """Export the frontend, project snapshot, and latest run to a directory or ZIP.
+    """Export the frontend, build sections, and latest run to a directory or ZIP.
 
     A ``.zip`` output path creates an archive. Any other output path is treated
     as a directory; existing files with matching names are replaced.
 
     Args:
-        project_root: Project directory containing the generated snapshot.
+        project_root: Project directory containing the generated build.
         output_path: Destination directory or ZIP file.
 
     Returns:
@@ -180,8 +173,8 @@ def export_static(
 
     Raises:
         NotADirectoryError: The project root is not a directory.
-        FileNotFoundError: The snapshot or packaged frontend is missing.
-        ValueError: A snapshot is invalid, the run changes, or output overlaps packaged assets.
+        FileNotFoundError: A saved artifact or packaged frontend is missing.
+        ValueError: Saved data is invalid, the run changes, or output overlaps packaged assets.
         OSError: Reading or writing an export artifact fails.
     """
     root = pathlib.Path(project_root).resolve()
@@ -192,16 +185,16 @@ def export_static(
     if output.is_relative_to(static_root.resolve()):
         raise ValueError("Explorer export destination cannot be inside packaged frontend assets")
 
-    snapshot = _read_snapshot(root)
+    sections = _read_build_sections(root)
     run_snapshot = _read_run_snapshot(root)
     test_snapshot, test_cases = _read_test_snapshot(root)
     files = sorted(path for path in static_root.rglob("*") if path.is_file())
     if output.suffix.lower() == ".zip":
         _write_zip_export(
-            files, static_root, output, snapshot, run_snapshot, test_snapshot, test_cases
+            files, static_root, output, sections, run_snapshot, test_snapshot, test_cases
         )
     else:
         _write_directory_export(
-            files, static_root, output, snapshot, run_snapshot, test_snapshot, test_cases
+            files, static_root, output, sections, run_snapshot, test_snapshot, test_cases
         )
     return output

@@ -30,10 +30,10 @@ class _FrontendFiles(fastapi.staticfiles.StaticFiles):
 
 
 def create_app(project_root: pathlib.Path) -> fastapi.FastAPI:
-    """Create an app serving packaged frontend files and the current data snapshot.
+    """Create an app serving packaged frontend files and current build data.
 
     Args:
-        project_root: Project directory containing ``artifacts/build/explorer.json``.
+        project_root: Project directory containing build artifacts.
 
     Returns:
         A FastAPI app serving the packaged frontend and Explorer data API.
@@ -69,7 +69,7 @@ def serve_explorer(
     """Serve the packaged Explorer frontend for local preview.
 
     Args:
-        project_root: Project directory containing the generated snapshot.
+        project_root: Project directory containing the generated build.
         host: Address to bind; defaults to localhost.
         port: TCP port; defaults to 8001. Zero selects an available port.
         scope: Human-readable scope of the saved execution plan.

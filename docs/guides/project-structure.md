@@ -38,8 +38,7 @@ project/
     │   ├── build.json
     │   ├── spec.json
     │   ├── plan.json
-    │   ├── inspection.json
-    │   └── explorer.json
+    │   └── inspection.json
     └── run/
         ├── run.json
         ├── log.jsonl
@@ -59,7 +58,7 @@ project/
 | `spec/` | The workflow specification, written in YAML, Python, or JSON. |
 | `tests/` | Default folder for Uptimely operator test cases. This is not for Python unit tests. |
 | `requirements/` | Optional definition of package dependencies and laguage version. The Python runtime uses `requirements/pyproject.toml`. |
-| `artifacts/` | Generated builds, Explorer snapshots, and metadata, logs, and previews from the latest run. |
+| `artifacts/` | Generated builds and metadata, logs, and previews from the latest run. |
 | `uptimely.toml` | Project defaults and settings. See [Configure a project](configuration.md). |
 | `code/pyproject.toml` | Project metadata and dependencies for the code environment. |
 | `code/.devcontainer/` | Optional development container configuration for the code workspace. |

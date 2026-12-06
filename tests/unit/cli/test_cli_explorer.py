@@ -1,6 +1,5 @@
 """Tests for serving the active Explorer build from the command line."""
 
-import json
 import pathlib
 import sys
 import zipfile
@@ -145,10 +144,7 @@ def test_explorer_reports_selected_scope(
     cli.main()
 
     assert scopes == ["selected features: pump_health_score"]
-    snapshot = json.loads(
-        (built_project / application.EXPLORER_DATA_FILE).read_text(encoding="utf-8")
-    )
-    assert snapshot["scope"]["label"] == "selected features: pump_health_score"
+    assert application.load_build_bundle(built_project).manifest.features == ["pump_health_score"]
 
 
 @pytest.mark.parametrize("as_zip", [False, True])
@@ -177,13 +173,13 @@ def test_explorer_export_command_creates_static_output(
     if as_zip:
         with zipfile.ZipFile(output) as archive:
             config = archive.read("config.js").decode("utf-8")
-            assert '"./data/explorer.json"' in config
-            assert "data/explorer.json" in archive.namelist()
+            assert '"./data/spec.json"' in config
+            assert "data/spec.json" in archive.namelist()
     else:
         assert (output / "index.html").is_file()
         config = (output / "config.js").read_text(encoding="utf-8")
-        assert '"./data/explorer.json"' in config
-        assert (output / "data" / "explorer.json").is_file()
+        assert '"./data/spec.json"' in config
+        assert (output / "data" / "spec.json").is_file()
 
 
 def test_explorer_build_option_builds_before_serving(

@@ -246,7 +246,7 @@ def test_project_build_cli_exports_complete_bundle(
         for invocation in saved_plan["invocations"]
     )
     assert not (bundle / "explorer").exists()
-    assert (project_root / application.EXPLORER_DATA_FILE).is_file()
+    assert (project_root / application.BUILD_INSPECTION_FILE).is_file()
     assert not (project_root / "artifacts/spec/spec.json").exists()
     assert not (project_root / "artifacts/compile/execution_plan.json").exists()
 

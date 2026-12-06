@@ -29,7 +29,8 @@ def build_lock(
     project_root = pathlib.Path(project_root).resolve()
     lock_path = project_root / paths.BUILD_LOCK_FILE
     lock_path.parent.mkdir(parents=True, exist_ok=True)
-    with lock_path.open("a+b") as lock_file:
+    mode = "rb" if not exclusive and os.name != "nt" and lock_path.is_file() else "a+b"
+    with lock_path.open(mode) as lock_file:
         if os.name == "nt":
             lock_file.seek(0)
             if lock_file.read(1) == b"":

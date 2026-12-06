@@ -1,6 +1,5 @@
-"""FastAPI routes for the saved Explorer build snapshot."""
+"""FastAPI routes for individual saved build sections."""
 
-import json
 import pathlib
 
 import fastapi
@@ -8,53 +7,77 @@ import fastapi.responses
 
 from uptimely.build import bundle, errors
 
-from . import presentation
+from . import data
 
-_BUILD_INSTRUCTION = "Run 'uptimely build' to generate a valid Explorer snapshot."
+_BUILD_INSTRUCTION = "Run 'uptimely build' to generate a valid build."
 
 
 def create_router(project_root: pathlib.Path) -> fastapi.APIRouter:
-    """Create build routes for a project.
-
-    Args:
-        project_root: Project directory containing the build artifacts.
-
-    Returns:
-        Router bound to the project.
-    """
+    """Create build routes for a project."""
     router = fastapi.APIRouter(tags=["Build"])
 
-    @router.get(
-        "/api/explorer",
-        response_model=presentation.ExplorerPresentationData,
-        responses={503: {"description": "The build snapshot is missing, invalid, or unavailable."}},
-    )
-    def explorer_data() -> fastapi.responses.Response:
-        """Read the current Explorer build snapshot."""
+    def read(section: data.Section) -> fastapi.responses.JSONResponse:
         try:
-            contents = bundle.BundleStore(project_root).read_explorer_snapshot()
-            data: object = json.loads(contents.decode("utf-8"))
-        except FileNotFoundError as error:
-            raise fastapi.HTTPException(
-                status_code=503, detail=f"Explorer data is missing. {_BUILD_INSTRUCTION}"
-            ) from error
-        except (OSError, errors.BuildLockError, UnicodeDecodeError, json.JSONDecodeError) as error:
+            with bundle.BundleStore(project_root).read_artifacts() as artifacts:
+                content = data.read_section(artifacts, section)
+            return fastapi.responses.JSONResponse(content, headers={"Cache-Control": "no-store"})
+        except (
+            errors.BuildError,
+            errors.BuildLockError,
+            OSError,
+            UnicodeDecodeError,
+            ValueError,
+            TypeError,
+            LookupError,
+        ) as error:
             raise fastapi.HTTPException(
                 status_code=503,
-                detail=f"Explorer data could not be read: {error}. {_BUILD_INSTRUCTION}",
+                detail=f"Build {section} is unavailable: {error}. {_BUILD_INSTRUCTION}",
             ) from error
 
-        try:
-            content = presentation.serialize_presentation_data(
-                presentation.validate_presentation_data(data)
-            )
-        except (TypeError, ValueError) as error:
-            raise fastapi.HTTPException(
-                status_code=503,
-                detail=f"Explorer data is invalid or unsupported: {error}. {_BUILD_INSTRUCTION}",
-            ) from error
-        return fastapi.responses.Response(
-            content, media_type="application/json", headers={"Cache-Control": "no-store"}
-        )
+    @router.get(
+        "/api/build",
+        response_model=data.BuildData,
+        responses={503: {"description": "The saved build is unavailable or invalid."}},
+    )
+    def build() -> fastapi.responses.JSONResponse:
+        """Read the current build overview."""
+        return read("build")
+
+    @router.get(
+        "/api/build/spec",
+        response_model=data.SpecData,
+        responses={503: {"description": "The saved Spec is unavailable or invalid."}},
+    )
+    def spec() -> fastapi.responses.JSONResponse:
+        """Read Spec catalogs and feature lineage."""
+        return read("spec")
+
+    @router.get(
+        "/api/build/plan",
+        response_model=data.PlanData,
+        responses={503: {"description": "The saved plan is unavailable or invalid."}},
+    )
+    def plan() -> fastapi.responses.JSONResponse:
+        """Read the execution plan, stages, and lineage."""
+        return read("plan")
+
+    @router.get(
+        "/api/build/code",
+        response_model=data.CodeData,
+        responses={503: {"description": "The saved inspection is unavailable or invalid."}},
+    )
+    def code() -> fastapi.responses.JSONResponse:
+        """Read saved function inspection metadata."""
+        return read("code")
+
+    @router.get(
+        "/api/build/runtime",
+        response_model=data.RuntimeData,
+        responses={503: {"description": "The saved runtime definition is unavailable."}},
+    )
+    def runtime() -> fastapi.responses.JSONResponse:
+        """Read the bundled runtime definition."""
+        return read("runtime")
 
     return router

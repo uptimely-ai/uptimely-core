@@ -42,16 +42,14 @@ def bundle_files(root: pathlib.Path) -> dict[str, bytes]:
     }
 
 
-def test_project_build_compiles_once_and_prepares_the_compiled_plan(
+def test_project_build_compiles_and_saves_the_plan_once(
     tmp_path: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     root = tmp_path / "project"
     copy_project_spec(root)
-    plans: list[plan_module.ExecutionPlan] = []
     compiled: list[plan_module.ExecutionPlan] = []
     original_compile = project_build.compiler.Compiler.compile
-    original_build_presentation = project_build.presentation.build_presentation_data
 
     def compile_once(
         self: project_build.compiler.Compiler,
@@ -71,24 +69,12 @@ def test_project_build_compiles_once_and_prepares_the_compiled_plan(
         compiled.append(compiled_plan)
         return compiled_plan
 
-    def prepare_compiled_plan(
-        spec_definition: spec.Spec,
-        plan: plan_module.ExecutionPlan,
-        **kwargs: object,
-    ) -> project_build.presentation.ExplorerPresentationData:
-        plans.append(plan)
-        return original_build_presentation(spec_definition, plan, **kwargs)
-
     monkeypatch.setattr(project_build.compiler.Compiler, "compile", compile_once)
-    monkeypatch.setattr(
-        project_build.presentation, "build_presentation_data", prepare_compiled_plan
-    )
 
-    project_build.build(root)
+    built = project_build.build(root)
 
     assert len(compiled) == 1
-    assert len(plans) == 1
-    assert plans[0] is compiled[0]
+    assert built.execution_plan == compiled[0]
 
 
 def test_project_build_packages_python_source_and_runtime_definition(
@@ -397,7 +383,7 @@ def test_project_build_requires_a_single_source_directory(tmp_path: pathlib.Path
     ("stage", "expected"),
     [
         ("compile", "Project build compilation failed"),
-        ("presentation", "Project build artifact generation failed"),
+        ("artifact", "Project build artifact generation failed"),
         ("publish", "Project build publication failed"),
     ],
 )
@@ -413,8 +399,8 @@ def test_project_build_failures_preserve_previous_bundle(
     root = tmp_path / "project"
     copy_project_spec(root)
     shutil.copytree(example_support.example_bundle().root, root / application.BUILD_OUTPUT_DIR)
-    snapshot = root / application.EXPLORER_DATA_FILE
-    previous_snapshot = snapshot.read_bytes()
+    manifest = root / application.BUILD_MANIFEST_FILE
+    previous_manifest = manifest.read_bytes()
     old_bundle = bundle_files(root)
 
     if stage == "compile":
@@ -427,14 +413,12 @@ def test_project_build_failures_preserve_previous_bundle(
             raise ValueError("Injected compile failure")
 
         monkeypatch.setattr(project_build.compiler.Compiler, "compile", fail_compile)
-    elif stage == "presentation":
+    elif stage == "artifact":
 
-        def fail_presentation(*args: object, **kwargs: object) -> None:
-            raise OSError("Injected presentation failure")
+        def fail_artifact(*args: object, **kwargs: object) -> None:
+            raise OSError("Injected artifact failure")
 
-        monkeypatch.setattr(
-            project_build.presentation, "build_presentation_data", fail_presentation
-        )
+        monkeypatch.setattr(project_build.inspection_serialization, "export_json", fail_artifact)
     else:
         original_replace = project_build.os.replace
         call_count = 0
@@ -457,21 +441,20 @@ def test_project_build_failures_preserve_previous_bundle(
     assert expected in result.err
     assert f"Build files created to {root / application.BUILD_OUTPUT_DIR}" not in result.out
     assert bundle_files(root) == old_bundle
-    assert snapshot.read_bytes() == previous_snapshot
+    assert manifest.read_bytes() == previous_manifest
     assert not list((root / application.ARTIFACTS_DIR).glob(".build-staging-*"))
     assert not list((root / application.ARTIFACTS_DIR).glob(".build-backup-*"))
 
 
-def test_explorer_snapshot_read_retries_during_bundle_replacement(
+def test_individual_artifact_read_waits_for_bundle_replacement(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    snapshot = tmp_path / application.EXPLORER_DATA_FILE
-    snapshot.parent.mkdir(parents=True)
-    snapshot.write_bytes(b'{"build": "original"}')
+    source = tmp_path / "source.json"
+    spec.write_document(spec.Spec(name="original"), source)
+    built = project_build.build(tmp_path, json_spec=source)
     replacement = tmp_path / "replacement"
-    replacement.mkdir()
-    new_snapshot = b'{"build": "replacement"}'
-    (replacement / snapshot.name).write_bytes(new_snapshot)
+    shutil.copytree(built.root, replacement)
+    spec.write_document(spec.Spec(name="replacement"), replacement / "spec.json")
     read_reached_lock = threading.Event()
     original_lock = locking.build_lock
 
@@ -481,25 +464,19 @@ def test_explorer_snapshot_read_retries_during_bundle_replacement(
         read_reached_lock.set()
         return original_lock(root, exclusive=exclusive, wait=wait)
 
+    def read_name() -> str | None:
+        with bundle.BundleStore(tmp_path).read_artifacts() as artifacts:
+            return artifacts.spec_definition.name
+
     with futures.ThreadPoolExecutor(max_workers=1) as executor:
         with original_lock(tmp_path, exclusive=True, wait=False):
-            snapshot.parent.rename(tmp_path / "old-build")
+            built.root.rename(tmp_path / "old-build")
             monkeypatch.setattr(locking, "build_lock", signal_read)
-            read = executor.submit(bundle.BundleStore(tmp_path).read_explorer_snapshot)
+            read = executor.submit(read_name)
             assert read_reached_lock.wait(timeout=5)
-            replacement.rename(snapshot.parent)
+            replacement.rename(built.root)
 
-        assert read.result(timeout=5) == new_snapshot
-
-
-def test_bundle_loader_requires_declared_explorer_snapshot(tmp_path: pathlib.Path) -> None:
-    copy_project_spec(tmp_path)
-    build = project_build.build(tmp_path)
-    assert build.explorer_path == tmp_path / application.EXPLORER_DATA_FILE
-    build.explorer_path.unlink()
-
-    with pytest.raises(application.BuildError, match=r"missing artifact explorer\.json"):
-        application.load_build_bundle(tmp_path)
+        assert read.result(timeout=5) == "replacement"
 
 
 @pytest.mark.parametrize("exclusive", [False, True])
