@@ -4,6 +4,7 @@ import json
 import pathlib
 import zipfile
 
+from uptimely import explorer_frontend
 from uptimely.build import bundle, errors
 from uptimely.explorer.build import presentation
 from uptimely.run import store as run_store
@@ -187,9 +188,7 @@ def export_static(
     if not root.is_dir():
         raise NotADirectoryError(f"Project directory does not exist: {root}")
     output = pathlib.Path(output_path).expanduser().resolve()
-    static_root = pathlib.Path(__file__).parent.parent / "app" / "static"
-    if not (static_root / "index.html").is_file():
-        raise FileNotFoundError(f"Packaged Explorer frontend is missing: {static_root}")
+    static_root = explorer_frontend.static_root()
     if output.is_relative_to(static_root.resolve()):
         raise ValueError("Explorer export destination cannot be inside packaged frontend assets")
 

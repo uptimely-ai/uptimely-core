@@ -9,6 +9,7 @@ import fastapi.staticfiles
 import starlette.types
 import uvicorn
 
+from uptimely import explorer_frontend
 from uptimely.explorer.build import api as build_api
 from uptimely.explorer.export import api as export_api
 from uptimely.explorer.run import api as run_api
@@ -45,9 +46,7 @@ def create_app(project_root: pathlib.Path) -> fastapi.FastAPI:
     if not project_root.is_dir():
         raise NotADirectoryError(f"Project directory does not exist: {project_root}")
 
-    static_root = pathlib.Path(__file__).parent / "app" / "static"
-    if not (static_root / "index.html").is_file():
-        raise FileNotFoundError(f"Packaged Explorer frontend is missing: {static_root}")
+    static_root = explorer_frontend.static_root()
 
     app = fastapi.FastAPI()
     app.include_router(build_api.create_router(project_root))

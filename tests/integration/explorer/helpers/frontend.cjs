@@ -1,7 +1,7 @@
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 
-const scriptDirectory = path.resolve(__dirname, "../../../../src/uptimely/explorer/app/static/js");
+const scriptDirectory = path.resolve(__dirname, "../../../../src/uptimely/explorer_frontend/static/js");
 const moduleAt = name => import(pathToFileURL(path.join(scriptDirectory, name)).href);
 
 function sampleData() {

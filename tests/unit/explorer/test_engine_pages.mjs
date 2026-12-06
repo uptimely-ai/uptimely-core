@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const root = new URL("../../../src/uptimely/explorer/app/static/js/", import.meta.url);
+const root = new URL("../../../src/uptimely/explorer_frontend/static/js/", import.meta.url);
 const dataModule = source => `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
 const shared = dataModule(await readFile(new URL("rendering/shared_markup.js", root), "utf8"));
 const resultComponents = dataModule((await readFile(

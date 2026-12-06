@@ -1,10 +1,17 @@
 """Tests for the packaged Explorer frontend and restored browser components."""
 
 import importlib.resources
+import pathlib
+
+import pytest
+
+from uptimely import explorer_frontend
+from uptimely.explorer import server
+from uptimely.explorer.export import static as explorer_export
 
 
 def test_static_frontend_uses_packaged_assets_and_live_api() -> None:
-    frontend = importlib.resources.files("uptimely.explorer").joinpath("app", "static")
+    frontend = importlib.resources.files("uptimely.explorer_frontend").joinpath("static")
     index = frontend.joinpath("index.html").read_text(encoding="utf-8")
     config = frontend.joinpath("config.js").read_text(encoding="utf-8")
     application = frontend.joinpath("js", "application")
@@ -52,7 +59,7 @@ def test_static_frontend_uses_packaged_assets_and_live_api() -> None:
 
 
 def test_original_ui_components_are_packaged_with_the_static_frontend() -> None:
-    frontend = importlib.resources.files("uptimely.explorer").joinpath("app", "static")
+    frontend = importlib.resources.files("uptimely.explorer_frontend").joinpath("static")
     for name in ("base", "icons", "dashboard", "spec", "lineage", "data_lineage", "engine"):
         assert frontend.joinpath("css", f"{name}.css").is_file()
     for name in (
@@ -84,3 +91,16 @@ def test_original_ui_components_are_packaged_with_the_static_frontend() -> None:
         "animation/viewport_controller",
     ):
         assert frontend.joinpath("js", f"{name}.js").is_file()
+
+
+@pytest.mark.parametrize("operation", ["serve", "export"])
+def test_missing_packaged_frontend_is_reported(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch, operation: str
+) -> None:
+    monkeypatch.setattr(explorer_frontend, "__file__", str(tmp_path / "__init__.py"))
+
+    with pytest.raises(FileNotFoundError, match="Packaged Explorer frontend is missing"):
+        if operation == "serve":
+            server.create_app(tmp_path)
+        else:
+            explorer_export.export_static(tmp_path, tmp_path / "export")
