@@ -1,4 +1,4 @@
-"""Prepare feature lineage data for the Explorer."""
+"""Prepare feature lineage data for Explorer build presentations."""
 
 import dataclasses
 import typing

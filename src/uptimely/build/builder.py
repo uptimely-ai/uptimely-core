@@ -16,7 +16,7 @@ from uptimely import compiler, spec
 from uptimely.codebase import packaging
 from uptimely.codebase.python import dataframes, entrypoint
 from uptimely.codebase.python import packaging as python_packaging
-from uptimely.explorer import presentation
+from uptimely.explorer.build import presentation
 from uptimely.inspector import BindingInspection
 from uptimely.plan import serialization as plan_serialization
 from uptimely.project import config as project_config

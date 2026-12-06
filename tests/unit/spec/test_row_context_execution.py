@@ -7,7 +7,7 @@ from support import execution as execution_support
 
 from uptimely import compiler, spec
 from uptimely import plan as uptimely_plan
-from uptimely.explorer import presentation
+from uptimely.explorer.build import presentation
 from uptimely.spec.authoring import assembly, conversion, dimension, feature, merge, profile, ref
 from uptimely.spec.authoring import row_context as authoring
 

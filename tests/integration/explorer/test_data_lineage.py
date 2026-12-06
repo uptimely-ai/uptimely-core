@@ -4,7 +4,7 @@ import pytest
 
 from uptimely import plan as execution_plan
 from uptimely import spec
-from uptimely.explorer.sections import data_lineage
+from uptimely.explorer.build.plan import data_lineage
 
 
 @pytest.mark.parametrize(

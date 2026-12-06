@@ -1,4 +1,4 @@
-"""Prepare invocation-lineage payloads for compiled execution plans."""
+"""Prepare Explorer invocation-lineage payloads for compiled execution plans."""
 
 import typing
 

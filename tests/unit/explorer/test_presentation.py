@@ -10,7 +10,7 @@ from cooling_pump import analytics
 from support import examples as example_support
 
 from uptimely import application, spec
-from uptimely.explorer import presentation
+from uptimely.explorer.build import presentation
 from uptimely.project import python_imports
 from uptimely.spec import operator_bindings
 

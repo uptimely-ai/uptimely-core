@@ -9,7 +9,7 @@ from support import examples as example_support
 from uptimely import application
 from uptimely import plan as execution_plan
 from uptimely.cli import cli
-from uptimely.explorer.sections import spec as explorer_spec
+from uptimely.explorer.build.spec import catalog as explorer_spec
 from uptimely.spec.feature_graph import feature_graph
 
 REPOSITORY_ROOT = pathlib.Path(__file__).parents[2]

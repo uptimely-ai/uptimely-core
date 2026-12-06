@@ -12,7 +12,7 @@ from support import examples as example_support
 
 from uptimely import application, engine
 from uptimely import plan as execution_plan
-from uptimely.explorer import presentation
+from uptimely.explorer.build import presentation
 from uptimely.explorer.export import static as export
 from uptimely.run import models, store
 from uptimely.test import models as test_models

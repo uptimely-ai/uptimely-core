@@ -1,4 +1,4 @@
-"""Prepare presentation data for compiled execution plans."""
+"""Prepare Explorer presentation data for compiled execution plans."""
 
 from __future__ import annotations
 
