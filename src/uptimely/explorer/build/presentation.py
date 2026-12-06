@@ -15,9 +15,10 @@ import pydantic
 from uptimely import plan as plan_module
 from uptimely import spec
 from uptimely.build import models as build_models
-from uptimely.explorer.sections import data_lineage, feature_lineage
-from uptimely.explorer.sections import plan as plan_section
-from uptimely.explorer.sections import spec as spec_section
+from uptimely.explorer.build.plan import data_lineage
+from uptimely.explorer.build.plan import presentation as plan_section
+from uptimely.explorer.build.spec import catalog as spec_section
+from uptimely.explorer.build.spec import feature_lineage
 from uptimely.project import python_imports
 from uptimely.spec import operator_bindings
 

@@ -7,7 +7,7 @@ import pytest
 
 from uptimely import application, compiler
 from uptimely import plan as plan_module
-from uptimely.explorer import presentation
+from uptimely.explorer.build import presentation
 
 SAVED_PLAN_MARKER = "saved-plan-only-marker"
 

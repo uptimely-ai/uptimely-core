@@ -7,7 +7,7 @@ Explorer. They do not build the project or run calculations.
 For user workflows, see the [Explorer guide](../concepts/explorer.md) and
 [`uptimely explore` CLI reference](../cli/explorer.md).
 
-::: uptimely.explorer.presentation
+::: uptimely.explorer.build.presentation
     options:
       heading_level: 2
       show_root_heading: true

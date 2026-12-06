@@ -1,4 +1,4 @@
-"""Prepare illustrative processing tables without executing the spec."""
+"""Prepare illustrative processing tables without executing the Spec."""
 
 from __future__ import annotations
 

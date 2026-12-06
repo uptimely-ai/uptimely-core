@@ -7,7 +7,7 @@ import pytest
 from support import examples as example_support
 
 from uptimely import compiler, spec
-from uptimely.explorer import presentation
+from uptimely.explorer.build import presentation
 
 SPEC_PATH = example_support.EXAMPLES_ROOT / "artifacts/build/spec.json"
 pytestmark = pytest.mark.usefixtures("example_projects")

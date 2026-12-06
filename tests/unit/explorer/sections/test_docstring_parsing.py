@@ -4,7 +4,7 @@ import inspect
 
 from cooling_pump import analytics, io
 
-from uptimely.explorer.sections import spec as spec_section
+from uptimely.explorer.build.code import functions as code_functions
 
 NUMPY_DOCSTRING = """Return the ordered difference within each asset.
 
@@ -35,7 +35,7 @@ Examples
 
 
 def test_numpy_docstring_parses_into_documentation_sections() -> None:
-    documentation = spec_section._parse_docstring(NUMPY_DOCSTRING)
+    documentation = code_functions._parse_docstring(NUMPY_DOCSTRING)
 
     assert documentation is not None
     assert documentation["summary"] == "Return the ordered difference within each asset."
@@ -56,7 +56,7 @@ def test_numpy_docstring_parses_into_documentation_sections() -> None:
 def test_colon_suffixed_numpy_section_headers_are_normalized() -> None:
     hybrid = NUMPY_DOCSTRING.replace("Returns\n", "Returns:\n").replace("Raises\n", "Raises:\n")
 
-    documentation = spec_section._parse_docstring(hybrid)
+    documentation = code_functions._parse_docstring(hybrid)
 
     assert documentation is not None
     assert documentation["returns"] == "Dataset with the difference appended."
@@ -64,7 +64,7 @@ def test_colon_suffixed_numpy_section_headers_are_normalized() -> None:
 
 
 def test_summary_only_docstring_parses_without_sections() -> None:
-    documentation = spec_section._parse_docstring("Only a summary line.")
+    documentation = code_functions._parse_docstring("Only a summary line.")
 
     assert documentation is not None
     assert documentation["summary"] == "Only a summary line."
@@ -77,7 +77,7 @@ def test_summary_only_docstring_parses_without_sections() -> None:
 def test_numpy_multiline_doctest_remains_one_example() -> None:
     docstring = inspect.getdoc(analytics.operation_point_optimization)
     assert docstring is not None
-    documentation = spec_section._parse_docstring(docstring)
+    documentation = code_functions._parse_docstring(docstring)
 
     assert documentation is not None
     assert documentation["examples"] == [
@@ -109,7 +109,7 @@ Notes
 -----
 Not part of the example.
 """
-    documentation = spec_section._parse_docstring(docstring)
+    documentation = code_functions._parse_docstring(docstring)
 
     assert documentation is not None
     assert documentation["examples"] == ["x = 1\nx\n1\n\nThen add one.\n\nx + 1\n2"]
@@ -125,7 +125,7 @@ Example:
     >>> compute(1)
     2
 """
-    documentation = spec_section._parse_docstring(google)
+    documentation = code_functions._parse_docstring(google)
     assert documentation is not None
     assert documentation["params"] == {"x": "Input value."}
     assert documentation["examples"] == ["compute(1)\n2"]
@@ -133,7 +133,7 @@ Example:
     legacy = inspect.getdoc(io.read_pump_telemetry)
     assert legacy is not None
     legacy = legacy.replace("Examples\n", "Examples:\n")
-    documentation = spec_section._parse_docstring(legacy)
+    documentation = code_functions._parse_docstring(legacy)
     assert documentation is not None
     assert documentation["examples"] == [
         "telemetry = read_pump_telemetry(\n"

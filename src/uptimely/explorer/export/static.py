@@ -5,7 +5,7 @@ import pathlib
 import zipfile
 
 from uptimely.build import bundle, errors
-from uptimely.explorer import presentation
+from uptimely.explorer.build import presentation
 from uptimely.run import store as run_store
 from uptimely.test import store as test_store
 

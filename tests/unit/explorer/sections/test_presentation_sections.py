@@ -9,9 +9,11 @@ from graphable import views
 from uptimely import plan as execution_plan
 from uptimely import spec
 from uptimely.explorer import common
-from uptimely.explorer.sections import data_lineage, feature_lineage, invocation_lineage
-from uptimely.explorer.sections import plan as plan_render
-from uptimely.explorer.sections import spec as spec_render
+from uptimely.explorer.build.code import functions as code_functions
+from uptimely.explorer.build.plan import data_lineage, invocation_lineage
+from uptimely.explorer.build.plan import presentation as plan_render
+from uptimely.explorer.build.spec import catalog as spec_render
+from uptimely.explorer.build.spec import feature_lineage
 from uptimely.spec import model
 from uptimely.spec.feature_graph import feature_graph, models
 
@@ -379,7 +381,7 @@ def test_catalog_includes_actual_python_parameter_annotations(
         docstring=None,
     )
     monkeypatch.setattr(
-        spec_render.inspection.CallableInspection,
+        code_functions.inspection.CallableInspection,
         "read",
         lambda *_: callable_inspection,
     )

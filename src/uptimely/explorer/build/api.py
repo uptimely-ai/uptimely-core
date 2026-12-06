@@ -7,7 +7,8 @@ import fastapi
 import fastapi.responses
 
 from uptimely.build import bundle, errors
-from uptimely.explorer import presentation
+
+from . import presentation
 
 _BUILD_INSTRUCTION = "Run 'uptimely build' to generate a valid Explorer snapshot."
 

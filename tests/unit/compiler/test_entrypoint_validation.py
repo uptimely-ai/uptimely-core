@@ -10,7 +10,7 @@ from support import examples as example_support
 from uptimely import application, compiler, spec
 from uptimely import plan as plan
 from uptimely.codebase.python import entrypoint as shared_entrypoint
-from uptimely.explorer.sections import spec as spec_render
+from uptimely.explorer.build.spec import catalog as spec_render
 from uptimely.inspector import BindingInspection
 
 SPEC_PATH = example_support.EXAMPLES_ROOT / "artifacts/build/spec.json"
