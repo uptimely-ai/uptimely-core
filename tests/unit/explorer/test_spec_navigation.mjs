@@ -6,8 +6,11 @@ const root = new URL("../../../src/uptimely/explorer/app/static/js/", import.met
 const moduleUrl = source => `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
 const shared = moduleUrl(await readFile(new URL("rendering/shared_markup.js", root), "utf8"));
 const lineageConfig = moduleUrl(await readFile(new URL("lineage/lineage_config.js", root), "utf8"));
+const resultComponents = moduleUrl((await readFile(new URL("rendering/result_components.js", root), "utf8"))
+  .replace("./shared_markup.js", shared));
 const pages = moduleUrl((await readFile(new URL("rendering/page_renderer.js", root), "utf8"))
   .replace("./shared_markup.js", shared)
+  .replace("./result_components.js", resultComponents)
   .replace("../lineage/lineage_config.js", lineageConfig));
 const catalog = (await readFile(new URL("catalogs/catalog_renderer.js", root), "utf8"))
   .replace("../rendering/shared_markup.js", shared)
@@ -24,16 +27,26 @@ const {
   icon, shell, typedName,
   statistic, contextHeader,
 } = await import(shared);
-const { dashboard, lineage, planOverview } = await import(pages);
+const { dashboard, lineage, planInfo } = await import(pages);
 
-test("Plan Overview uses the dashboard grid icon in navigation and title", () => {
+test("Build info uses the Gantt chart icon in navigation and has its own page title", () => {
   const markup = shell({ project: {}, scope: {} }, "plan", "", "");
-  assert.match(markup, /href="\?view=plan"[^>]*>[\s\S]*?data-lucide="layout-grid"[\s\S]*?Overview/);
-  const content = planOverview({
-    plan: { invocation_role_counts: [], invocation_count: 0, stage_count: 0 },
-    stages: [],
+  assert.match(markup, /href="\?view=plan"[^>]*>[\s\S]*?data-lucide="gantt-chart"[\s\S]*?Build/);
+  const content = planInfo({
+    plan: {
+      plan_version: 1, invocation_count: 0, function_count: 0, profile_count: 0,
+      feature_count: 0, stage_count: 1, dependency_count: 0, max_stage_invocations: 0,
+      invocation_role_counts: [["compute", 0]],
+    },
+    build: { built_at: "2026-12-01T10:00:00Z" },
+    stages: [{ stage: 1, steps: [] }],
   });
-  assert.match(content, /<h1[^>]*>[\s\S]*?data-lucide="layout-grid"[\s\S]*?<span>Overview<\/span><\/h1>/);
+  assert.match(content, /<h1[^>]*>[\s\S]*?data-lucide="info"[\s\S]*?<span>Build info<\/span><\/h1>/);
+  assert.match(content, /engine-outcome-summary/);
+  assert.match(content, /engine-timing/);
+  assert.match(content, /aria-label="Build timing"[\s\S]*?Finished[\s\S]*?2026-12-01 10:00:00/);
+  assert.match(content, /class="engine-fields"[\s\S]*?Plan version[\s\S]*?Dependencies/);
+  assert.doesNotMatch(content, /ui-chart|Invocations by binding role|Invocations by stage/);
 });
 
 test("Lineage uses the horizontal flow diagram icon", () => {
@@ -1265,12 +1278,11 @@ test("Spec navigation no longer links to the removed overview", () => {
   assert.match(markup, /aria-label="Profiles" title="Profiles" href="\?view=profiles"/);
 });
 
-test("main menu sections have noninteractive titles and separator styling", async () => {
+test("main menu sections have headings and separator styling", async () => {
   const markup = shell({ project: {}, scope: {} }, "plan", "", "");
   for (const [key, title] of [["spec", "Specification"], ["codebase", "Codebase"], ["build", "Build"], ["test", "Test"], ["execution", "Execution"]]) {
     assert.match(markup, new RegExp(`<section class="site-nav-group" aria-labelledby="nav-group-${key}">`));
     assert.match(markup, new RegExp(`<h2 class="site-nav-group-title" id="nav-group-${key}">${title}</h2>`));
-    assert.doesNotMatch(markup, new RegExp(`<a[^>]*aria-label="${title}"`));
   }
   const styles = await readFile(new URL("../css/base.css", root), "utf8");
   assert.match(styles, /\.site-nav-group \+ \.site-nav-group \{ border-top: 1px solid #33415580/);

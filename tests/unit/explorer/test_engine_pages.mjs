@@ -45,6 +45,7 @@ test("test info formats timestamps and summarizes outcomes in one status bar", a
     ],
   };
   const info = testInfoPage(report).content;
+  assert.match(info, /<span>Test info<\/span>/);
   assert.match(info, /build-1/);
   assert.match(info, /temperature/);
   assert.match(info, /<section class="engine-outcome-group" aria-label="Test case results">\s*<h2 class="ui-section-title">Summary<\/h2>\s*<div class="engine-outcome-summary">/);
@@ -462,6 +463,7 @@ test("run overview visualizes invocation outcomes, timing and run details", () =
     },
   ] }];
   const { content } = infoPage({ run }, stages);
+  assert.match(content, /<span>Run info<\/span>/);
   assert.match(content, /<section class="engine-outcome-group" aria-label="Invocation outcomes">\s*<h2 class="ui-section-title">Summary<\/h2>\s*<div class="engine-outcome-summary">/);
   assert.match(content, /<span>Total invocations<\/span><strong>2<\/strong>/);
   assert.match(content, /class="engine-outcome-progress" role="img" aria-label="1 succeeded, 1 failed, 0 skipped"/);

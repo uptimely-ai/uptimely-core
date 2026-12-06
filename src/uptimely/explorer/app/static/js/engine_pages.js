@@ -123,7 +123,7 @@ export function testInfoPage(test) {
   if (!test) {
     return {
       context: "",
-      content: page(heading("Info", "Information about the latest saved test.") + `
+      content: page(heading("Test info", "Information about the latest saved test.", "test") + `
         <section class="ui-panel engine-empty"><h2>No saved test</h2>
         <p>Run <code>uptimely test</code> to save test results.</p></section>`),
     };
@@ -159,7 +159,7 @@ export function testInfoPage(test) {
     + (test.error ? `<p class="engine-error-text">${escape(test.error)}</p>` : "");
   return {
     context: "",
-    content: page(heading("Info", "Information about the latest saved test.") +
+    content: page(heading("Test info", "Information about the latest saved test.", "test") +
       `<section class="engine-run-banner engine-status-${escape(test.status)}">
         <span>Latest test</span><strong>${escape(test.status)}</strong></section>${details}`),
   };
@@ -325,7 +325,7 @@ export function infoPage({ run }, stages = []) {
   if (!run) {
     return {
       context: "",
-      content: page(heading("Info", "Information about the latest saved run.") + `
+      content: page(heading("Run info", "Information about the latest saved run.", "execution") + `
         <section class="ui-panel engine-empty" id="run-overview">
           <h2>No saved run</h2><p>Run the project with <code>uptimely run</code> to save run information and profile previews.</p>
         </section>`),
@@ -390,7 +390,7 @@ export function infoPage({ run }, stages = []) {
     <div class="engine-run-error">${run.error ? `<p class="engine-error-text">${escape(run.error)}</p>` : ""}</div>`;
   return {
     context: "",
-    content: page(`<section id="run-overview">${heading("Info", "Information about the latest saved run.")}
+    content: page(`<section id="run-overview">${heading("Run info", "Information about the latest saved run.", "execution")}
         <section class="engine-run-banner ${statusClass}"><span>Latest run</span><strong>${escape(run.status)}</strong></section>
         ${summary}${timeline}${runDetails}
         ${invocationOutcomes}
