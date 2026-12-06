@@ -9,9 +9,9 @@ different arguments. The required `role` field distinguishes `assembly`
 operators from `publish` operators.
 
 Every operator has a `compute` binding and may have a `merge` binding. Function
-signatures, dataframe arguments, the profile's seed reference, and the presence
-of a merge determine execution contracts. Read, transform, write, and workflow
-describe function signatures, not operator attributes.
+signatures, dataframe arguments, the profile's seed reference, the workflow
+marker, and the presence of a merge determine execution contracts. Function
+categories are descriptive and do not set the workflow marker.
 
 | Field | JSON type | Selector | Required | Default | Meaning |
 | --- | --- | --- | --- | --- | --- |

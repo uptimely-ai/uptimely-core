@@ -84,6 +84,7 @@ assembly:
 publish:
   run_external_workflow:
     function: pump_io:process_pump_external_workflow
+    is_workflow: true
     inputs: [measurement, reference_value]
     args:
       source: "$paths.pump_external_inputs_source"
