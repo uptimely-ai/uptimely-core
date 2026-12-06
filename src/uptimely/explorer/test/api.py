@@ -38,7 +38,7 @@ def create_router(project_root: pathlib.Path) -> fastapi.APIRouter:
             raise fastapi.HTTPException(
                 status_code=404, detail="No saved test report. Run 'uptimely test' first."
             ) from error
-        except (OSError, UnicodeDecodeError, ValueError, TypeError) as error:
+        except (OSError, ValueError, TypeError) as error:
             raise fastapi.HTTPException(
                 status_code=503, detail=f"Saved test report could not be read: {error}"
             ) from error
@@ -75,7 +75,7 @@ def create_router(project_root: pathlib.Path) -> fastapi.APIRouter:
                 raise fastapi.HTTPException(status_code=409, detail="The latest test changed.")
         except KeyError as error:
             raise fastapi.HTTPException(status_code=404, detail=str(error)) from error
-        except (OSError, UnicodeDecodeError, ValueError, TypeError) as error:
+        except (OSError, ValueError, TypeError) as error:
             raise fastapi.HTTPException(
                 status_code=503, detail=f"Saved test cases could not be read: {error}"
             ) from error

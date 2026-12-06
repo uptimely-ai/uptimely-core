@@ -1,6 +1,5 @@
 """Shared helpers for Explorer sections."""
 
-import json
 import typing
 
 from uptimely import spec
@@ -19,17 +18,15 @@ def feature_labels(spec_definition: spec.Spec) -> dict[str, str]:
     return labels
 
 
-def serialize_graph_payload(
+def graph_payload(
     nodes: list[dict[str, typing.Any]],
     links: list[dict[str, str]],
-) -> str:
-    """Serialize a graph payload with stable ordering and script-safe JSON."""
-    return json.dumps(
-        {
-            "nodes": sorted(nodes, key=lambda node: node["id"]),
-            "links": sorted(links, key=lambda link: (link["source"], link["target"])),
-        }
-    ).replace("</script>", r"<\/script>")
+) -> dict[str, object]:
+    """Return a graph payload with stable node and link ordering."""
+    return {
+        "nodes": sorted(nodes, key=lambda node: node["id"]),
+        "links": sorted(links, key=lambda link: (link["source"], link["target"])),
+    }
 
 
 def filled_fields(**fields: object) -> dict[str, typing.Any]:

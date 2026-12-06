@@ -25,7 +25,6 @@ def create_router(project_root: pathlib.Path) -> fastapi.APIRouter:
             errors.BuildError,
             errors.BuildLockError,
             OSError,
-            UnicodeDecodeError,
             ValueError,
             TypeError,
             LookupError,

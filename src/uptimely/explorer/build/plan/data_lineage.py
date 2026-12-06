@@ -70,7 +70,6 @@ class _FeatureSource:
     """A feature declaration together with its owning profile."""
 
     profile: spec.Profile
-    dataset: spec.Profile
     feature: spec.Feature
 
 
@@ -125,7 +124,6 @@ class _DataLineageBuilder:
             owner = definition.feature_owners[feature_id][-1]
             self.features[feature_id] = _FeatureSource(
                 profile=definition.profiles_by_key[owner],
-                dataset=definition.profiles_by_key[owner],
                 feature=feature,
             )
         self.compact_datasets = set()
@@ -137,7 +135,7 @@ class _DataLineageBuilder:
                 self.compact_datasets.add(invocation.semantics.profile_id)
             if "expand" in relationships.values():
                 self.compact_datasets.update(
-                    self.features[name].dataset.id
+                    self.features[name].profile.id
                     for name in invocation.semantics.input_features
                     if name in self.features
                 )
@@ -199,9 +197,9 @@ class _DataLineageBuilder:
             if (
                 column.role == "Input"
                 and source is not None
-                and source.dataset.id != invocation.semantics.profile_id
+                and source.profile.id != invocation.semantics.profile_id
             ):
-                source_columns.setdefault(source.dataset.id, []).append(column)
+                source_columns.setdefault(source.profile.id, []).append(column)
 
         tables = []
         profile_key = self.definition.profile_keys[profile.id]
@@ -211,7 +209,7 @@ class _DataLineageBuilder:
             tables.append(
                 DataLineageInput(
                     dataset=source_id,
-                    dataset_label=source.dataset.name or source_id,
+                    dataset_label=source.profile.name or source_id,
                     keys=_dimension_columns(source.profile, self.definition.dimensions),
                     columns=inputs,
                     join_dimensions=[
