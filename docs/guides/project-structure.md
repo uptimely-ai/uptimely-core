@@ -55,7 +55,7 @@ project/
 | `data/output/` | Results you want to keep, share, or reuse. |
 | `code/` | Python source and its development environment. The folder is optional. |
 | `code/src/` | Importable Python modules for data access, calculations, and output. |
-| `spec/` | The workflow specification, written in YAML, Python, or JSON. |
+| `spec/` | The workflow specification, written in YAML or JSON. |
 | `tests/` | Default folder for Uptimely operator test cases. This is not for Python unit tests. |
 | `requirements/` | Optional definition of package dependencies and laguage version. The Python runtime uses `requirements/pyproject.toml`. |
 | `artifacts/` | Generated builds and metadata, logs, and previews from the latest run. |
@@ -93,7 +93,7 @@ independently importing different projects concurrently.
 
 Keep a profile in one file while its declarations remain easy to navigate.
 For larger profiles, use a directory to separate features and other fields.
-See [YAML authoring](yaml-authoring.md) for composition rules. Python and JSON
+See [YAML authoring](yaml-authoring.md) for composition rules. JSON
 specifications are also supported.
 
 ## Data and artifact files

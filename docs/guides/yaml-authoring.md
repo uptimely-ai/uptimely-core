@@ -9,7 +9,7 @@ complete specification.
 Select a YAML file or directory with `uptimely build --yaml-spec PATH`, or set
 `application.yaml_spec` in `uptimely.toml`. Paths are relative to the project
 root unless absolute. By default, source discovery also finds YAML files under
-`spec/`. Python and JSON sources remain available.
+`spec/`. JSON sources remain available.
 
 ## Organize YAML files
 
