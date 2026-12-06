@@ -2,9 +2,11 @@ import pathlib
 
 import pytest
 
-from uptimely.codebase.python import dataframes
+from uptimely.codebase.python import dataframes, functions
+from uptimely.inspector import bindings
 from uptimely.spec import serialization
 from uptimely.spec import yaml as yaml_spec
+from uptimely.spec.validation.rules import bindings as binding_rules
 
 
 class CustomFrame:
@@ -17,6 +19,216 @@ def custom_frame_transform(dataset: CustomFrame) -> CustomFrame:
 
 def publish_custom_frame(dataset: CustomFrame, features: list[str]) -> None:
     pass
+
+
+@functions.function(returns="any", category="export")
+def decorated_export(value: str) -> None:
+    pass
+
+
+@functions.function(
+    returns="dataframe",
+    args={"dataset": "dataframe", "column": "column_name"},
+    category="transform",
+)
+def decorated_transform(dataset: CustomFrame, column: str, optional: str = "") -> CustomFrame:
+    return dataset
+
+
+@functions.function(args={"value": "integer"})
+def decorated_wrong_argument(value: str) -> None:
+    pass
+
+
+@functions.function(args={})
+def decorated_missing_argument(value: str) -> None:
+    pass
+
+
+@functions.function(args={"extra": "string"})
+def decorated_unknown_argument() -> None:
+    pass
+
+
+@functions.function(returns="dataframe")
+def decorated_wrong_return() -> None:
+    pass
+
+
+@functions.function(args={"value": "string"})
+def decorated_union_argument(value: str | int) -> None:
+    pass
+
+
+@functions.function(args={"value": "string"})
+def decorated_incompatible_union(value: int | float) -> None:
+    pass
+
+
+@functions.function(
+    returns="none",
+    args={"dataset": "dataframe"},
+    validate_signature=False,
+)
+def uninspectable_export(dataset: str) -> None:
+    pass
+
+
+def test_concise_operator_uses_decorated_metadata_and_infers_remaining_contract(
+    tmp_path: pathlib.Path,
+) -> None:
+    source = tmp_path / "spec.yaml"
+    source.write_text(
+        f"""
+profiles:
+  summary:
+    publish:
+      export:
+        function: {__name__}:decorated_export
+        args: {{value: hello}}
+""",
+        encoding="utf-8",
+    )
+
+    document = yaml_spec.load_spec(source, validate=False)
+    function = document.functions["decorated_export"]
+
+    assert function.returns == "any"
+    assert function.category == "export"
+    assert function.args["value"].type == "string"
+    assert function.validate_signature is True
+    bindings.BindingInspection.inspect_spec(document)
+
+
+def test_concise_operator_uses_explicit_decorated_argument_contract(
+    tmp_path: pathlib.Path,
+) -> None:
+    source = tmp_path / "spec.yaml"
+    source.write_text(
+        f"""
+profiles:
+  summary:
+    assembly:
+      transform:
+        function: {__name__}:decorated_transform
+        input: readings
+        args: {{column: temperature}}
+""",
+        encoding="utf-8",
+    )
+    classes = dataframes.DataFrameClasses(eager=[f"{__name__}.CustomFrame"])
+
+    document = yaml_spec.load_spec(source, validate=False, dataframe_classes=classes)
+    function = document.functions["decorated_transform"]
+    binding = document.profiles["summary"].operators["transform"].compute
+
+    assert function.returns == "dataframe"
+    assert function.category == "transform"
+    assert {name: arg.type for name, arg in function.args.items()} == {
+        "dataset": "dataframe",
+        "column": "column_name",
+    }
+    assert binding.args["dataset"].root == "$profiles.readings.dataset"
+    bindings.BindingInspection.inspect_spec(document, dataframe_classes=classes)
+
+
+def test_explicit_decorated_contract_reports_unknown_binding_arguments(
+    tmp_path: pathlib.Path,
+) -> None:
+    source = tmp_path / "spec.yaml"
+    source.write_text(
+        f"""
+profiles:
+  summary:
+    publish:
+      export:
+        function: {__name__}:uninspectable_export
+        input: '@'
+        args: {{unexpected: value}}
+""",
+        encoding="utf-8",
+    )
+
+    document = yaml_spec.load_spec(source, validate=False)
+
+    with pytest.raises(ValueError, match="unknown arguments: unexpected"):
+        binding_rules.validate_arguments(document)
+
+
+@pytest.mark.parametrize(
+    ("function_name", "message"),
+    [
+        ("decorated_wrong_argument", "declares argument type integer"),
+        ("decorated_missing_argument", "requires undeclared parameter 'value'"),
+        ("decorated_unknown_argument", "does not accept declared argument 'extra'"),
+        ("decorated_wrong_return", "expected a registered dataframe class"),
+        ("decorated_incompatible_union", "declares argument type string"),
+    ],
+)
+def test_concise_operator_reports_decorated_signature_conflicts(
+    tmp_path: pathlib.Path, function_name: str, message: str
+) -> None:
+    source = tmp_path / "spec.yaml"
+    source.write_text(
+        f"""
+profiles:
+  summary:
+    assembly:
+      operation:
+        function: {__name__}:{function_name}
+""",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match=message) as error:
+        yaml_spec.load_spec(source, validate=False)
+    assert "profiles.summary.assembly.operation" in str(error.value)
+
+
+def test_decorated_contract_accepts_compatible_union_annotation(tmp_path: pathlib.Path) -> None:
+    source = tmp_path / "spec.yaml"
+    source.write_text(
+        f"""
+profiles:
+  summary:
+    publish:
+      operation:
+        function: {__name__}:decorated_union_argument
+        args: {{value: hello}}
+""",
+        encoding="utf-8",
+    )
+
+    document = yaml_spec.load_spec(source, validate=False)
+
+    assert document.functions["decorated_union_argument"].args["value"].type == "string"
+    bindings.BindingInspection.inspect_spec(document)
+
+
+def test_decorated_contract_can_disable_signature_inspection(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setitem(uninspectable_export.__annotations__, "dataset", "MissingAnnotation")
+    source = tmp_path / "spec.yaml"
+    source.write_text(
+        f"""
+profiles:
+  summary:
+    publish:
+      export:
+        function: {__name__}:uninspectable_export
+        input: '@'
+""",
+        encoding="utf-8",
+    )
+
+    document = yaml_spec.load_spec(source, validate=False)
+    function = document.functions["uninspectable_export"]
+
+    assert function.returns == "none"
+    assert function.args["dataset"].type == "dataframe"
+    assert function.validate_signature is False
+    assert bindings.BindingInspection.inspect_spec(document) == {}
 
 
 def test_concise_operator_infers_registered_dataframe_class(tmp_path: pathlib.Path) -> None:

@@ -291,7 +291,7 @@ def _supports_argument_type(
             typing.get_args(annotation)[0], declared_type, dataframe_inspection
         )
     if origin in (typing.Union, types.UnionType):
-        return all(
+        return any(
             _supports_argument_type(member, declared_type, dataframe_inspection)
             for member in typing.get_args(annotation)
         )

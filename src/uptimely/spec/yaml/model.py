@@ -8,7 +8,8 @@ import typing
 
 import pydantic
 
-from uptimely.codebase.python import dataframes, entrypoint, inspection
+from uptimely.codebase.python import dataframes, entrypoint, functions, inspection
+from uptimely.inspector import bindings as binding_inspection
 from uptimely.spec import arg_types, function_contracts, selectors
 from uptimely.spec import model as spec_model
 from uptimely.spec import row_context as row_context_module
@@ -176,7 +177,7 @@ class _ResolvedFunction:
     validate_signature: bool
     description: str | None = None
     category: str | None = None
-    signature: inspect.Signature | None = None
+    explicit_args: bool = False
 
 
 @dataclasses.dataclass(frozen=True)
@@ -242,22 +243,45 @@ class _FunctionBinding:
                 description=declared.description,
             )
         implementation = entrypoint.Entrypoint(name).load()
-        signature = entrypoint.Signature.from_callable(implementation)
-        dataframe_inspection = inspection.DataFrameInspection(signature, self.dataframe_classes)
-        returns = function_contracts.return_role(signature.return_annotation)
-        if returns is None and dataframe_inspection.returns_dataframe:
-            returns = function_contracts.RETURN_DATAFRAME
-        argument_types = {
-            parameter_name: (
-                arg_types.DATAFRAME
-                if parameter_name in dataframe_inspection.dataframe_arguments
-                else self._argument_type(parameter.annotation)
-            )
-            for parameter_name, parameter in signature.parameters.items()
-        }
+        metadata = functions.declared_metadata(implementation)
+        callable_address = entrypoint.Function.from_callable(implementation)
+        returns = metadata.returns
+        argument_types = metadata.args
+        if metadata.validate_signature:
+            signature = entrypoint.Signature.from_callable(implementation)
+            dataframe_inspection = inspection.DataFrameInspection(signature, self.dataframe_classes)
+            if metadata.args is not None or metadata.returns is not None:
+                template = spec_model.FunctionTemplate(
+                    id=callable_address.name,
+                    entrypoint=name,
+                    returns=metadata.returns or function_contracts.RETURN_ANY,
+                    args={
+                        key: spec_model.Argument(id=key, type=kind)
+                        for key, kind in (metadata.args or {}).items()
+                    },
+                )
+                validator = binding_inspection.BindingInspection(
+                    template, signature, self.dataframe_classes
+                )
+                if metadata.args is not None:
+                    validator.inspect()
+                else:
+                    validator.inspect_return_annotation()
+            if returns is None:
+                returns = function_contracts.return_role(signature.return_annotation)
+                if returns is None and dataframe_inspection.returns_dataframe:
+                    returns = function_contracts.RETURN_DATAFRAME
+            if argument_types is None:
+                argument_types = {
+                    parameter_name: (
+                        arg_types.DATAFRAME
+                        if parameter_name in dataframe_inspection.dataframe_arguments
+                        else self._argument_type(parameter.annotation)
+                    )
+                    for parameter_name, parameter in signature.parameters.items()
+                }
         docstring = inspect.getdoc(implementation)
         description = " ".join(docstring.split("\n\n", 1)[0].split()) if docstring else None
-        callable_address = entrypoint.Function.from_callable(implementation)
         return _ResolvedFunction(
             name=callable_address.name,
             entrypoint=entrypoint.Entrypoint.format(
@@ -266,9 +290,10 @@ class _FunctionBinding:
             ),
             returns=returns,
             args=argument_types,
-            validate_signature=True,
+            validate_signature=metadata.validate_signature,
             description=description,
-            signature=inspect.signature(implementation, follow_wrapped=True, eval_str=True),
+            category=metadata.category,
+            explicit_args=metadata.args is not None,
         )
 
     @staticmethod
@@ -293,8 +318,6 @@ class _FunctionBinding:
     def _dataframe_arguments(self, reference: _ResolvedFunction) -> list[str]:
         if reference.args is not None:
             return [name for name, kind in reference.args.items() if arg_types.is_dataframe(kind)]
-        if reference.signature is not None:
-            return []
         return []
 
     def _dataframe_argument(self, reference: _ResolvedFunction) -> str:
@@ -366,7 +389,7 @@ class _OperatorBuilder:
         for name, kind in (binding.function.args or {}).items():
             argument_definitions[name] = spec_model.Argument(id=name, type=kind)
         for name, value in binding.arguments.items():
-            if name not in argument_definitions:
+            if name not in argument_definitions and not binding.function.explicit_args:
                 kind = (
                     arg_types.DATAFRAME
                     if value == "$profiles.@.dataset"

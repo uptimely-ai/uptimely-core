@@ -26,6 +26,12 @@ While the version is `0.x`, minor releases may include breaking changes.
 - Show dataframe input and output counts instead of semantic function labels in
   the explorer.
 
+### Fixed
+
+- Honor decorated function contracts and signature inspection settings when
+  inferring functions from YAML entrypoints, and report conflicts with callable
+  signatures.
+
 ### Breaking
 
 - Require build format version 8. Rebuild existing projects to load their bundles.
