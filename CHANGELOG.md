@@ -10,6 +10,7 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 ### Added
 
+- Document Explorer's live API through FastAPI and OpenAPI.
 - Add Structure, Schema, and Assembly tabs to profile details in the explorer.
 - Show a Seed badge on the configured seed operator in profile assembly details.
 - Add the `column_name` function argument type for dataframe column names.

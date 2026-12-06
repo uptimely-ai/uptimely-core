@@ -22,10 +22,15 @@ def create_router(project_root: pathlib.Path) -> fastapi.APIRouter:
     Returns:
         Router bound to the project.
     """
-    router = fastapi.APIRouter()
+    router = fastapi.APIRouter(tags=["Build"])
 
-    @router.get("/api/explorer", include_in_schema=False)
+    @router.get(
+        "/api/explorer",
+        response_model=presentation.ExplorerPresentationData,
+        responses={503: {"description": "The build snapshot is missing, invalid, or unavailable."}},
+    )
     def explorer_data() -> fastapi.responses.Response:
+        """Read the current Explorer build snapshot."""
         try:
             contents = bundle.BundleStore(project_root).read_explorer_snapshot()
             data: object = json.loads(contents.decode("utf-8"))

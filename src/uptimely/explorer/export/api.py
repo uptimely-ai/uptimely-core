@@ -23,10 +23,22 @@ def create_router(project_root: pathlib.Path) -> fastapi.APIRouter:
     Returns:
         Router bound to the project.
     """
-    router = fastapi.APIRouter()
+    router = fastapi.APIRouter(tags=["Export"])
 
-    @router.get("/api/explorer/export", include_in_schema=False)
+    @router.get(
+        "/api/explorer/export",
+        response_class=fastapi.responses.FileResponse,
+        responses={
+            200: {
+                "description": "Static Explorer ZIP archive.",
+                "content": {"application/zip": {"schema": {"type": "string", "format": "binary"}}},
+            },
+            500: {"description": "The export could not be written."},
+            503: {"description": "The saved artifacts cannot be exported."},
+        },
+    )
     def export_explorer() -> fastapi.responses.FileResponse:
+        """Download a static Explorer export."""
         temporary_root = pathlib.Path(tempfile.mkdtemp(prefix="uptimely-explorer-export-"))
         archive = temporary_root / "uptimely-explorer.zip"
         try:

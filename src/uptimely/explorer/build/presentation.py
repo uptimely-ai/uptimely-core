@@ -46,6 +46,7 @@ class ExplorerPresentationData(typing.TypedDict):
     catalogs: dict[str, object]
     graphs: dict[str, object]
     plan: dict[str, object]
+    stages: list[dict[str, object]]
     animation: dict[str, object]
 
 
