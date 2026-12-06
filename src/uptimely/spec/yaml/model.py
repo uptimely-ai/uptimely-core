@@ -178,6 +178,7 @@ class _ResolvedFunction:
     description: str | None = None
     category: str | None = None
     explicit_args: bool = False
+    optional_args: frozenset[str] = frozenset()
 
 
 @dataclasses.dataclass(frozen=True)
@@ -223,9 +224,20 @@ class _FunctionBinding:
             arguments = {argument: profile_reference, **arguments}
         elif infer_dataframe:
             candidates = self._dataframe_arguments(reference)
-            missing = [name for name in candidates if name not in arguments]
+            missing = [
+                name
+                for name in candidates
+                if name not in arguments and name not in reference.optional_args
+            ]
+            if not missing and (declaration.inputs or dependencies):
+                missing = [name for name in candidates if name not in arguments]
             if missing:
-                argument = self._dataframe_argument(reference)
+                if len(missing) != 1:
+                    raise ValueError(
+                        f"Cannot determine the single dataframe argument for "
+                        f"{reference.entrypoint!r}. Bind the dataframe explicitly in args."
+                    )
+                argument = missing[0]
                 arguments = {argument: "$profiles.@.dataset", **arguments}
                 inferred_argument = argument
         return _ResolvedBinding(reference, arguments, outputs), inferred_argument
@@ -241,14 +253,23 @@ class _FunctionBinding:
                 category=declared.category,
                 validate_signature=declared.validate_signature,
                 description=declared.description,
+                optional_args=frozenset(
+                    key for key, argument in declared.args.items() if not argument.required
+                ),
             )
         implementation = entrypoint.Entrypoint(name).load()
         metadata = functions.declared_metadata(implementation)
         callable_address = entrypoint.Function.from_callable(implementation)
         returns = metadata.returns
         argument_types = metadata.args
+        optional_args: frozenset[str] = frozenset()
         if metadata.validate_signature:
             signature = entrypoint.Signature.from_callable(implementation)
+            optional_args = frozenset(
+                parameter_name
+                for parameter_name, parameter in signature.parameters.items()
+                if parameter.default is not inspect.Parameter.empty
+            )
             dataframe_inspection = inspection.DataFrameInspection(signature, self.dataframe_classes)
             if metadata.args is not None or metadata.returns is not None:
                 template = spec_model.FunctionTemplate(
@@ -294,6 +315,7 @@ class _FunctionBinding:
             description=description,
             category=metadata.category,
             explicit_args=metadata.args is not None,
+            optional_args=optional_args,
         )
 
     @staticmethod
@@ -387,7 +409,9 @@ class _OperatorBuilder:
             )
         argument_definitions = {}
         for name, kind in (binding.function.args or {}).items():
-            argument_definitions[name] = spec_model.Argument(id=name, type=kind)
+            argument_definitions[name] = spec_model.Argument(
+                id=name, type=kind, required=name not in binding.function.optional_args
+            )
         for name, value in binding.arguments.items():
             if name not in argument_definitions and not binding.function.explicit_args:
                 kind = (

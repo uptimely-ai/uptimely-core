@@ -40,7 +40,8 @@ class Binding(base.StrictModel):
         self, function: functions.FunctionTemplate
     ) -> tuple[set[str], set[str]]:
         """Return missing and unknown argument names for a function declaration."""
-        return function.args.keys() - self.args.keys(), self.args.keys() - function.args.keys()
+        required = {name for name, argument in function.args.items() if argument.required}
+        return required - self.args.keys(), self.args.keys() - function.args.keys()
 
     def typed_arguments(
         self, function: functions.FunctionTemplate

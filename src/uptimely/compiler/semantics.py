@@ -128,6 +128,8 @@ class InvocationSemanticsBuilder:
             },
             column_types=column_types,
             argument_types={
-                argument_name: argument.type for argument_name, argument in function.args.items()
+                argument_name: argument.type
+                for argument_name, argument in function.args.items()
+                if argument_name in binding.args
             },
         )

@@ -31,6 +31,8 @@ While the version is `0.x`, minor releases may include breaking changes.
 - Honor decorated function contracts and signature inspection settings when
   inferring functions from YAML entrypoints, and report conflicts with callable
   signatures.
+- Allow YAML bindings to omit inferred arguments with Python defaults, including
+  when the same function is reused with different arguments.
 
 ### Breaking
 

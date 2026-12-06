@@ -34,10 +34,10 @@ when used with `--build`. `feature-graph` validates its supplied or saved Spec.
 | Area | Checks |
 | --- | --- |
 | Functions | IDs are nonempty, return contracts are supported, and compute and merge function references resolve. |
-| Arguments and selectors | Binding argument names match the function declaration. Selector values have compatible declared argument types and metadata selectors resolve to declared resources and attributes. |
+| Arguments and selectors | Bindings supply required arguments and only declared argument names. Selector values have compatible declared argument types and metadata selectors resolve to declared resources and attributes. |
 | Dataframe arguments | Compute bindings have zero or one dataframe argument and merge bindings have two. Dataframe references are top-level arguments. |
 | Merges | The dataset references the current profile and is nullable. The fragment references the operator's computed fragment and is non-nullable. Merge functions and compute functions used with a merge return dataframes. Merge bindings cannot reference features. |
-| Workflows | Workflow bindings cannot declare dataframe inputs, a dataframe result, or a merge. |
+| Workflows | Workflow bindings cannot bind dataframe inputs, declare a dataframe result, or use a merge. |
 | Default merge | Declarations cannot conflict with the builtin default merge function when it is used. |
 
 ## Operator inputs and outputs

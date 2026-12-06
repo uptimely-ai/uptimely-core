@@ -20,6 +20,7 @@ class Argument(base.StrictModel):
 
     id: str = pydantic.Field(exclude=True)
     type: str
+    required: bool = True
     comment: str | None = None
 
 
@@ -43,7 +44,14 @@ class FunctionTemplate(base.StrictModel):
         """Return dataframe input and output counts when the signature is known."""
         if self.returns == function_contracts.RETURN_ANY:
             return (None, None)
-        dataframe_inputs = self.dataframe_argument_count
+        dataframe_inputs = (
+            None
+            if any(
+                not argument.required and arg_types.is_dataframe(argument.type)
+                for argument in self.args.values()
+            )
+            else self.dataframe_argument_count
+        )
         dataframe_outputs = int(self.returns == function_contracts.RETURN_DATAFRAME)
         return dataframe_inputs, dataframe_outputs
 

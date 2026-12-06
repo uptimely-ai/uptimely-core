@@ -293,6 +293,16 @@ def test_dataframe_contract_rejects_more_than_two_declared_inputs() -> None:
         ).inspect_dataframe_contract()
 
 
+def test_dataframe_contract_allows_optional_slots_used_by_different_bindings() -> None:
+    function = _function_template(
+        arguments={"first": "dataframe", "second": "dataframe", "third": "dataframe"}
+    )
+    for argument in function.args.values():
+        argument.required = False
+
+    inspector.BindingInspection(function, _signature("accepts_kwargs")).inspect()
+
+
 def test_callable_must_accept_declared_arguments_as_keywords() -> None:
     function = _function_template()
 
@@ -315,6 +325,14 @@ def test_callable_cannot_require_undeclared_parameters() -> None:
         inspector.BindingInspection(
             _function_template(), _signature("requires_extra_parameter")
         ).inspect()
+
+
+def test_optional_contract_cannot_hide_required_parameter() -> None:
+    function = _function_template()
+    function.args["frame"].required = False
+
+    with pytest.raises(errors.SpecError, match="requires parameter 'frame'.*declares it optional"):
+        inspector.BindingInspection(function, _signature("required_dataframe")).inspect()
 
 
 def test_declared_arguments_are_forwarded_to_kwargs_and_defaults_are_allowed() -> None:

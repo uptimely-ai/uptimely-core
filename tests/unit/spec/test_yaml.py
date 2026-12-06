@@ -1,10 +1,14 @@
 import pathlib
 
+import polars as pl
 import pytest
 
-from uptimely.codebase.python import dataframes, functions
+from uptimely import compiler
+from uptimely.codebase.python import dataframes, entrypoint, functions
+from uptimely.engine.runtime import execution, state
 from uptimely.inspector import bindings
-from uptimely.spec import serialization
+from uptimely.spec import model as spec_model
+from uptimely.spec import serialization, validation
 from uptimely.spec import yaml as yaml_spec
 from uptimely.spec.validation.rules import bindings as binding_rules
 
@@ -19,6 +23,10 @@ def custom_frame_transform(dataset: CustomFrame) -> CustomFrame:
 
 def publish_custom_frame(dataset: CustomFrame, features: list[str]) -> None:
     pass
+
+
+def optional_custom_frame(dataset: CustomFrame | None = None) -> CustomFrame:
+    return dataset if dataset is not None else CustomFrame()
 
 
 @functions.function(returns="any", category="export")
@@ -57,6 +65,11 @@ def decorated_wrong_return() -> None:
 
 @functions.function(args={"value": "string"})
 def decorated_union_argument(value: str | int) -> None:
+    pass
+
+
+@functions.function(args={"value": "string"})
+def decorated_default_argument(value: str = "default") -> None:
     pass
 
 
@@ -255,6 +268,151 @@ profiles:
         document.profiles["summary"].operators["calculate"].compute.args["dataset"].root
         == "$profiles.readings.dataset"
     )
+
+
+def test_inferred_default_arguments_work_across_reused_bindings(tmp_path: pathlib.Path) -> None:
+    data = tmp_path / "input.csv"
+    data.write_text("temperature,pressure\n10,20\n", encoding="utf-8")
+    source = tmp_path / "spec.yaml"
+    source.write_text(
+        f"""
+profiles:
+  readings:
+    assembly:
+      read:
+        function: cooling_pump.io:read_file
+        outputs: [temperature]
+        args: {{source: "{data}"}}
+  filtered:
+    assembly:
+      read:
+        function: cooling_pump.io:read_file
+        outputs: [pressure]
+        args:
+          source: "{data}"
+          columns: [pressure]
+""",
+        encoding="utf-8",
+    )
+
+    document = yaml_spec.load_spec(source)
+    template = document.functions["read_file"]
+    assert template.args["source"].required
+    assert not template.args["columns"].required
+    assert not template.args["rename"].required
+    assert not template.args["schema"].required
+    signatures = bindings.BindingInspection.inspect_spec(document)
+    plan = compiler.Compiler().compile(document, signatures=signatures)
+    arguments = {
+        invocation.semantics.profile_id: invocation.arguments for invocation in plan.invocations
+    }
+    assert arguments["readings"] == {"source": str(data)}
+    assert arguments["filtered"] == {"source": str(data), "columns": ["pressure"]}
+    restored = serialization.to_document(document)
+    assert restored["functions"]["read_file"]["args"]["columns"]["required"] is False
+    roundtrip = spec_model.Spec.model_validate(restored)
+    validation.validate_spec(roundtrip)
+    assert roundtrip == document
+    executor = execution.InvocationExecutor(
+        {"cooling_pump.io:read_file": entrypoint.Entrypoint("cooling_pump.io:read_file")},
+        {},
+        state.RuntimeState(),
+    )
+    results = {
+        invocation.semantics.profile_id: executor.execute(
+            invocation, executor.resolve_arguments(invocation)
+        )
+        for invocation in plan.invocations
+    }
+    assert isinstance(results["readings"], pl.LazyFrame)
+    assert results["readings"].collect().to_dicts() == [{"temperature": 10, "pressure": 20}]
+    assert isinstance(results["filtered"], pl.LazyFrame)
+    assert results["filtered"].collect().to_dicts() == [{"pressure": 20}]
+
+
+def test_optional_dataframe_can_be_omitted_or_explicitly_bound(
+    tmp_path: pathlib.Path,
+) -> None:
+    source = tmp_path / "spec.yaml"
+    source.write_text(
+        f"""
+profiles:
+  first:
+    assembly:
+      create:
+        function: {__name__}:optional_custom_frame
+        outputs: [first_value]
+  second:
+    assembly:
+      copy:
+        function: {__name__}:optional_custom_frame
+        input: first
+        outputs: [second_value]
+  third:
+    assembly:
+      copy:
+        function: {__name__}:optional_custom_frame
+        inputs: [first_value]
+        outputs: [third_value]
+""",
+        encoding="utf-8",
+    )
+    classes = dataframes.DataFrameClasses(eager=[f"{__name__}.CustomFrame"])
+
+    document = yaml_spec.load_spec(source, dataframe_classes=classes)
+    assert not document.functions["optional_custom_frame"].args["dataset"].required
+    assert document.functions["optional_custom_frame"].frame_signature == (None, 1)
+    assert document.profiles["first"].operators["create"].compute.args == {}
+    assert (
+        document.profiles["second"].operators["copy"].compute.args["dataset"].root
+        == "$profiles.first.dataset"
+    )
+    assert (
+        document.profiles["third"].operators["copy"].compute.args["dataset"].root
+        == "$profiles.first.dataset"
+    )
+    signatures = bindings.BindingInspection.inspect_spec(document, dataframe_classes=classes)
+    plan = compiler.Compiler().compile(document, signatures=signatures)
+    invocations = {item.semantics.profile_id: item for item in plan.invocations}
+    assert invocations["first"].arguments == {}
+    assert invocations["first"].semantics.argument_types == {}
+    assert "dataset" in invocations["second"].arguments
+
+
+def test_inferred_required_arguments_remain_required(tmp_path: pathlib.Path) -> None:
+    source = tmp_path / "spec.yaml"
+    source.write_text(
+        """
+profiles:
+  readings:
+    assembly:
+      read:
+        function: cooling_pump.io:read_file
+        outputs: [temperature]
+""",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="missing arguments: source"):
+        yaml_spec.load_spec(source)
+
+
+def test_decorated_argument_uses_callable_default(tmp_path: pathlib.Path) -> None:
+    source = tmp_path / "spec.yaml"
+    source.write_text(
+        f"""
+profiles:
+  summary:
+    publish:
+      operation:
+        function: {__name__}:decorated_default_argument
+""",
+        encoding="utf-8",
+    )
+
+    document = yaml_spec.load_spec(source)
+    assert not document.functions["decorated_default_argument"].args["value"].required
+    bindings.BindingInspection.inspect_spec(document)
 
 
 def test_publish_declarations_become_profile_operators(tmp_path: pathlib.Path) -> None:

@@ -96,6 +96,11 @@ explicit return contract. Bindings of the same function must have compatible
 contracts. A function declared under `functions` uses that declaration instead
 of callable metadata.
 
+For an inspected callable, parameters with Python defaults are optional in its
+inferred contract. Different bindings can omit or supply them independently.
+An omitted argument is not passed to the callable. Explicit function
+declarations require arguments by default and can set `required: false`.
+
 Use `$input.<feature>` to refer to an input feature in an argument value or
 mapping key. A mapping key passes the feature ID to the function, as in the
 `aggregations` example. Use `$output.<feature>` in an argument value to declare
