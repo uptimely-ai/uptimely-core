@@ -8,7 +8,6 @@ from collections import abc
 import pytest
 
 from uptimely.codebase.python import entrypoint as shared_entrypoint
-from uptimely.spec.authoring import ref
 
 pytestmark = pytest.mark.usefixtures("example_projects")
 
@@ -37,9 +36,7 @@ def test_function_load_rejects_invalid_entrypoints(
 
 
 def test_function_load_accepts_a_function_reference_entrypoint() -> None:
-    reference = ref.function(math.ceil)
-
-    assert shared_entrypoint.Entrypoint(reference.entrypoint).function.load()(1.2) == 2
+    assert shared_entrypoint.Entrypoint("math:ceil").function.load()(1.2) == 2
 
 
 def test_function_load_resolves_qualified_names() -> None:

@@ -6,7 +6,6 @@ import typing
 
 from uptimely.codebase.python import dataframes
 from uptimely.spec import model
-from uptimely.spec.authoring import ref
 
 from . import model as yaml_model
 
@@ -113,14 +112,14 @@ class _DocumentAuthoring:
                     continue
                 has_compact_operator = True
                 try:
-                    operator, operator_model, inferred_argument = self.operator_authoring.author(
+                    operator_model, inferred_argument = self.operator_authoring.author(
                         operator_id, declaration
                     )
                 except (TypeError, ValueError, ImportError, AttributeError) as error:
                     raise ValueError(
                         f"profiles.{profile_id}.{section}.{operator_id}: {error}"
                     ) from error
-                for output in operator.output_ids:
+                for output in operator_model.output_features:
                     features.setdefault(output, {})
                     produced.append(output)
                 operator = operator_model.model_dump()
@@ -164,7 +163,11 @@ class _DocumentAuthoring:
                     f"source ({details}). Bind args.{argument} explicitly with a "
                     "profile dataset selector."
                 )
-            selector = ref.dataset(None if source_profile == profile_id else source_profile).value
+            selector = (
+                "$profiles.@.dataset"
+                if source_profile == profile_id
+                else f"$profiles.{source_profile}.dataset"
+            )
             self.result["profiles"][profile_id]["operators"][operator_id]["compute"]["args"][
                 argument
             ] = selector

@@ -2,20 +2,30 @@
 
 from __future__ import annotations
 
+import dataclasses
+import inspect
 import typing
 
 import pydantic
 
 from uptimely.codebase.python import dataframes, entrypoint, inspection
-from uptimely.spec import arg_types, function_contracts
+from uptimely.spec import arg_types, function_contracts, selectors
 from uptimely.spec import model as spec_model
 from uptimely.spec import row_context as row_context_module
-from uptimely.spec.authoring import assembly, feature, merge, ref
 
 _INPUT_PREFIX = "$input."
 _OUTPUT_PREFIX = "$output."
 _OPERATOR_FIELDS = frozenset(
-    {"function", "input", "inputs", "outputs", "args", "merge", "row_context"}
+    {
+        "function",
+        "input",
+        "inputs",
+        "outputs",
+        "args",
+        "merge",
+        "row_context",
+        "is_workflow",
+    }
 )
 _MERGE_FIELDS = frozenset({"function", "args"})
 
@@ -61,6 +71,7 @@ class _CompactOperator(_BindingDeclaration):
     outputs: list[str] | None = None
     merge: typing.Literal["default"] | _MergeDeclaration | None = None
     row_context: row_context_module.RowContext | None = None
+    is_workflow: bool = False
 
     @pydantic.model_validator(mode="before")
     @classmethod
@@ -96,6 +107,9 @@ class _CompactOperator(_BindingDeclaration):
 class _Argument:
     """Translate YAML reference syntax into binding arguments."""
 
+    def __init__(self) -> None:
+        self.outputs: list[str] = []
+
     def translate(self, value: typing.Any, dependencies: list[str]) -> typing.Any:
         """Convert nested argument values and track referenced input features."""
         if isinstance(value, dict):
@@ -124,29 +138,54 @@ class _Argument:
         return result
 
     def _string(self, value: str, dependencies: list[str]) -> typing.Any:
-        for prefix, constructor in ((_INPUT_PREFIX, ref.input), (_OUTPUT_PREFIX, ref.output)):
+        for prefix in (_INPUT_PREFIX, _OUTPUT_PREFIX):
             if value.startswith(prefix):
                 identifier = value.removeprefix(prefix)
                 self._validate_feature_identifier(identifier, value)
                 if prefix == _INPUT_PREFIX:
                     dependencies.append(identifier)
-                return constructor(identifier)
+                else:
+                    self.outputs.append(identifier)
+                return f"{selectors.FEATURE_PREFIX}{identifier}"
         if value.startswith("$operators.@.row_context."):
             attribute = value.removeprefix("$operators.@.row_context.")
             if attribute not in {"before", "after", "dimension"}:
                 raise ValueError(f"Invalid row context reference {value!r}")
-            return ref.row_context(attribute)
+            return f"{selectors.ROW_CONTEXT_PREFIX}{attribute}"
         argument = spec_model.BindingArgument(value)
         dependencies.extend(argument.inferred_feature_inputs)
         value_type = argument.selector_value_type
         if value_type in {arg_types.DATAFRAME, arg_types.array_of(arg_types.STRING)}:
-            return ref.Reference(kind=value_type, value=value)
+            return value
         return value
 
     @staticmethod
     def _validate_feature_identifier(identifier: str, reference: str) -> None:
         if not identifier or "." in identifier or identifier == "@":
             raise ValueError(f"Invalid feature reference {reference!r}")
+
+
+@dataclasses.dataclass(frozen=True)
+class _ResolvedFunction:
+    """Normalized implementation metadata used while translating YAML."""
+
+    name: str
+    entrypoint: str
+    returns: function_contracts.ReturnRole | None
+    args: dict[str, str] | None
+    validate_signature: bool
+    description: str | None = None
+    category: str | None = None
+    signature: inspect.Signature | None = None
+
+
+@dataclasses.dataclass(frozen=True)
+class _ResolvedBinding:
+    """A YAML binding and its resolved function."""
+
+    function: _ResolvedFunction
+    arguments: dict[str, typing.Any]
+    outputs: list[str] = dataclasses.field(default_factory=list)
 
 
 class _FunctionBinding:
@@ -165,31 +204,37 @@ class _FunctionBinding:
         dependencies: list[str],
         *,
         infer_dataframe: bool = False,
-    ) -> tuple[assembly.Bind, str | None]:
+    ) -> tuple[_ResolvedBinding, str | None]:
         """Build a binding and optionally infer its dataframe argument."""
         reference = self._function(declaration.function)
+        self.arguments.outputs = []
         arguments = self.arguments.translate(declaration.args, dependencies)
+        outputs = list(dict.fromkeys(self.arguments.outputs))
         inferred_argument = None
         if isinstance(declaration, _CompactOperator) and declaration.input is not None:
             profile = declaration.input
             argument = self._dataframe_argument(reference)
             if argument in arguments:
                 raise ValueError(f"input and args.{argument} both bind the dataframe")
-            arguments = {argument: ref.dataset(None if profile == "@" else profile), **arguments}
+            profile_reference = (
+                "$profiles.@.dataset" if profile == "@" else f"$profiles.{profile}.dataset"
+            )
+            arguments = {argument: profile_reference, **arguments}
         elif infer_dataframe:
             candidates = self._dataframe_arguments(reference)
             missing = [name for name in candidates if name not in arguments]
             if missing:
                 argument = self._dataframe_argument(reference)
-                arguments = {argument: ref.dataset(), **arguments}
+                arguments = {argument: "$profiles.@.dataset", **arguments}
                 inferred_argument = argument
-        return assembly.Bind(reference, **arguments), inferred_argument
+        return _ResolvedBinding(reference, arguments, outputs), inferred_argument
 
-    def _function(self, name: str) -> ref.FunctionReference:
+    def _function(self, name: str) -> _ResolvedFunction:
         declared = self.functions.get(name)
         if declared is not None:
-            return ref.function(
-                declared.entrypoint,
+            return _ResolvedFunction(
+                name=name,
+                entrypoint=declared.entrypoint,
                 returns=declared.returns,
                 args={key: argument.type for key, argument in declared.args.items()},
                 category=declared.category,
@@ -197,26 +242,62 @@ class _FunctionBinding:
                 description=declared.description,
             )
         implementation = entrypoint.Entrypoint(name).load()
-        reference = ref.function(implementation)
-        if reference.returns is None and reference.validate_signature:
-            signature = entrypoint.Signature.from_callable(implementation)
-            if inspection.DataFrameInspection(signature, self.dataframe_classes).returns_dataframe:
-                reference = ref.function(
-                    implementation, returns=function_contracts.RETURN_DATAFRAME
-                )
-        return reference
+        signature = entrypoint.Signature.from_callable(implementation)
+        dataframe_inspection = inspection.DataFrameInspection(signature, self.dataframe_classes)
+        returns = function_contracts.return_role(signature.return_annotation)
+        if returns is None and dataframe_inspection.returns_dataframe:
+            returns = function_contracts.RETURN_DATAFRAME
+        argument_types = {
+            parameter_name: (
+                arg_types.DATAFRAME
+                if parameter_name in dataframe_inspection.dataframe_arguments
+                else self._argument_type(parameter.annotation)
+            )
+            for parameter_name, parameter in signature.parameters.items()
+        }
+        docstring = inspect.getdoc(implementation)
+        description = " ".join(docstring.split("\n\n", 1)[0].split()) if docstring else None
+        callable_address = entrypoint.Function.from_callable(implementation)
+        return _ResolvedFunction(
+            name=callable_address.name,
+            entrypoint=entrypoint.Entrypoint.format(
+                callable_address.module.location,
+                callable_address.name,
+            ),
+            returns=returns,
+            args=argument_types,
+            validate_signature=True,
+            description=description,
+            signature=inspect.signature(implementation, follow_wrapped=True, eval_str=True),
+        )
 
-    def _dataframe_arguments(self, reference: ref.FunctionReference) -> list[str]:
+    @staticmethod
+    def _argument_type(annotation: object) -> str:
+        names = function_contracts.annotation_names(annotation)
+        if names is None:
+            return arg_types.OBJECT
+        if names == {function_contracts.NONE_ANNOTATION_NAME}:
+            return arg_types.OBJECT
+        if names and names <= {"bool"}:
+            return arg_types.BOOLEAN
+        if names and names <= {"int"}:
+            return arg_types.INTEGER
+        if names and names <= {"float"}:
+            return arg_types.FLOAT
+        if names and names <= {"str"}:
+            return arg_types.STRING
+        if names and names <= {"list", "list[str]", "List"}:
+            return arg_types.array_of(arg_types.STRING)
+        return arg_types.OBJECT
+
+    def _dataframe_arguments(self, reference: _ResolvedFunction) -> list[str]:
         if reference.args is not None:
             return [name for name, kind in reference.args.items() if arg_types.is_dataframe(kind)]
         if reference.signature is not None:
-            signature = entrypoint.Entrypoint(reference.entrypoint).read_signature()
-            return inspection.DataFrameInspection(
-                signature, self.dataframe_classes
-            ).dataframe_arguments
+            return []
         return []
 
-    def _dataframe_argument(self, reference: ref.FunctionReference) -> str:
+    def _dataframe_argument(self, reference: _ResolvedFunction) -> str:
         candidates = self._dataframe_arguments(reference)
         if len(candidates) != 1:
             raise ValueError(
@@ -224,6 +305,14 @@ class _FunctionBinding:
                 "Bind the dataframe explicitly in args."
             )
         return candidates[0]
+
+
+@dataclasses.dataclass(frozen=True)
+class _BuiltOperator:
+    """Document operator and inferred function templates."""
+
+    model: spec_model.Operator
+    templates: dict[str, spec_model.FunctionTemplate]
 
 
 class _OperatorBuilder:
@@ -242,7 +331,7 @@ class _OperatorBuilder:
 
     def author(
         self, identifier: str, declaration: dict[str, typing.Any]
-    ) -> tuple[assembly.Operator, spec_model.Operator, str | None]:
+    ) -> tuple[spec_model.Operator, str | None]:
         """Build an operator and add its inferred function contracts.
 
         Args:
@@ -257,83 +346,104 @@ class _OperatorBuilder:
         """
         declaration = _CompactOperator.model_validate(declaration)
         operator, inferred_argument = self._operator(identifier, declaration)
-        operator_model = operator.to_model()
-        catalog = operator.function_catalog()
-        resolved = self._function_templates(operator, declaration, operator_model, catalog)
         self.functions = spec_model.FunctionCatalog.merge(
-            [self.functions, spec_model.FunctionCatalog(root=resolved)]
+            [self.functions, spec_model.FunctionCatalog(root=operator.templates)]
         )
-        return operator, operator_model, inferred_argument
+        return operator.model, inferred_argument
 
-    def _function_templates(
-        self,
-        operator: assembly.Operator,
-        declaration: _CompactOperator,
-        operator_model: spec_model.Operator,
-        catalog: spec_model.FunctionCatalog,
-    ) -> dict[str, spec_model.FunctionTemplate]:
-        resolved = {}
-        function_bindings = [(operator.compute, declaration.function, operator_model.compute)]
-        if operator.merge is not None and isinstance(declaration.merge, _MergeDeclaration):
-            function_bindings.append(
-                (operator.merge, declaration.merge.function, operator_model.merge)
-            )
-        for binding, authored_id, binding_model in function_bindings:
-            function_id = self._function_id(authored_id, binding.reference.name)
-            resolved[function_id] = self._template(function_id, binding.reference.name, catalog)
-            if binding_model is not None:
-                binding_model.function = function_id
-        if operator.merge is not None and declaration.merge == "default":
-            reference_name = operator.merge.reference.name
-            template = catalog.root[reference_name]
-            resolved[template.id] = self._template(template.id, reference_name, catalog)
-        return resolved
-
-    def _function_id(self, authored_id: str, reference_name: str) -> str:
-        return authored_id if authored_id in self.explicit_functions else reference_name
-
-    def _template(
-        self, function_id: str, reference_name: str, catalog: spec_model.FunctionCatalog
-    ) -> spec_model.FunctionTemplate:
-        template = catalog.root[reference_name]
+    def _template(self, function_id: str, binding: _ResolvedBinding) -> spec_model.FunctionTemplate:
         existing = self.explicit_functions.get(function_id)
-        if existing is not None and existing.entrypoint != template.entrypoint:
-            raise ValueError(f"Conflicting function definition for '{function_id}'")
-        return existing if existing is not None else template
+        if existing is not None:
+            if existing.entrypoint != binding.function.entrypoint:
+                raise ValueError(f"Conflicting function definition for '{function_id}'")
+            return existing
+        if binding.function.returns is None:
+            raise ValueError(
+                f"Explicit returns metadata is required for absent or ambiguous "
+                f"return annotation: {binding.function.entrypoint}"
+            )
+        argument_definitions = {}
+        for name, kind in (binding.function.args or {}).items():
+            argument_definitions[name] = spec_model.Argument(id=name, type=kind)
+        for name, value in binding.arguments.items():
+            if name not in argument_definitions:
+                kind = (
+                    arg_types.DATAFRAME
+                    if value == "$profiles.@.dataset"
+                    or (
+                        isinstance(value, str)
+                        and value.startswith("$profiles.")
+                        and value.endswith(".dataset")
+                    )
+                    else arg_types.STRING
+                )
+                argument_definitions[name] = spec_model.Argument(id=name, type=kind)
+        return spec_model.FunctionTemplate(
+            id=function_id,
+            category=binding.function.category,
+            returns=binding.function.returns,
+            entrypoint=binding.function.entrypoint,
+            validate_signature=binding.function.validate_signature,
+            args=argument_definitions,
+            description=binding.function.description,
+        )
 
     def _operator(
         self, identifier: str, declaration: _CompactOperator
-    ) -> tuple[assembly.Operator, str | None]:
+    ) -> tuple[_BuiltOperator, str | None]:
         merge_binding = self._merge(declaration.merge)
         dependencies: list[str] = []
         compute, inferred_argument = self.bindings.bind(
             declaration, dependencies, infer_dataframe=True
         )
-        outputs = (
-            [feature.Feature(id=value) for value in declaration.outputs]
-            if declaration.outputs is not None
-            else None
+        output_ids = declaration.outputs
+        if output_ids is None:
+            output_ids = compute.outputs
+        input_ids = declaration.inputs
+        if input_ids is None:
+            input_ids = self._inferred_inputs(dependencies, output_ids)
+
+        function_id = (
+            declaration.function
+            if declaration.function in self.explicit_functions
+            else compute.function.name
         )
-        inputs = declaration.inputs
-        operator = assembly.Operator(
-            id=identifier,
-            compute=compute,
-            inputs=inputs,
-            outputs=outputs,
-            merge=merge_binding,
-            row_context=declaration.row_context,
-        )
-        if inputs is None and dependencies:
-            inferred_inputs = self._inferred_inputs(dependencies, operator.output_ids)
-            operator = assembly.Operator(
-                id=identifier,
-                compute=compute,
-                inputs=inferred_inputs,
-                outputs=outputs,
-                merge=merge_binding,
-                row_context=declaration.row_context,
+        compute_template = self._template(function_id, compute)
+        templates = {function_id: compute_template}
+        merge_model = None
+        if merge_binding is not None:
+            if declaration.merge == "default":
+                merge_function_id = "merge_by_grain"
+            else:
+                merge_function_id = (
+                    declaration.merge.function
+                    if isinstance(declaration.merge, _MergeDeclaration)
+                    and declaration.merge.function in self.explicit_functions
+                    else merge_binding.function.name
+                )
+                merge_template = self._template(merge_function_id, merge_binding)
+                templates[merge_function_id] = merge_template
+            merge_model = spec_model.Binding(
+                function=merge_function_id,
+                args=merge_binding.arguments,
             )
-        return operator, inferred_argument
+
+        operator_model = spec_model.Operator(
+            id=identifier,
+            role="assembly",
+            is_workflow=declaration.is_workflow or compute_template.category == "workflow",
+            interface=spec_model.Interface(
+                inputs=[f"{selectors.FEATURE_PREFIX}{value}" for value in input_ids],
+                outputs=[f"{selectors.FEATURE_PREFIX}{value}" for value in output_ids],
+            ),
+            row_context=declaration.row_context,
+            compute=spec_model.Binding(
+                function=function_id,
+                args=compute.arguments,
+            ),
+            merge=merge_model,
+        )
+        return _BuiltOperator(operator_model, templates), inferred_argument
 
     @staticmethod
     def _inferred_inputs(dependencies: list[str], output_ids: list[str]) -> list[str]:
@@ -341,9 +451,27 @@ class _OperatorBuilder:
 
     def _merge(
         self, declaration: typing.Literal["default"] | _MergeDeclaration | None
-    ) -> assembly.Bind | None:
+    ) -> _ResolvedBinding | None:
         if declaration == "default":
-            return merge.default()
+            return _ResolvedBinding(
+                _ResolvedFunction(
+                    name="merge_by_grain",
+                    entrypoint="uptimely.library.merge.polars:merge_by_grain",
+                    returns="dataframe",
+                    args={
+                        "dataset": "dataframe | null",
+                        "fragment": "dataframe",
+                        "dataset_identifiers": "array[string]",
+                    },
+                    validate_signature=False,
+                    description="Merge a fragment into the dataset by grain keys.",
+                ),
+                {
+                    "dataset": "$profiles.@.dataset",
+                    "fragment": "$operators.@.fragment",
+                    "dataset_identifiers": "$profiles.@.grain.ids",
+                },
+            )
         if declaration is None:
             return None
         binding, _ = self.bindings.bind(declaration, [])

@@ -12,7 +12,7 @@ These packages can ship independently of new execution capabilities.
 | Migrate reference fields to braced notation | Yes | Replace existing reference and selector forms with `${...}` for feature, profile, dimension, operator, parameter, and path references. |
 | Preserve literal identifiers and reference types | Yes | Keep bare identifiers in fields without selector syntax and preserve standalone reference types and existing resolution semantics. |
 | Version the reference syntax | Yes | Version the Spec format and reject obsolete syntax with actionable migration guidance. |
-| Update reference authoring and examples | Yes | Update Python authoring, plans, examples, documentation, and tests for the braced notation. |
+| Update reference authoring and examples | Yes | Update YAML authoring, plans, examples, documentation, and tests for the braced notation. |
 
 ## Work package: String expressions and derived feature IDs
 
@@ -24,7 +24,7 @@ These packages can ship independently of new execution capabilities.
 | Add the Python string-reference helper | Yes | Add `ref.string(...)` and escape literal parts supplied to it. Never reinterpret substituted values as expressions. |
 | Resolve string references by phase | Yes | Preserve standalone reference types and require embedded values to be strings. Resolve structural references at compile time and parameters and paths at runtime without losing escapes or reevaluating inserted text. |
 | Validate string expressions and migration | Yes | Reject incompatible references, version the syntax, and explain how to escape formerly literal expression-shaped strings. Test nesting, multiple references, escaping, and mixed resolution phases. |
-| Derive feature IDs from references | Yes | Allow JSON feature keys and Python declarations to combine compile-time feature or profile IDs with literal text. Resolve IDs before registration and interface validation. |
+| Derive feature IDs from references | Yes | Allow JSON feature keys to combine compile-time feature or profile IDs with literal text. Resolve IDs before registration and interface validation. |
 | Validate derived feature IDs | Yes | Report missing references, cycles, and duplicate results. Disallow runtime parameters and paths in feature IDs. Update migration guidance, the cooling-pump example, and focused tests. |
 
 ## Work package: Expression highlighting

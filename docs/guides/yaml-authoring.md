@@ -85,7 +85,7 @@ full object form to declare descending order.
 The `function` value names an importable Python entrypoint in
 `module:qualified_name` form, or a function ID declared under `functions`.
 The build uses callable annotations, Uptimely function metadata, and bound
-argument values to form the function contract, as in Python authoring. Functions
+argument values to form the function contract. Functions
 with ambiguous return annotations need an explicit contract. Bindings of the
 same function must have compatible contracts.
 
