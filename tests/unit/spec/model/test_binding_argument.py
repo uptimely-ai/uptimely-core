@@ -7,7 +7,6 @@ import pydantic
 import pytest
 
 from uptimely.spec import model, selectors
-from uptimely.spec.authoring import assembly, ref
 
 
 def _context() -> tuple[
@@ -336,29 +335,3 @@ def test_binding_contract_comparison_and_typed_reference_views() -> None:
     assert binding.metadata_references_with_paths is binding.metadata_references_with_paths
     assert not model.Binding(function="calculate").uses_current_feature
     assert binding == model.Binding.model_validate(binding.model_dump())
-
-
-def test_python_inference_uses_argument_facts_and_keeps_explicit_inputs_authoritative() -> None:
-    binding = assembly.Bind(
-        ref.function("calculation:calculate", returns="dataframe"),
-        config=[
-            ref.input("pressure"),
-            "$features.temperature",
-            ref.input("pressure").id,
-            ref.output("output"),
-            ref.input("@"),
-        ],
-    )
-    inferred = assembly.Operator(
-        id="calculate",
-        outputs=[],
-        compute=binding,
-    )
-    assert inferred.to_model().input_features == ["pressure", "temperature"]
-    explicit = assembly.Operator(
-        id="calculate",
-        inputs=[],
-        outputs=[],
-        compute=binding,
-    )
-    assert explicit.to_model().input_features == []

@@ -5,9 +5,8 @@ hide:
 
 # Spec document models {#spec-models}
 
-`uptimely.spec.model` defines the document created from Python declarations or
-loaded from JSON. Use [`uptimely.spec`](spec.md) to load, convert, validate,
-and write documents.
+`uptimely.spec.model` defines Spec documents loaded from YAML or JSON. Use
+[`uptimely.spec`](spec.md) to load, validate, and write documents.
 
 The main models are `Spec`, `Profile`, `Grain`, `Dimension`, `Resolution`,
 `Feature`, `Operator`, `Interface`, `Binding`, and `FunctionCatalog`. A
