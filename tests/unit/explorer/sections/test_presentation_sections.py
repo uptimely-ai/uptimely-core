@@ -185,16 +185,16 @@ def test_merge_invocations_expose_phase_binding_and_fragment_edge() -> None:
     assert links == [{"source": read_id, "target": merge_id, "dependency_type": "fragment"}]
 
 
-def test_graph_payload_serialization_is_stable_and_script_safe() -> None:
-    payload = common.serialize_graph_payload(
+def test_graph_payload_order_is_stable() -> None:
+    payload = common.graph_payload(
         nodes=[{"id": "z", "label": "</script>"}, {"id": "a", "label": "first"}],
         links=[{"source": "z", "target": "z"}, {"source": "a", "target": "z"}],
     )
 
-    assert payload == (
-        r'{"nodes": [{"id": "a", "label": "first"}, {"id": "z", "label": "<\/script>"}], '
-        '"links": [{"source": "a", "target": "z"}, {"source": "z", "target": "z"}]}'
-    )
+    assert payload == {
+        "nodes": [{"id": "a", "label": "first"}, {"id": "z", "label": "</script>"}],
+        "links": [{"source": "a", "target": "z"}, {"source": "z", "target": "z"}],
+    }
 
 
 def test_feature_labels_use_ids_for_empty_names_and_prefer_global_dimensions() -> None:

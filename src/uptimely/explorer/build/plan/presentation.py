@@ -168,7 +168,7 @@ def build_context(
     invocation_nodes, invocation_links = invocation_lineage.invocation_lineage_payload(
         plan, spec_definition, feature_labels
     )
-    invocation_lineage_data = common.serialize_graph_payload(invocation_nodes, invocation_links)
+    invocation_lineage_data = common.graph_payload(invocation_nodes, invocation_links)
 
     graph_style = graph_style_module.GraphStyle()
     return {
@@ -183,6 +183,5 @@ def build_context(
         "invocation_role_counts": list(plan.count_per_role.items()),
         "stages": stages,
         "invocation_lineage_data": invocation_lineage_data,
-        "graph_style": graph_style,
         "graph_style_data": dataclasses.asdict(graph_style),
     }

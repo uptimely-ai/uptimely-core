@@ -84,12 +84,11 @@ def build_context(
         feature_graph: The feature dependency graph to display.
 
     Returns:
-        Serialized feature lineage and shared visual style.
+        Feature lineage and shared visual style.
     """
     nodes, links = feature_lineage_payload(feature_graph)
     style = graph_style.GraphStyle()
     return {
-        "style": style,
         "graph_style_data": dataclasses.asdict(style),
-        "graph_data": common.serialize_graph_payload(nodes, links),
+        "graph_data": common.graph_payload(nodes, links),
     }

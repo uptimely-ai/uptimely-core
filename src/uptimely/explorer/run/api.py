@@ -22,7 +22,7 @@ def _read_run(load: abc.Callable[[], str]) -> fastapi.responses.Response:
         raise fastapi.HTTPException(status_code=409, detail=str(error)) from error
     except KeyError as error:
         raise fastapi.HTTPException(status_code=404, detail=str(error)) from error
-    except (OSError, UnicodeDecodeError, ValueError) as error:
+    except (OSError, ValueError) as error:
         raise fastapi.HTTPException(
             status_code=503, detail=f"Saved run could not be read: {error}"
         ) from error

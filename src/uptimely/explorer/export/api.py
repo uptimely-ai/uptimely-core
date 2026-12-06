@@ -1,6 +1,5 @@
 """FastAPI route for exporting the Explorer."""
 
-import json
 import pathlib
 import shutil
 import tempfile
@@ -47,8 +46,6 @@ def create_router(project_root: pathlib.Path) -> fastapi.APIRouter:
             static.export_static(project_root, archive)
         except (
             FileNotFoundError,
-            UnicodeDecodeError,
-            json.JSONDecodeError,
             TypeError,
             ValueError,
             LookupError,

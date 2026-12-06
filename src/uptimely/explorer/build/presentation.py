@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import dataclasses
 import enum
-import json
 import typing
 
 import pydantic
@@ -46,20 +45,6 @@ def _json_value(value: object) -> object:
     if value is None or isinstance(value, (str, int, float, bool)):
         return value
     raise TypeError(f"Explorer presentation contains a non-JSON value: {type(value).__name__}")
-
-
-def _graph_payload(value: object) -> dict[str, object]:
-    """Decode a section graph payload into the containing JSON structure."""
-    if not isinstance(value, str):
-        raise TypeError("Explorer graph payload must be a serialized string")
-    payload = json.loads(value)
-    if (
-        not isinstance(payload, dict)
-        or not isinstance(payload.get("nodes"), list)
-        or not isinstance(payload.get("links"), list)
-    ):
-        raise ValueError("Explorer graph payload must contain nodes and links")
-    return payload
 
 
 def build_overview(
@@ -113,7 +98,7 @@ def build_spec_section(
             {
                 "catalogs": catalogs,
                 "graphs": {
-                    "feature_lineage": _graph_payload(feature_data["graph_data"]),
+                    "feature_lineage": feature_data["graph_data"],
                     "feature_style": feature_data["graph_style_data"],
                 },
             }
@@ -149,13 +134,13 @@ def build_plan_section(
         _json_value(
             {
                 "graphs": {
-                    "invocation_lineage": _graph_payload(plan_data["invocation_lineage_data"]),
+                    "invocation_lineage": plan_data["invocation_lineage_data"],
                     "invocation_style": plan_data["graph_style_data"],
                 },
                 "plan": {
                     key: value
                     for key, value in plan_data.items()
-                    if key not in {"stages", "invocation_lineage_data", "graph_style"}
+                    if key not in {"stages", "invocation_lineage_data"}
                 },
                 "stages": plan_data["stages"],
                 "animation": data_lineage.build_context(spec_definition, plan),
