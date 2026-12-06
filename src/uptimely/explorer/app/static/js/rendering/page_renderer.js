@@ -1,6 +1,7 @@
 import {
-  contextHeader, distribution, escape, formatTimestamp, heading, href, icon, page,
+  contextHeader, escape, formatTimestamp, heading, href, icon, page,
 } from "./shared_markup.js";
+import { outcomeSummary, timingTimeline } from "./result_components.js";
 import { UNASSIGNED_DATASET } from "../lineage/lineage_config.js";
 
 export function dashboard(data, { run = null, test = null } = {}) {
@@ -139,19 +140,37 @@ export function dashboard(data, { run = null, test = null } = {}) {
   </main>`;
 }
 
-export function planOverview(data) {
+export function planInfo(data) {
   const plan = data.plan;
-  return page(`<p class="mb-2 font-mono text-[10px] uppercase tracking-[.2em] text-slate-500">Execution plan</p>
-    ${heading("Overview", "Plan compiled from the spec, ordered by dependency resolution.", "overview")}
-    <section id="plan-overview" class="mb-16">
-      <div class="catalog-charts lg:grid-cols-2">${distribution("Invocations by binding role", plan.invocation_role_counts, {
-        total: plan.invocation_count,
-        labelFormatter: role => role[0].toUpperCase() + role.slice(1),
-      })}
-        ${distribution("Invocations by stage", data.stages.map(stage => [`Stage ${stage.stage}`, stage.steps.length]), {
-          total: plan.invocation_count,
-          note: "Invocations in each stage can run independently. Actual parallel execution depends on the engine.",
-        })}</div></section>`);
+  const field = (label, value) => `<div class="engine-field">
+    <dt>${escape(label)}</dt><dd>${escape(value ?? "—")}</dd></div>`;
+  const roleCounts = Object.fromEntries(plan.invocation_role_counts || []);
+  const roles = Object.keys(roleCounts).map(role =>
+    [role, `${role[0].toUpperCase()}${role.slice(1)}`]);
+  const roleDescription = roles.map(([role, label]) =>
+    `${roleCounts[role]} ${label.toLowerCase()}`).join(", ") || "No invocations";
+  const summary = outcomeSummary(
+    "Invocation composition", "Total invocations", plan.invocation_count ?? 0,
+    roleCounts, roles, roleDescription,
+  );
+  const timeline = timingTimeline("Build timing", null, "—", data.build?.built_at);
+  return page(`<section id="plan-info">
+    ${heading("Build info", "Information about the compiled execution plan.", "info")}
+    ${summary}
+    ${timeline}
+    <section class="engine-details" aria-label="Plan summary">
+      <h2 class="ui-section-title">Details</h2>
+      <dl class="engine-fields">
+        ${field("Plan version", plan.plan_version)}
+        ${field("Functions", plan.function_count)}
+        ${field("Profiles", plan.profile_count)}
+        ${field("Calculated features", plan.feature_count)}
+        ${field("Stages", plan.stage_count)}
+        ${field("Dependencies", plan.dependency_count)}
+        ${field("Largest stage", plan.max_stage_invocations)}
+      </dl>
+    </section>
+  </section>`);
 }
 
 export function lineage(data, topology) {

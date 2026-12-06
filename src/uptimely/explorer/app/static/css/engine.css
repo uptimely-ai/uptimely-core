@@ -29,6 +29,8 @@
 .engine-outcome-progress-failed, .engine-outcome-legend-failed { background: #ef4444; }
 .engine-outcome-progress-error, .engine-outcome-legend-error,
 .engine-outcome-progress-skipped, .engine-outcome-legend-skipped { background: #f59e0b; }
+.engine-outcome-progress-compute, .engine-outcome-legend-compute { background: #22d3ee; }
+.engine-outcome-progress-merge, .engine-outcome-legend-merge { background: #f59e0b; }
 .engine-outcome-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
   gap: 8px 16px; margin: 12px 0 0; padding: 0; list-style: none; }
 .engine-outcome-legend li, .engine-outcome-legend-label { display: flex; align-items: center; gap: 7px; }

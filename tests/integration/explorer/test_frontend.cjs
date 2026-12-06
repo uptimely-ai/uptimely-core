@@ -18,7 +18,11 @@ test("navigation separates specification and codebase from build, tests and exec
     ["Functions"]);
   const buildNavigation = html.match(/aria-label="Build sections">([^]*?)<\/div>/)[1];
   assert.deepEqual([...buildNavigation.matchAll(/<span>([^<]+)<\/span>/g)].map(match => match[1]),
-    ["Overview", "Plan", "Stages"]);
+    ["Build", "Plan", "Stages"]);
+  const testNavigation = html.match(/aria-label="Test sections">([^]*?)<\/div>/)[1];
+  assert.match(testNavigation, />Test<\/span>/);
+  const executionNavigation = html.match(/aria-label="Execution sections">([^]*?)<\/div>/)[1];
+  assert.match(executionNavigation, />Run<\/span>/);
   assert.match(specificationNavigation, /icon--features[^>]*data-lucide="hash"/);
   assert.match(specificationNavigation, /icon--profiles[^>]*data-lucide="layers-2"/);
   assert.match(specificationNavigation, /icon--dimensions[^>]*data-lucide="axis-3d"/);
@@ -597,8 +601,8 @@ test("dimension catalog renders resolutions as a parent-linked hierarchy", async
   assert.match(html, /data-dimension-description[^>]*>No description provided\./);
 });
 
-test("dashboard, Features charts and plan show visual components and counts", async () => {
-  const { dashboard, planOverview } = await moduleAt("rendering/page_renderer.js");
+test("dashboard, Features charts and plan Info show their content", async () => {
+  const { dashboard, planInfo } = await moduleAt("rendering/page_renderer.js");
   const { renderCatalog } = await moduleAt("catalogs/catalog_renderer.js");
   const data = sampleData();
   const dashboardHtml = dashboard(data);
@@ -616,19 +620,33 @@ test("dashboard, Features charts and plan show visual components and counts", as
   assert.match(features, /data-section-count class="ui-badge">1 features<\/span>/);
   assert.doesNotMatch(features, /<h2[^>]*>Features overview<\/h2>|data-stat=/);
   assert.match(features, /data-category="output" data-count="1"/);
-  const plan = planOverview({
+  const plan = planInfo({
     ...data,
     plan: {
       ...data.plan,
+      plan_version: 4,
       invocation_count: 2,
+      function_count: 1,
+      profile_count: 1,
+      feature_count: 2,
+      stage_count: 2,
+      dependency_count: 1,
+      max_stage_invocations: 1,
       invocation_role_counts: [["compute", 1], ["merge", 1]],
     },
+    stages: [
+      { stage: 1, steps: [{}, {}] },
+      { stage: 2, steps: [{}] },
+    ],
   });
-  assert.match(plan, /Invocations by binding role/);
-  assert.match(plan, /data-category="compute"[^]*?<span[^>]*>Compute<\/span>/);
-  assert.match(plan, /data-category="merge"[^]*?<span[^>]*>Merge<\/span>/);
-  assert.match(plan, /Invocations by stage/);
-  assert.doesNotMatch(plan, /Max parallel invocations|data-stat=/);
+  assert.match(plan, /<h1[^>]*>[\s\S]*?<span>Build info<\/span><\/h1>/);
+  assert.match(plan, /Total invocations<\/span><strong>2<\/strong>/);
+  assert.match(plan, /engine-outcome-progress-compute/);
+  assert.match(plan, /engine-outcome-progress-merge/);
+  assert.match(plan, /aria-label="Build timing"[\s\S]*?Finished/);
+  assert.match(plan, /2026-11-25 06:00:00/);
+  assert.match(plan, /<dt>Calculated features<\/dt><dd>2<\/dd>/);
+  assert.doesNotMatch(plan, /ui-chart|Invocations by binding role|Invocations by stage|data-stat=/);
 });
 
 test("lineage views expose original canvases, controls and script-safe graph data", async () => {

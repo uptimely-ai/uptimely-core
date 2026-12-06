@@ -3,7 +3,7 @@ export const ICONS = {
   "expand-navigation": "panel-left-open", spec: "book-open", plan: "list-tree",
   execution: "play", test: "flask-conical", cases: "list-checks",
   info: "info", logs: "scroll-text", preview: "table-properties",
-  overview: "layout-grid", features: "hash", operators: "sigma",
+  overview: "layout-grid", "gantt-chart": "gantt-chart", features: "hash", operators: "sigma",
   profiles: "layers-2", datasets: "table-2",
   dimensions: "axis-3d", resolutions: "scan-square", functions: "square-function",
   signatures: "variable", source: "code-xml",
@@ -250,14 +250,14 @@ export function shell(data, view, context, content) {
       ["functions", "Functions", "functions"],
     ]],
     ["build", "Build", [
-      ["plan", "Overview", "overview"], ["topology", "Plan", "invocation-lineage"],
+      ["plan", "Build", "gantt-chart"], ["topology", "Plan", "invocation-lineage"],
       ["stages", "Stages", "stages"],
     ]],
     ["test", "Test", [
-      ["test-info", "Info", "test"], ["test-cases", "Cases", "cases"],
+      ["test-info", "Test", "test"], ["test-cases", "Cases", "cases"],
     ]],
     ["execution", "Execution", [
-      ["info", "Info", "execution"], ["logs", "Log", "logs"],
+      ["info", "Run", "execution"], ["logs", "Log", "logs"],
       ["preview", "Preview", "preview"],
       ["animation", "Animation", "data-lineage"],
     ]],

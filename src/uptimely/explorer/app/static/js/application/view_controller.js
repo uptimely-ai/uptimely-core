@@ -1,6 +1,6 @@
 import { renderCatalog } from "../catalogs/catalog_renderer.js";
 import { animation } from "../animation/animation_renderer.js";
-import { dashboard, lineage, planOverview } from "../rendering/page_renderer.js";
+import { dashboard, lineage, planInfo } from "../rendering/page_renderer.js";
 import { shell } from "../rendering/shared_markup.js";
 import { initializeCatalog } from "../catalogs/catalog_navigation.js";
 import { initializeIcons } from "../navigation/sidebar_controls.js";
@@ -27,12 +27,13 @@ const catalog = (name, highlight = false) => ({
   render: data => renderCatalog(data, name),
 });
 const content = render => data => ({ context: "", content: render(data) });
+const INFO_PAGE_TITLES = { plan: "Build info", "test-info": "Test info", info: "Run info" };
 const VIEWS = {
   home: {
     stylesheet: "dashboard", initialize: icons, load: loadDashboard,
     render: (data, homeData) => ({ context: "", content: dashboard(data, homeData) }),
   },
-  plan: { stylesheet: "spec", initialize: icons, render: content(planOverview) },
+  plan: { stylesheet: "engine", engine: true, initialize: icons, render: content(planInfo) },
   "test-info": {
     stylesheet: "engine", engine: true, initialize: icons, load: loadTest,
     render: (data, test) => testInfoPage(test),
@@ -111,7 +112,9 @@ export class ViewController {
   }
 
   renderShell(name, view, { context, content }) {
-    this.document.title = `${name === "home" ? this.data.project.name || "Analytics project" : name[0].toUpperCase() + name.slice(1)} | Explorer`;
+    const title = name === "home" ? this.data.project.name || "Analytics project"
+      : INFO_PAGE_TITLES[name] || name[0].toUpperCase() + name.slice(1);
+    this.document.title = `${title} | Explorer`;
     const { body } = this.document;
     body.className = [view.catalog && "catalog-context-page", view.engine && "engine-page"]
       .filter(Boolean).join(" ");
