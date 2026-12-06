@@ -626,7 +626,7 @@ test("failed detail construction retains the current graph, control state and UR
 
 test("topology ignores feature-only URL options and has no projection controls", t => {
   const app = harness(t, {
-    url: "https://example.test/?view=topology&operators=invalid", projection: null,
+    url: "https://example.test/?view=plan&operators=invalid", projection: null,
   });
   assert.equal(app.views[0].data.nodes.length, app.data.nodes.length);
   app.toggle();

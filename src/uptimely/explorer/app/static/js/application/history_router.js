@@ -1,6 +1,9 @@
 const LEGACY_ROUTES = {
   catalogs: "features", "feature-lineage": "lineage",
-  "invocation-lineage": "topology", plan: "stages", animation: "animation",
+  "invocation-lineage": "plan", plan: "stages", animation: "animation",
+};
+const LEGACY_VIEW_PARAMS = {
+  info: "run", "test-info": "test", "test-cases": "cases", topology: "plan",
 };
 
 export class Router {
@@ -22,6 +25,11 @@ export class Router {
     if (url.searchParams.get("view") === "spec") {
       url.searchParams.set("view", "features");
       url.hash = "";
+      this.browser.history.replaceState(null, "", url);
+    }
+    const view = url.searchParams.get("view");
+    if (view && Object.hasOwn(LEGACY_VIEW_PARAMS, view)) {
+      url.searchParams.set("view", LEGACY_VIEW_PARAMS[view]);
       this.browser.history.replaceState(null, "", url);
     }
     return url.searchParams.get("view") || "home";

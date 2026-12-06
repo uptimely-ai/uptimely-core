@@ -235,9 +235,11 @@ export function contextLink(target, label, key, count = null, type = null) {
 
 export function shell(data, view, context, content) {
   const projectName = escape(data.project.name || "Untitled analytics project");
-  const graphContext = ["lineage", "topology"].includes(view);
+  const graphContext = ["lineage", "plan"].includes(view);
+  const infoPageTitles = { build: "Build info", test: "Test info", run: "Run info" };
   const contextTitle = graphContext ? "Open graph legend and node details"
-    : view === "animation" ? "Animation steps" : view[0].toUpperCase() + view.slice(1);
+    : view === "animation" ? "Animation steps"
+      : infoPageTitles[view] || view[0].toUpperCase() + view.slice(1);
   const projectLink = `<a class="site-product" href="${href("home")}" title="${projectName}" aria-label="${projectName}"${view === "home" ? ' aria-current="page"' : ""}><span>${projectName}</span></a>`;
   const navigationGroups = [
     ["spec", "Specification", [
@@ -250,14 +252,14 @@ export function shell(data, view, context, content) {
       ["functions", "Functions", "functions"],
     ]],
     ["build", "Build", [
-      ["plan", "Build", "gantt-chart"], ["topology", "Plan", "invocation-lineage"],
+      ["build", "Build", "gantt-chart"], ["plan", "Plan", "invocation-lineage"],
       ["stages", "Stages", "stages"],
     ]],
     ["test", "Test", [
-      ["test-info", "Test", "test"], ["test-cases", "Cases", "cases"],
+      ["test", "Test", "test"], ["cases", "Cases", "cases"],
     ]],
     ["execution", "Execution", [
-      ["info", "Run", "execution"], ["logs", "Log", "logs"],
+      ["run", "Run", "execution"], ["logs", "Log", "logs"],
       ["preview", "Preview", "preview"],
       ["animation", "Animation", "data-lineage"],
     ]],

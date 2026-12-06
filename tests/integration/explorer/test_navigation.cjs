@@ -59,7 +59,7 @@ test("nested static exports navigate run pages without contacting live APIs", as
   await app.explorer.start();
 
   for (const [view, expected] of [
-    ["info", /static-demo/], ["logs", /Saved debug event/], ["preview", />42<\/td>/],
+    ["run", /static-demo/], ["logs", /Saved debug event/], ["preview", />42<\/td>/],
   ]) {
     assert.equal(await app.click(`?view=${view}`), true);
     assert.equal(app.explorer.views.activeView, view);
@@ -103,9 +103,9 @@ test("static test pages navigate to saved case details", async () => {
   };
   app.explorer = new Explorer(app.browser, app.initializers);
   await app.explorer.start();
-  await app.click("?view=test-info");
+  await app.click("?view=test");
   assert.match(app.body.innerHTML, /Latest test/);
-  await app.click("?view=test-cases#case-0");
+  await app.click("?view=cases#case-0");
   assert.match(app.body.innerHTML, /<span>calculate<\/span>/);
   assert.match(app.body.innerHTML, /<span class="context-link-label">mismatch<\/span>/);
   assert.match(app.body.innerHTML, /Expected output/);
@@ -134,7 +134,7 @@ test("preserves migrated hash bookmarks and reports missing, incompatible or unk
 
 test("internal navigation reuses the document, snapshot and libraries while remounting views", async () => {
   const app = await boot();
-  for (const view of ["features", "functions", "signatures", "animation", "lineage", "topology", "home", "functions", "animation"]) {
+  for (const view of ["features", "functions", "signatures", "animation", "lineage", "plan", "home", "functions", "animation"]) {
     assert.equal(await app.click(`?view=${view}`), true);
     assert.equal(new URL(app.location.href).searchParams.get("view"), view);
     assert.match(app.body.innerHTML, new RegExp(`href="\\?view=${view}"`));

@@ -30,8 +30,8 @@ test("navigation separates specification and codebase from build, tests and exec
   assert.match(codebaseNavigation, /icon--functions[^>]*data-lucide="square-function"/);
   assert.match(html, /icon--invocation-lineage[^>]*data-lucide="layout-arrow-right"/);
   assert.match(html, /icon--data-lineage[^>]*data-lucide="monitor-play"/);
-  assert.match(html, /href="\?view=test-info"[^]*?icon--test nav-icon" data-lucide="flask-conical"/);
-  assert.match(html, /href="\?view=info"[^]*?icon--execution nav-icon" data-lucide="play"/);
+  assert.match(html, /href="\?view=test"[^]*?icon--test nav-icon" data-lucide="flask-conical"/);
+  assert.match(html, /href="\?view=run"[^]*?icon--execution nav-icon" data-lucide="play"/);
   assert.doesNotMatch(html, /icon--home/);
   assert.match(html, /&lt;Test project&gt;/);
   assert.match(html, /Full build/);
@@ -431,8 +431,8 @@ test("mobile navigation separates the main menu from page controls", async () =>
     }
     assert.doesNotMatch(html, /class="ui-button context-back"|catalog-context-toggle|>Browse \w+<\/button>/);
   }
-  for (const view of ["lineage", "topology"]) {
-    const markup = lineage(data, view === "topology");
+  for (const view of ["lineage", "plan"]) {
+    const markup = lineage(data, view === "plan");
     const html = shell(data, view, markup.context, markup.content);
     assert.match(html, /aria-label="Open graph legend and node details"/);
     assert.doesNotMatch(html, /Legend &amp; details|<span>Open graph legend and node details<\/span>/);
