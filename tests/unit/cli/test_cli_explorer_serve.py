@@ -307,6 +307,39 @@ def test_app_serves_packaged_frontend_and_reads_fresh_snapshot(tmp_path: pathlib
     assert json.loads(_get(app, "/api/explorer")[1])["project"]["name"] == "Rebuilt project"
 
 
+def test_apps_keep_project_artifacts_separate(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first = tmp_path / "first"
+    second = tmp_path / "second"
+    first.mkdir()
+    second.mkdir()
+    _saved_run(first, monkeypatch)
+    test_store.TestStore(first).save_report(
+        test_models.TestReport(
+            started_at=datetime.datetime(2026, 11, 24, tzinfo=datetime.UTC),
+            status="passed",
+        )
+    )
+    snapshot_path = second / application.EXPLORER_DATA_FILE
+    snapshot_path.parent.mkdir(parents=True)
+    snapshot_path.write_text(json.dumps(_snapshot("Second project")), encoding="utf-8")
+
+    first_app = explorer_server.create_app(first)
+    second_app = explorer_server.create_app(second)
+
+    assert _get(first_app, "/api/run")[0] == 200
+    assert _get(second_app, "/api/run")[0] == 404
+    assert _get(first_app, "/api/test")[0] == 200
+    assert _get(second_app, "/api/test")[0] == 404
+    assert json.loads(_get(first_app, "/api/explorer")[1])["project"]["name"] != "Second project"
+    assert json.loads(_get(second_app, "/api/explorer")[1])["project"]["name"] == "Second project"
+    status, body, _ = _get(second_app, "/api/explorer/export")
+    assert status == 200
+    with zipfile.ZipFile(io.BytesIO(body)) as archive:
+        assert json.loads(archive.read("data/explorer.json"))["project"]["name"] == "Second project"
+
+
 def test_api_reads_snapshot_after_project_rebuild(tmp_path: pathlib.Path) -> None:
     project_root = tmp_path / "project"
     spec_path = project_root / "spec.json"

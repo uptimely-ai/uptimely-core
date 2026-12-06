@@ -6,8 +6,8 @@ import pathlib
 
 from uptimely import application
 from uptimely.cli import common
-from uptimely.explorer import export as explorer_export
 from uptimely.explorer import server as explorer_server
+from uptimely.explorer.export import static as explorer_export
 
 logger = logging.getLogger(__name__)
 

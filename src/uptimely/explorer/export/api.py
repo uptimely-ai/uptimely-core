@@ -1,0 +1,58 @@
+"""FastAPI route for exporting the Explorer."""
+
+import json
+import pathlib
+import shutil
+import tempfile
+
+import fastapi
+import fastapi.responses
+import starlette.background
+
+from . import static
+
+_BUILD_INSTRUCTION = "Run 'uptimely build' to generate a valid Explorer snapshot."
+
+
+def create_router(project_root: pathlib.Path) -> fastapi.APIRouter:
+    """Create the export route for a project.
+
+    Args:
+        project_root: Project directory containing the Explorer artifacts.
+
+    Returns:
+        Router bound to the project.
+    """
+    router = fastapi.APIRouter()
+
+    @router.get("/api/explorer/export", include_in_schema=False)
+    def export_explorer() -> fastapi.responses.FileResponse:
+        temporary_root = pathlib.Path(tempfile.mkdtemp(prefix="uptimely-explorer-export-"))
+        archive = temporary_root / "uptimely-explorer.zip"
+        try:
+            static.export_static(project_root, archive)
+        except (
+            FileNotFoundError,
+            UnicodeDecodeError,
+            json.JSONDecodeError,
+            TypeError,
+            ValueError,
+        ) as error:
+            shutil.rmtree(temporary_root)
+            raise fastapi.HTTPException(
+                status_code=503,
+                detail=f"Explorer export failed: {error}. {_BUILD_INSTRUCTION}",
+            ) from error
+        except OSError as error:
+            shutil.rmtree(temporary_root)
+            raise fastapi.HTTPException(
+                status_code=500, detail=f"Explorer export failed: {error}"
+            ) from error
+        return fastapi.responses.FileResponse(
+            archive,
+            filename=archive.name,
+            media_type="application/zip",
+            background=starlette.background.BackgroundTask(shutil.rmtree, temporary_root),
+        )
+
+    return router
