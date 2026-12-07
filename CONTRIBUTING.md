@@ -21,6 +21,12 @@ the repository after the container is created.
 Scripts under [`scripts/`](scripts/) are repository convenience actions to run
 in an existing development environment.
 
+## Authenticate to GitHub CLI
+
+Devcontainer has the GitHub CLI available through `gh` command.
+
+Run `gh auth login` to setup your account.
+
 ## Development process
 
 1. **Branch:** Create a branch from `main`.
