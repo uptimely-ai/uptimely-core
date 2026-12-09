@@ -55,7 +55,7 @@ def test_disabled_signature_does_not_import_entrypoint_module(
 
     assert not marker.exists()
     assert "signature_validation_fixture" not in sys.modules
-    assert invocation.semantics.return_type is None
+    assert "return_type" not in invocation.semantics.model_dump()
     assert invocation.semantics.input_features
     assert step["returns"]["type"]["engine"] is None
     assert function_data["signature_validation_disabled"]

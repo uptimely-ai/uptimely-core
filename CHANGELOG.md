@@ -49,6 +49,8 @@ While the version is `0.x`, minor releases may include breaking changes.
   lives in codebase signatures.
 - Remove the `signatures` input to `Compiler.compile`. Callable metadata remains
   available in inspection artifacts.
+- Remove implementation return annotations from `InvocationSemantics` and
+  bump the plan format to version 19. Existing plans must be rebuilt.
 - Remove the `@uptimely.function` decorator and its callable metadata module.
   Declare function contracts and categories in the Spec `functions` section.
 - Mark opaque YAML workflows with `is_workflow: true`. Function categories no

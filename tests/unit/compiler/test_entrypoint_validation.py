@@ -225,7 +225,6 @@ def test_compiler_skips_disabled_signatures_without_changing_dependencies(
         )
         assert actual.semantics.input_features == expected.semantics.input_features
         assert actual.semantics.output_features == expected.semantics.output_features
-        assert actual.semantics.return_type is None
         if actual.semantics.function_id == function.id:
             assert actual.entrypoint == function.entrypoint
 
@@ -318,7 +317,10 @@ def test_inspector_inspects_each_distinct_entrypoint_once(
     assert inspected
     assert reads
     assert all(count == 1 for count in reads.values())
-    assert all(invocation.semantics.return_type is None for invocation in compiled.invocations)
+    assert all(
+        "return_type" not in invocation.semantics.model_dump()
+        for invocation in compiled.invocations
+    )
     restored = plan.from_dict(plan.to_dict(compiled))
     assert {node.entrypoint for node in restored.invocations} == {
         node.entrypoint for node in compiled.invocations

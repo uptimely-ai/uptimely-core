@@ -11,7 +11,7 @@ from uptimely.spec import arg_types, selectors
 from uptimely.spec import row_context as row_context_module
 from uptimely.spec.model import profile as profile_module
 
-PLAN_VERSION: typing.Final = 18
+PLAN_VERSION: typing.Final = 19
 NonEmptyString = typing.Annotated[str, pydantic.Field(min_length=1)]
 
 
@@ -115,7 +115,6 @@ class InvocationSemantics(_PlanModel):
     output_types: dict[NonEmptyString, NonEmptyString | None] = pydantic.Field(default_factory=dict)
     column_types: dict[NonEmptyString, NonEmptyString] = pydantic.Field(default_factory=dict)
     argument_types: dict[NonEmptyString, NonEmptyString] = pydantic.Field(default_factory=dict)
-    return_type: str | None = None
 
     @pydantic.field_validator("function_id", "operator_id", mode="before")
     @classmethod
@@ -192,7 +191,7 @@ class Invocation(_PlanModel):
 class ExecutionPlan(_PlanModel):
     """A call schedule with named results and final dataset aliases."""
 
-    plan_version: typing.Literal[18]
+    plan_version: typing.Literal[19]
     required_backend: NonEmptyString
     invocations: list[Invocation]
     stages: list[Stage]
