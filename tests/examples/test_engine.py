@@ -9,7 +9,7 @@ from cooling_pump import analytics, io
 from support import examples as example_support
 from support import execution as execution_support
 
-from uptimely import application
+from uptimely import application, compiler
 from uptimely.cli import cli
 
 
@@ -354,15 +354,13 @@ def test_engine_cli_reports_processed_profiles(
     assert "\x1b[" not in output
 
 
-def test_engine_cli_reports_scoped_saved_build(
+def test_engine_cli_reports_complete_saved_build(
     tmp_path: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     example_project_factory: example_support.ProjectFactory,
 ) -> None:
-    project_root = example_project_factory(
-        tmp_path / "scoped-project", features=("health_signal_normalized",)
-    )
+    project_root = example_project_factory(tmp_path / "project")
     (project_root.parent / "__init__.py").write_text("", encoding="utf-8")
     monkeypatch.setattr(
         sys,
@@ -464,9 +462,12 @@ def test_engine_executes_requested_feature_and_its_dependencies(
     example_bundle_factory: example_support.BundleFactory,
     engine_for_plan: execution_support.EngineFactory,
 ) -> None:
-    bundle = example_bundle_factory(features=("health_signal_normalized",))
+    bundle = example_bundle_factory()
+    selected_plan = compiler.Compiler().compile(
+        bundle.spec_definition, features=["health_signal_normalized"]
+    )
     engine = engine_for_plan(
-        bundle.execution_plan,
+        selected_plan,
         _engine_parameters(),
         project_root=bundle.project_root,
         spec_definition=bundle.spec_definition,

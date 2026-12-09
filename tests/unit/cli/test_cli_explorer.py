@@ -120,14 +120,12 @@ def test_explorer_serves_packaged_frontend_without_building(
     assert served == [(built_project, "127.0.0.1", 0, "all features")]
 
 
-def test_explorer_reports_selected_scope(
+def test_explorer_reports_complete_scope(
     tmp_path: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,
     example_project_factory: example_support.ProjectFactory,
 ) -> None:
-    built_project = example_project_factory(
-        tmp_path / "project with spaces", features=("pump_health_score",)
-    )
+    built_project = example_project_factory(tmp_path / "project with spaces")
     application.load_build_bundle(built_project)
     scopes: list[str] = []
 
@@ -143,8 +141,8 @@ def test_explorer_reports_selected_scope(
 
     cli.main()
 
-    assert scopes == ["selected features: pump_health_score"]
-    assert application.load_build_bundle(built_project).manifest.features == ["pump_health_score"]
+    assert scopes == ["all features"]
+    assert application.load_build_bundle(built_project).manifest.features is None
 
 
 @pytest.mark.parametrize("as_zip", [False, True])

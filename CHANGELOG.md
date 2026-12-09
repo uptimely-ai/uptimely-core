@@ -19,8 +19,8 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 ### Changed
 
-- Always compile the complete execution plan with `uptimely build`. Feature
-  selection remains available for `uptimely feature-graph` inspection.
+- Always compile the complete execution plan through the project build APIs.
+  Feature selection remains available for `uptimely feature-graph` inspection.
 - Derive Explorer build views from individual saved artifacts instead of
   publishing `explorer.json`. Static exports contain separate build sections.
 - Use `operators` for all executable entries in Spec JSON, matching the

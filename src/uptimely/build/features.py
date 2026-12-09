@@ -1,14 +1,12 @@
-"""Feature selection normalization for project builds and manifests."""
+"""Validate feature scope metadata in saved build manifests."""
 
 from __future__ import annotations
 
 from collections.abc import Collection
 
-FeatureSelection = Collection[str] | None
 
-
-def normalize_features(features: object) -> list[str] | None:
-    """Validate and normalize an optional nonempty feature selection."""
+def normalize_manifest_features(features: object) -> list[str] | None:
+    """Validate and normalize optional feature scope metadata."""
     if features is None:
         return None
     if isinstance(features, str) or not isinstance(features, Collection):

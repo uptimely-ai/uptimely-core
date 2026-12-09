@@ -9,7 +9,6 @@ import typing
 
 from uptimely import engine
 from uptimely.build import builder, bundle, models
-from uptimely.build import features as feature_selection
 from uptimely.project import defaults, paths
 from uptimely.project import spec_source as project_spec_source
 
@@ -110,7 +109,6 @@ class Uptimely:
         *,
         json_spec: project_spec_source.JsonSourceInput = None,
         yaml_spec: project_spec_source.YamlSourceInput = None,
-        features: feature_selection.FeatureSelection = None,
         src_path: pathlib.Path | None = None,
         requirements_file: str | pathlib.Path | None = None,
     ) -> models.BuildBundle:
@@ -121,7 +119,6 @@ class Uptimely:
                 unless absolute. Defaults to the configured source or standard discovery.
             yaml_spec: Optional YAML file or directory, relative to the project root
                 unless absolute. Defaults to the configured source or standard discovery.
-            features: Optional output features to compile with their dependencies.
             src_path: Optional source directory, relative to the project root unless absolute.
                 Defaults to the configured ``code.src`` or ``src``.
             requirements_file: Requirements definition file, relative to the project root unless
@@ -150,7 +147,6 @@ class Uptimely:
         return builder.ProjectBuilder(self.root).build(
             json_spec=json_spec,
             yaml_spec=yaml_spec,
-            features=features,
             code=code,
         )
 

@@ -4,7 +4,6 @@ import functools
 import os
 import pathlib
 import shutil
-import tempfile
 import typing
 
 from uptimely import application as application_module
@@ -19,9 +18,7 @@ EXAMPLES_ROOT = pathlib.Path(
 class BundleFactory(typing.Protocol):
     """Load independent mutable bundles from reusable example artifacts."""
 
-    def __call__(
-        self, features: tuple[str, ...] | None = None
-    ) -> application_module.BuildBundle: ...
+    def __call__(self) -> application_module.BuildBundle: ...
 
 
 class ProjectFactory(typing.Protocol):
@@ -30,7 +27,6 @@ class ProjectFactory(typing.Protocol):
     def __call__(
         self,
         target: pathlib.Path,
-        features: tuple[str, ...] | None = None,
     ) -> pathlib.Path: ...
 
 
@@ -53,36 +49,20 @@ def prepare_example_projects(examples_root: pathlib.Path) -> None:
 
 
 @functools.cache
-def _example_project(features: tuple[str, ...] | None) -> pathlib.Path:
-    """Prepare each scoped example once per worker; reuse full session builds."""
+def _example_project() -> pathlib.Path:
+    """Prepare and return the shared complete example build."""
     prepare_example_projects(EXAMPLES_ROOT)
-    source = EXAMPLES_ROOT
-    if features is None:
-        return source
-    root = pathlib.Path(tempfile.mkdtemp(prefix="scoped-example-", dir=EXAMPLES_ROOT.parent))
-    target = root / "example"
-    shutil.copytree(source, target, ignore=shutil.ignore_patterns("artifacts", "__pycache__"))
-    code = application_module.Uptimely(target).config.code
-    application_module.build(
-        target,
-        json_spec=source / application_module.BUILD_OUTPUT_DIR / "spec.json",
-        features=features,
-        code=code,
-    )
-    return target
+    return EXAMPLES_ROOT
 
 
-def example_bundle(features: tuple[str, ...] | None = None) -> application_module.BuildBundle:
+def example_bundle() -> application_module.BuildBundle:
     """Load fresh, mutable objects from a reusable example build."""
-    return application_module.load_build_bundle(_example_project(features))
+    return application_module.load_build_bundle(_example_project())
 
 
-def copy_example_project(
-    target: pathlib.Path,
-    features: tuple[str, ...] | None = None,
-) -> pathlib.Path:
+def copy_example_project(target: pathlib.Path) -> pathlib.Path:
     """Copy example sources and saved build artifacts, excluding mutable run files."""
-    source = _example_project(features)
+    source = _example_project()
 
     def ignore(directory: str, names: list[str]) -> list[str]:
         if pathlib.Path(directory) == source / paths.ARTIFACTS_DIR:

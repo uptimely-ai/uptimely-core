@@ -1,7 +1,7 @@
 # Builds and bundles
 
-`FeatureSelection` describes the optional set of output features used to scope
-a build. `build_lock` coordinates access to a project's build artifacts.
+Project builds compile the complete execution plan. `build_lock` coordinates
+access to a project's build artifacts.
 
 ## Build a project
 
@@ -46,14 +46,6 @@ a build. `build_lock` coordinates access to a project's build artifacts.
       heading_level: 2
       show_root_heading: true
       members: [SpecInspector]
-
-## Feature selection
-
-::: uptimely.build.features
-    options:
-      heading_level: 2
-      show_root_heading: true
-      members: [FeatureSelection]
 
 ## Build locking
 

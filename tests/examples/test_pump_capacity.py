@@ -10,7 +10,7 @@ from cooling_pump import analytics, io
 from support import examples as example_support
 from support import execution as execution_support
 
-from uptimely import application, plan
+from uptimely import application, compiler, plan
 
 
 def _configured_parameters(project_root: pathlib.Path) -> dict[str, object]:
@@ -89,8 +89,9 @@ def test_selected_capacity_plan_joins_on_parent_identifiers(
     engine_for_plan: execution_support.EngineFactory,
     validate: bool,
 ) -> None:
-    bundle = example_bundle_factory(features=("max_capacity",))
-    restored = plan.from_dict(plan.to_dict(bundle.execution_plan))
+    bundle = example_bundle_factory()
+    selected_plan = compiler.Compiler().compile(bundle.spec_definition, features=["max_capacity"])
+    restored = plan.from_dict(plan.to_dict(selected_plan))
     pump_profile = bundle.spec_definition.profiles["pump"]
     assert "machine_series_id" not in pump_profile.features
     assert "machine_category_id" not in pump_profile.features
@@ -173,7 +174,8 @@ def test_automatic_capacity_merge_preserves_pumps_with_missing_series(
     example_bundle_factory: example_support.BundleFactory,
     engine_for_plan: execution_support.EngineFactory,
 ) -> None:
-    bundle = example_bundle_factory(features=("max_capacity",))
+    bundle = example_bundle_factory()
+    selected_plan = compiler.Compiler().compile(bundle.spec_definition, features=["max_capacity"])
     paths = _configured_paths(bundle.project_root)
     records = json.loads(pathlib.Path(paths["pump_series_source"]).read_text(encoding="utf-8"))
     records = [record for record in records if record["machine_series_id"] != "SERIES-1"]
@@ -183,7 +185,7 @@ def test_automatic_capacity_merge_preserves_pumps_with_missing_series(
     paths["pump_series_source"] = str(path)
 
     result = engine_for_plan(
-        bundle.execution_plan,
+        selected_plan,
         parameters=_configured_parameters(bundle.project_root),
         project_root=bundle.project_root,
         spec_definition=bundle.spec_definition,
@@ -203,7 +205,8 @@ def test_selected_feature_runs_full_profile_writer_dependencies(
     example_bundle_factory: example_support.BundleFactory,
     engine_for_plan: execution_support.EngineFactory,
 ) -> None:
-    bundle = example_bundle_factory(features=("max_capacity",))
+    bundle = example_bundle_factory()
+    selected_plan = compiler.Compiler().compile(bundle.spec_definition, features=["max_capacity"])
     paths = _configured_paths(bundle.project_root)
     records = json.loads(pathlib.Path(paths["pump_assets_source"]).read_text(encoding="utf-8"))
     for record in records:
@@ -213,7 +216,7 @@ def test_selected_feature_runs_full_profile_writer_dependencies(
     paths["pump_assets_source"] = str(path)
 
     result = engine_for_plan(
-        bundle.execution_plan,
+        selected_plan,
         parameters=_configured_parameters(bundle.project_root),
         project_root=bundle.project_root,
         spec_definition=bundle.spec_definition,
@@ -223,9 +226,7 @@ def test_selected_feature_runs_full_profile_writer_dependencies(
     assert len(result.failures) == 1
     failure_id = next(iter(result.failures))
     failed_invocation = next(
-        invocation
-        for invocation in bundle.execution_plan.invocations
-        if invocation.id == failure_id
+        invocation for invocation in selected_plan.invocations if invocation.id == failure_id
     )
     assert "series_max_capacity" in failed_invocation.semantics.operator_id
 

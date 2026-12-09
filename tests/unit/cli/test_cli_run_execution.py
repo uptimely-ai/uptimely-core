@@ -24,11 +24,9 @@ def invoke(monkeypatch: pytest.MonkeyPatch, *arguments: str) -> None:
 
 def _copy_pump_project(
     tmp_path: pathlib.Path,
-    monkeypatch: pytest.MonkeyPatch,
-    features: tuple[str, ...] | None = None,
 ) -> pathlib.Path:
     project_root = tmp_path / "project"
-    example_support.copy_example_project(project_root, features=features)
+    example_support.copy_example_project(project_root)
     (project_root.parent / "__init__.py").write_text("", encoding="utf-8")
     return project_root
 
@@ -94,12 +92,12 @@ def test_feature_graph_summary_subset_and_tree(
     assert "Selected feature subset\n" in text
 
 
-def test_engine_run_consumes_scoped_build_without_compiling(
+def test_engine_run_consumes_complete_build_without_compiling(
     tmp_path: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    project_root = _copy_pump_project(tmp_path, monkeypatch, features=("health_signal_normalized",))
+    project_root = _copy_pump_project(tmp_path)
 
     def fail_compile(*args: object, **kwargs: object) -> None:
         pytest.fail("Engine execution must not compile")
@@ -107,7 +105,7 @@ def test_engine_run_consumes_scoped_build_without_compiling(
     monkeypatch.setattr("uptimely.compiler.Compiler.compile", fail_compile)
     invoke(monkeypatch, "run", str(project_root), "--log-level", "debug")
     text = capsys.readouterr().out
-    assert "Engine processed 4 profiles in " in text
+    assert "Engine processed 10 profiles in " in text
     assert "Scope:" not in text
     assert "Processed profile pump: 8 features" in text
     assert "Processed profile pump_telemetry: 13 features" in text
@@ -325,16 +323,12 @@ def test_engine_cli_does_not_run_after_build_failure(
     assert "Project build generation failed: invalid source" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("scoped", [False, True])
 def test_engine_default_logs_only_duration_and_processed_profiles(
     tmp_path: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    scoped: bool,
 ) -> None:
-    project_root = _copy_pump_project(
-        tmp_path, monkeypatch, features=("health_signal_normalized",) if scoped else None
-    )
+    project_root = _copy_pump_project(tmp_path)
     times = iter([10.0, 11.234])
     monkeypatch.setattr(cli.engine, "time", types.SimpleNamespace(perf_counter=lambda: next(times)))
     run_times = iter([10.0, 11.234])
@@ -347,7 +341,7 @@ def test_engine_default_logs_only_duration_and_processed_profiles(
 
     result = capsys.readouterr()
     assert not result.err
-    dataset_count = 4 if scoped else 10
+    dataset_count = 10
     lines = result.out.splitlines()
     assert lines[0] == "INFO     | Start Uptimely engine run"
     assert "Start building the project bundle" not in result.out

@@ -36,15 +36,13 @@ A cross-process lock ensures only one worker prepares them. Collection and
 focused runs that do not use examples skip copying and building entirely.
 Use `example_bundle()` to load fresh spec and plan objects, or
 `copy_example_project()` when a test needs to modify or execute an isolated
-project. Scoped example builds are prepared on demand once per worker and scope.
-Prefer these fixtures for test setup:
+project. Prefer these fixtures for test setup:
 
 - `pump_bundle` loads one independent mutable bundle per test; use its
   `spec_definition` and `execution_plan` together instead of loading each again.
-- `example_bundle_factory(features=...)` loads a fresh bundle on each call,
-  reusing saved full or scoped builds.
-- `example_project_factory(tmp_path / "project", features=...)` copies a prepared
-  project for isolated changes or execution.
+- `example_bundle_factory()` loads a fresh bundle on each call.
+- `example_project_factory(tmp_path / "project")` copies a prepared project for
+  isolated changes or execution.
 
 The factories prepare the shared examples before the test body runs, so tests
 can safely patch compilation or building afterward. Direct helper calls remain
@@ -55,8 +53,8 @@ as factory fixtures. Each call creates a separate bundle beneath the test's
 `tmp_path`, managed by pytest's temporary-directory retention policy. The support
 modules do not track synthetic bundles in global cleanup lists.
 
-The shared full example and cached scoped builds live beneath one session-owned
-directory, removed by registered pytest cleanup after workers finish. Example
+The shared complete example lives beneath one session-owned directory, removed
+by registered pytest cleanup after workers finish. Example
 paths and environment overrides are restored at session cleanup, including when
 collection fails.
 

@@ -20,7 +20,7 @@ from uptimely.spec import operator_bindings
 def test_build_sections_return_json_structures(
     example_bundle_factory: example_support.BundleFactory,
 ) -> None:
-    bundle = example_bundle_factory(features=("health_signal_normalized",))
+    bundle = example_bundle_factory()
 
     overview = presentation.build_overview(bundle.spec_definition, bundle.manifest)
     data = presentation.build_spec_section(bundle.spec_definition)
@@ -29,8 +29,8 @@ def test_build_sections_return_json_structures(
 
     datetime.datetime.fromisoformat(overview["build"]["built_at"])
     assert overview["project"]["name"] == bundle.spec_definition.name
-    assert overview["scope"]["features"] == ["health_signal_normalized"]
-    assert overview["scope"]["is_scoped"]
+    assert overview["scope"]["features"] is None
+    assert not overview["scope"]["is_scoped"]
     assert data["catalogs"]["configuration"]
     assert data["catalogs"]["binding_contracts"] == {
         name: json.loads(json.dumps(dataclasses.asdict(contract)))

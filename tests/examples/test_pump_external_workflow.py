@@ -109,7 +109,7 @@ def test_selected_workflow_ignores_returns_and_reports_failures(
     example_project_factory: example_support.ProjectFactory,
     fails: bool,
 ) -> None:
-    root = example_project_factory(tmp_path / "example", features=("measurement",))
+    root = example_project_factory(tmp_path / "example")
     source = root / "code" / "src" / "cooling_pump" / "io.py"
     statement = "raise RuntimeError('workflow failed')" if fails else "return {'ignored': True}"
     source.write_text(
@@ -134,7 +134,7 @@ def test_saved_build_keeps_running_bundled_workflow_after_source_edit(
     tmp_path: pathlib.Path,
     example_project_factory: example_support.ProjectFactory,
 ) -> None:
-    root = example_project_factory(tmp_path / "example", features=("measurement",))
+    root = example_project_factory(tmp_path / "example")
     app = application.Uptimely(root)
     assert app.run().failures == {}
     output = root / "data" / "output" / "pump_external_workflow_results.csv"

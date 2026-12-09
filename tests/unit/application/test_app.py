@@ -412,7 +412,7 @@ def test_build_and_run_use_project_paths(
 ) -> None:
     root = example_project_factory(tmp_path / "example")
     app = uptimely.Uptimely(root)
-    app.build(features=["health_signal_normalized"])
+    app.build()
 
     result = app.run(preview_rows=2)
 
@@ -421,18 +421,17 @@ def test_build_and_run_use_project_paths(
     assert result.preview_frames["pump"].height == 2
 
 
-def test_project_build_forwards_source_and_feature_options(
+def test_project_build_forwards_source_options(
     app: application_module.Uptimely,
 ) -> None:
     source = app.root / application_module.SPEC_JSON_ENTRY_FILE
     with mock.patch.object(builder, "ProjectBuilder", autospec=True) as builder_class:
-        result = app.build(json_spec=source, features=["reading"])
+        result = app.build(json_spec=source)
 
     builder_class.assert_called_once_with(app.root)
     builder_class.return_value.build.assert_called_once_with(
         json_spec=source,
         yaml_spec=None,
-        features=["reading"],
         code=app.config.code,
     )
     assert result is builder_class.return_value.build.return_value
