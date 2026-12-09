@@ -8,6 +8,8 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-09
+
 ### Added
 
 - Log major project build steps at the default info level.
@@ -36,6 +38,7 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 - Allow bindings to omit declared optional arguments independently when a
   function is reused.
+- Match the example project's runtime dependency to Uptimely Core 0.15.0.
 
 ### Breaking
 
