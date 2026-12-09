@@ -13,7 +13,6 @@ from uptimely.spec.validation.rules import (
     profiles,
     row_context,
 )
-from uptimely.spec.validation.rules import functions as function_rules
 from uptimely.spec.validation.rules.operators import contracts as operator_contracts
 from uptimely.spec.validation.rules.operators import dependencies, grain_relationships
 from uptimely.spec.validation.rules.operators import inputs as operator_inputs
@@ -251,7 +250,6 @@ def test_every_rule_is_registered_in_one_validation_group() -> None:
         dependencies,
         dimensions,
         features,
-        function_rules,
         profiles,
         row_context,
     )

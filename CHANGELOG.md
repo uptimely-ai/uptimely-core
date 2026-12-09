@@ -35,6 +35,9 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 ### Breaking
 
+- Remove the internal `uptimely.spec.function_contracts` module. Function
+  return roles now live in the function model, and Python annotation parsing
+  lives in codebase signatures.
 - Remove the `@uptimely.function` decorator and its callable metadata module.
   Declare function contracts and categories in the Spec `functions` section.
 - Mark opaque YAML workflows with `is_workflow: true`. Function categories no

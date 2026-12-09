@@ -4,7 +4,16 @@ from .base import StrictModel
 from .binding import Binding
 from .binding_argument import BindingArgument
 from .dimension import Dimension, Resolution
-from .functions import Argument, FunctionCatalog, FunctionTemplate
+from .functions import (
+    RETURN_ANY,
+    RETURN_DATAFRAME,
+    RETURN_NONE,
+    Argument,
+    FrameSignature,
+    FunctionCatalog,
+    FunctionTemplate,
+    ReturnRole,
+)
 from .profile import (
     Feature,
     Grain,
@@ -43,4 +52,9 @@ __all__ = [
     "StrictModel",
     "OperatorKey",
     "ProfileKey",
+    "ReturnRole",
+    "FrameSignature",
+    "RETURN_ANY",
+    "RETURN_DATAFRAME",
+    "RETURN_NONE",
 ]

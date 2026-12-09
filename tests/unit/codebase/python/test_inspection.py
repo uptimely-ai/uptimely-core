@@ -65,3 +65,33 @@ def test_display_signature_qualifies_non_builtin_classes() -> None:
     assert signatures.TypeAnnotation.name(pl.LazyFrame) == "polars.LazyFrame"
     assert signatures.TypeAnnotation.name(arrow.Table) == "pyarrow.Table"
     assert signatures.TypeAnnotation.name(arrow.RecordBatch) == "pyarrow.RecordBatch"
+
+
+@pytest.mark.parametrize(
+    ("annotation", "names"),
+    [
+        (pl.DataFrame, {"DataFrame"}),
+        (pl.LazyFrame, {"LazyFrame"}),
+        ("polars.DataFrame | None", {"DataFrame", "None"}),
+        ("list[str]", {"list"}),
+        (None, {"None"}),
+    ],
+)
+def test_type_annotation_names_resolve_supported_syntax(
+    annotation: object, names: set[str]
+) -> None:
+    assert signatures.TypeAnnotation.names(annotation) == names
+
+
+@pytest.mark.parametrize(
+    ("annotation", "role"),
+    [
+        (pl.DataFrame, "dataframe"),
+        (pl.LazyFrame, "dataframe"),
+        (type(None), "none"),
+        (float, None),
+    ],
+)
+def test_signature_infers_unambiguous_return_role(annotation: object, role: str | None) -> None:
+    signature = signatures.Signature(return_annotation=annotation)
+    assert signature.inferred_return_role == role

@@ -348,15 +348,6 @@ def test_optional_dataframe_arguments_are_not_tied_to_merge_kind(document: spec.
     assert function.returns in {"dataframe", "none", "any"}
 
 
-def test_function_contract_rules_are_role_and_arity_based(document: spec.Spec) -> None:
-    function = next(iter(document.functions.root.values()))
-    function.returns = "invalid"
-    with pytest.raises(ValueError, match="Unsupported return contract"):
-        function.check_return_contract()
-
-    function.returns = "dataframe"
-
-
 def test_zero_dataframe_no_result_compute_contract_is_valid(document: spec.Spec) -> None:
     operator = document.profiles["pump_telemetry"].operators["read_pump_telemetry"]
     function = document.functions[operator.compute.function]

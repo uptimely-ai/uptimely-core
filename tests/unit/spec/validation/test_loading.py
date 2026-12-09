@@ -18,7 +18,6 @@ from uptimely.spec.validation.rules import (
     profile_identity,
     row_context,
 )
-from uptimely.spec.validation.rules import functions as function_rules
 from uptimely.spec.validation.rules.operators import contracts as operator_contracts
 from uptimely.spec.validation.rules.operators import dependencies, grain_relationships
 from uptimely.spec.validation.rules.operators import inputs as operator_inputs
@@ -178,12 +177,6 @@ def compute(spec: model.Spec) -> model.Operator:
             "read",
             lambda s: target(s).order.append(target(s).order[0]),
             "repeats dimension",
-        ),
-        (
-            function_rules.validate_function_contracts,
-            "vectorize",
-            lambda s: setattr(s.functions["compute"], "returns", "invalid"),
-            "Unsupported return contract",
         ),
         (
             operator_outputs.validate_compute_function_exists,

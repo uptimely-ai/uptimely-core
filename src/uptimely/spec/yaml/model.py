@@ -9,7 +9,7 @@ import typing
 import pydantic
 
 from uptimely.codebase.python import dataframes, entrypoint, inspection
-from uptimely.spec import arg_types, function_contracts, selectors
+from uptimely.spec import arg_types, selectors
 from uptimely.spec import model as spec_model
 from uptimely.spec import row_context as row_context_module
 
@@ -171,7 +171,7 @@ class _ResolvedFunction:
 
     name: str
     entrypoint: str
-    returns: function_contracts.ReturnRole | None
+    returns: spec_model.ReturnRole | None
     args: dict[str, str] | None
     validate_signature: bool
     description: str | None = None
@@ -264,9 +264,9 @@ class _FunctionBinding:
             if parameter.default is not inspect.Parameter.empty
         )
         dataframe_inspection = inspection.DataFrameInspection(signature, self.dataframe_classes)
-        returns = function_contracts.return_role(signature.return_annotation)
+        returns = signature.inferred_return_role
         if returns is None and dataframe_inspection.returns_dataframe:
-            returns = function_contracts.RETURN_DATAFRAME
+            returns = spec_model.RETURN_DATAFRAME
         argument_types = {
             parameter_name: (
                 arg_types.DATAFRAME
@@ -293,10 +293,10 @@ class _FunctionBinding:
 
     @staticmethod
     def _argument_type(annotation: object) -> str:
-        names = function_contracts.annotation_names(annotation)
+        names = entrypoint.TypeAnnotation.names(annotation)
         if names is None:
             return arg_types.OBJECT
-        if names == {function_contracts.NONE_ANNOTATION_NAME}:
+        if names == {"None"}:
             return arg_types.OBJECT
         if names and names <= {"bool"}:
             return arg_types.BOOLEAN
