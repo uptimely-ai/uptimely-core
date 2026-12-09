@@ -82,8 +82,9 @@ def test_builder_and_store_can_be_reused_after_failed_build(tmp_path: pathlib.Pa
     with pytest.raises(pydantic.ValidationError, match="features"):
         application.BuildManifest.model_validate(legacy_manifest)
 
-    with pytest.raises(TypeError, match="unexpected keyword argument 'features'"):
-        project_builder.build(features=[])
+    spec_path.write_text("{invalid", encoding="utf-8")
+    with pytest.raises(application.ProjectBuildError, match="source loading"):
+        project_builder.build()
     assert store.load().spec_definition.name == "First build"
 
     spec_path.write_text('{"spec_version": 10, "name": "Second build"}', encoding="utf-8")

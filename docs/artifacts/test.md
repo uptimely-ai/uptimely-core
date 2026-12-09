@@ -26,7 +26,7 @@ The current report uses format version `4`. Explorer also reads versions
 | `version` | Report format version. |
 | `started_at`, `finished_at` | UTC timestamps. The finish time is `null` while testing is in progress. |
 | `status` | `running`, `passed`, `failed`, or `error`. |
-| `build` | Build identity, including its fingerprint and scope, when available. |
+| `build` | Build identity, including its fingerprint, when available. |
 | `cases` | Profile, operator, case name, status, and optional message for each executed case. |
 | `error` | Setup or test-run error, when present. |
 

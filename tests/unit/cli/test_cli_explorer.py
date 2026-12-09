@@ -9,7 +9,7 @@ from starlette.types import ASGIApp
 from support import examples as example_support
 
 from uptimely import application, compiler, explorer_frontend
-from uptimely.cli import cli, explorer
+from uptimely.cli import cli
 from uptimely.explorer import server as explorer_server
 from uptimely.project import spec_source
 
@@ -67,9 +67,9 @@ def test_explorer_reports_invalid_build(
     if bundle_state == "incomplete":
         (root / application.BUILD_OUTPUT_DIR).mkdir(parents=True)
     monkeypatch.setattr(
-        explorer,
+        explorer_server,
         "serve_explorer",
-        lambda *args: pytest.fail("Explorer must validate the build before serving"),
+        lambda *args, **kwargs: pytest.fail("Explorer must validate the build before serving"),
     )
     monkeypatch.setattr(sys, "argv", ["uptimely", "explore", "--project-root", str(root)])
 
@@ -132,7 +132,7 @@ def test_explorer_serves_complete_build(
     def record_serve(directory: pathlib.Path, host: str, port: int) -> None:
         served.append((directory, host, port))
 
-    monkeypatch.setattr(explorer, "serve_explorer", record_serve)
+    monkeypatch.setattr(explorer_server, "serve_explorer", record_serve)
     monkeypatch.setattr(
         sys,
         "argv",
@@ -194,11 +194,11 @@ def test_explorer_build_option_builds_before_serving(
         assert src_path == pathlib.Path("local_python")
         return application.load_build_bundle(self.root)
 
-    def serve(*args: object) -> None:
+    def serve(*args: object, **kwargs: object) -> None:
         events.append("serve")
 
     monkeypatch.setattr(application.Uptimely, "build", build)
-    monkeypatch.setattr(explorer, "serve_explorer", serve)
+    monkeypatch.setattr(explorer_server, "serve_explorer", serve)
     monkeypatch.setattr(
         sys,
         "argv",
@@ -222,9 +222,9 @@ def test_explorer_build_failure_does_not_serve(
 
     monkeypatch.setattr(application.Uptimely, "build", fail_build)
     monkeypatch.setattr(
-        explorer,
+        explorer_server,
         "serve_explorer",
-        lambda *args: pytest.fail("Explorer must not start after a failed build"),
+        lambda *args, **kwargs: pytest.fail("Explorer must not start after a failed build"),
     )
     monkeypatch.setattr(
         sys,

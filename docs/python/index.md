@@ -15,7 +15,7 @@ reference pages show the public classes and functions, grouped by package.
 | Resolve project paths, sources, and Python imports | [Project paths and Spec sources](project.md) |
 | Work with a configured project | [Application object](application.md) |
 | Build or load a project bundle | [Builds and bundles](build.md) |
-| Select features for a project build | [Builds and bundles](build.md#feature-selection) |
+| Compile a feature dependency subgraph | [Compiler](compiler.md) |
 | Inspect Spec bindings against implementations | [Binding inspector](inspector.md) |
 | Compile a Spec | [Compiler](compiler.md) |
 | Inspect and serialize execution plans | [Models](plans-models.md) and [serialization](plans-serialization.md) |

@@ -12,27 +12,6 @@ from uptimely.explorer.export import static as explorer_export
 logger = logging.getLogger(__name__)
 
 
-def serve_explorer(
-    project_root: pathlib.Path,
-    host: str = "127.0.0.1",
-    port: int = 8001,
-) -> None:
-    """Serve the packaged analytics explorer frontend for local preview.
-
-    Args:
-        project_root: Project root containing the generated build.
-        host: Address to bind; defaults to localhost.
-        port: TCP port; defaults to 8001. Zero selects an available port.
-
-    Raises:
-        NotADirectoryError: The project root does not exist or is not a directory.
-        FileNotFoundError: Packaged Explorer assets are missing.
-        ValueError: The port is outside the valid TCP range.
-        OSError: The server cannot bind to the requested address.
-    """
-    explorer_server.serve_explorer(project_root, host=host, port=port)
-
-
 def _port(value: str) -> int:
     """Parse a valid TCP port for the CLI."""
     try:
@@ -94,6 +73,6 @@ def run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
             bundle = app.build(src_path=args.src_path)
             logger.info("Build files created to %s", bundle.root)
         application.load_build_bundle(project_root)
-        serve_explorer(project_root, args.host, args.port)
+        explorer_server.serve_explorer(project_root, host=args.host, port=args.port)
     except (OSError, ValueError, RuntimeError) as error:
         common.exit_with_error(parser, error)
