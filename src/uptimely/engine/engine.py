@@ -5,23 +5,20 @@ import pathlib
 import time
 from collections import abc
 
-from uptimely import plan
 from uptimely.application import config as project_config
 from uptimely.build import models as build_models
-from uptimely.codebase.python import codebase, entrypoint, packaging
+from uptimely.codebase.python import packaging
 from uptimely.codebase.python import runtime as python_runtime
 from uptimely.dataframes import backend
 from uptimely.project import config as code_config
 from uptimely.project import python_imports
 from uptimely.run import recording
-from uptimely.spec.model import profile as profile_module
 
 from . import config as config_module
-from .runtime import execution, result, validation
+from .runtime import bindings, execution, result, validation
 from .runtime import state as state_module
 
 logger = logging.getLogger(__name__)
-BUILTIN_MERGE_ENTRYPOINT = "uptimely.library.merge.polars:merge_by_grain"
 
 
 class Engine:
@@ -49,18 +46,6 @@ class Engine:
         self.paths = project_config.Paths.model_validate({} if paths is None else dict(paths)).root
         self.code_settings = code_config.CodeSettings() if code_settings is None else code_settings
         self.backend = backend.PolarsBackend()
-        self.check_plan_backend()
-
-    def check_plan_backend(self) -> None:
-        """Check legacy plan backend metadata without treating it as a logical contract."""
-        if (
-            self.plan.required_backend is not None
-            and self.plan.required_backend != self.backend.name
-        ):
-            raise ValueError(
-                f"Unsupported plan backend: {self.plan.required_backend}. "
-                f"Expected {self.backend.name}."
-            )
 
     def run(
         self,
@@ -130,54 +115,13 @@ class Engine:
             return pathlib.Path(self.code_settings.src), "project configuration"
         return None, "default project source"
 
-    def _invocation_entrypoint(self, invocation: plan.Invocation) -> str:
-        """Resolve an implementation entrypoint for a logical invocation."""
-        if not hasattr(invocation, "semantics"):
-            raise ValueError("Logical invocation is missing analytical semantics")
-        semantics = invocation.semantics
-        if semantics is None:
-            if invocation.entrypoint:
-                return invocation.entrypoint
-            raise ValueError(f"Logical invocation {invocation.id} is missing analytical semantics")
-        if invocation.entrypoint:
-            return invocation.entrypoint
-        function = self.spec_definition.functions.get(semantics.function_id)
-        if function is not None and function.entrypoint:
-            return function.entrypoint
-        if (
-            semantics.role == profile_module.OperatorBindingRole.MERGE
-            and semantics.function_id == "merge_by_grain"
-        ):
-            return BUILTIN_MERGE_ENTRYPOINT
-        raise ValueError(
-            f"Missing entrypoint for function {semantics.function_id} "
-            f"used by operator {semantics.operator_id}"
-        )
-
     def _execute(self, *, validate: bool) -> result.ExecutionResult:
         """Execute invocations without coupling runtime state to artifact storage."""
         plan = self.plan
         state = state_module.RuntimeState()
-        locations = dict.fromkeys(
-            location
-            for invocation in plan.invocations
-            if (location := self._invocation_entrypoint(invocation)) is not None
-        )
-        invocation_locations = {
-            invocation.id: self._invocation_entrypoint(invocation)
-            for invocation in plan.invocations
-        }
-        python_codebase = codebase.Codebase.from_locations(
-            locations,
-            entrypoint_type=entrypoint.Entrypoint,
-        )
-        invocation_executor = execution.InvocationExecutor(
-            python_codebase.entrypoints_index,
-            self.parameters,
-            state,
-            paths=self.paths,
-            project_root=self.bundle.project_root,
-            invocation_locations=invocation_locations,
+        invocation_executor = execution.InvocationExecutor(self.spec_definition)
+        argument_bindings = bindings.RuntimeBindings(
+            state, self.parameters, self.paths, self.bundle.project_root
         )
         validator = validation.InvocationValidator(self.backend) if validate else None
         statuses: dict[str, result.InvocationStatus] = {}
@@ -194,9 +138,8 @@ class Engine:
             started = time.perf_counter()
             try:
                 logger.debug(
-                    "Executing invocation %s (%s)",
+                    "Executing invocation %s",
                     invocation.id,
-                    self._invocation_entrypoint(invocation),
                     extra={
                         "invocation_id": invocation.id,
                         "profile_id": (
@@ -204,7 +147,7 @@ class Engine:
                         ),
                     },
                 )
-                arguments = invocation_executor.resolve_arguments(invocation)
+                arguments = argument_bindings.resolve_args(invocation)
                 context = validator.before(invocation, arguments) if validator is not None else None
                 value = invocation_executor.execute(invocation, arguments)
                 if validator is not None:

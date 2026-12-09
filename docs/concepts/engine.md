@@ -1,8 +1,9 @@
 # Engine
 
 An Engine executes a plan in a validated build bundle. It calls the Python
-functions named by the plan, supplies their resolved arguments and runtime
-data, and returns dataset aliases and execution details.
+functions declared in the Spec for the plan's invocations, supplies their
+resolved arguments and runtime data, and returns dataset aliases and execution
+details.
 
 Analytical validation is optional.
 
@@ -31,8 +32,9 @@ current Engine processes stages and invocations sequentially.
 An invocation runs only after its prerequisites succeed. If one fails, execution stops,
 remaining invocations are marked skipped, and the result includes the failure.
 
-Plan invocations carry explicit function arguments and named
-returns. Analytical semantics are separate from call routing. See the
+Plan invocations carry explicit function arguments, named returns and
+semantics identifying the declared function. The Engine resolves each
+implementation from the Spec as it executes the invocation. See the
 [execution plan](../artifacts/execution-plan.md) for the format.
 
 Configured read and write functions are ordinary function calls and may have
@@ -41,7 +43,7 @@ external side effects.
 The Engine passes function returns unchanged to subsequent calls. Producers
 must return the intended columns, and merge bindings must explicitly supply
 any relation keys their merge functions need. The built-in default merge
-binding receives relation keys in its explicit arguments.
+receives relation keys derived from invocation semantics at runtime.
 
 ## Dataset lineage
 
@@ -52,8 +54,7 @@ fragment-producing calls are gray, except for the write invocation.
 
 ## Dataframe backend
 
-The plan declares the backend it requires, and the Engine checks compatibility
-before execution. The built-in Engine supports the `polars` backend. Named
+The built-in Engine supports the `polars` backend. Named
 returns can hold any value, but saved dataframe previews require supported
 Polars or PyArrow frames. See [Dataframe](dataframe.md).
 

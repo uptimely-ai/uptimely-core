@@ -173,7 +173,6 @@ class Invocation(_PlanModel):
     """A logical function call and an optional immutable return name."""
 
     id: NonEmptyString
-    entrypoint: NonEmptyString | None = pydantic.Field(default=None, exclude=True, repr=False)
     arguments: dict[str, pydantic.JsonValue]
     returns: DataframeReference | None
     semantics: InvocationSemantics | None = None
@@ -192,7 +191,6 @@ class ExecutionPlan(_PlanModel):
     """A call schedule with named results and final dataset aliases."""
 
     plan_version: typing.Literal[20]
-    required_backend: NonEmptyString | None = pydantic.Field(default=None, exclude=True, repr=False)
     invocations: list[Invocation]
     stages: list[Stage]
     datasets: dict[NonEmptyString, DataframeReference]

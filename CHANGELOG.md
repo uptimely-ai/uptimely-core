@@ -38,6 +38,8 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 ### Breaking
 
+- Resolve invocation implementations from the bundled Spec rather than
+  accepting entrypoint or backend fields in execution plans.
 - Require YAML function declarations to include an entrypoint, return role, and
   complete argument contract, and require compact operators to reference them
   by function ID.

@@ -4,7 +4,8 @@ import polars as pl
 import pytest
 
 from uptimely import compiler
-from uptimely.codebase.python import dataframes, entrypoint
+from uptimely.codebase.python import dataframes
+from uptimely.engine.runtime import bindings as runtime_bindings
 from uptimely.engine.runtime import execution, state
 from uptimely.inspector import bindings
 from uptimely.spec import model as spec_model
@@ -436,14 +437,11 @@ profiles:
     roundtrip = spec_model.Spec.model_validate(restored)
     validation.validate_spec(roundtrip)
     assert roundtrip == document
-    executor = execution.InvocationExecutor(
-        {"cooling_pump.io:read_file": entrypoint.Entrypoint("cooling_pump.io:read_file")},
-        {},
-        state.RuntimeState(),
-    )
+    executor = execution.InvocationExecutor(document)
+    arguments_resolver = runtime_bindings.RuntimeBindings(state.RuntimeState(), {})
     results = {
         invocation.semantics.profile_id: executor.execute(
-            invocation, executor.resolve_arguments(invocation)
+            invocation, arguments_resolver.resolve_args(invocation)
         )
         for invocation in plan.invocations
     }

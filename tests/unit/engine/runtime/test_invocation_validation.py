@@ -9,6 +9,16 @@ from uptimely import engine, plan, spec
 from uptimely.codebase.python import entrypoint as entrypoint_module
 from uptimely.dataframes import backend
 from uptimely.engine.runtime import validation
+from uptimely.spec import model as spec_model
+
+
+def _spec() -> spec.Spec:
+    return spec.Spec(
+        functions={
+            name: spec_model.FunctionTemplate(id=name, returns="any", entrypoint=f"test:{name}")
+            for name in ("read", "calculate", "write", "target", "fragment", "merge")
+        }
+    )
 
 
 def _patch_entrypoints(
@@ -44,14 +54,12 @@ def _plan(*, input_features: list[str] | None = None) -> plan.ExecutionPlan:
             "invocations": [
                 {
                     "id": "read",
-                    "entrypoint": "test:read",
                     "arguments": {},
                     "returns": "$datasets.pump.read",
                     "semantics": _semantics("read", output_features=["input"]),
                 },
                 {
                     "id": "calculate",
-                    "entrypoint": "test:calculate",
                     "arguments": {"dataset": "$datasets.pump.read"},
                     "returns": "$datasets.pump.calculate",
                     "semantics": _semantics(
@@ -68,7 +76,6 @@ def _plan(*, input_features: list[str] | None = None) -> plan.ExecutionPlan:
                 },
                 {
                     "id": "write",
-                    "entrypoint": "test:write",
                     "arguments": {"dataset": "$datasets.pump.calculate"},
                     "returns": None,
                     "semantics": _semantics(
@@ -113,7 +120,7 @@ def test_validation_keeps_calls_and_results_unchanged(
     _patch_entrypoints(
         monkeypatch, {"test:read": lambda: source, "test:calculate": calculate, "test:write": write}
     )
-    instance = engine.Engine(bundle_for_plan(_plan(), spec_definition=spec.Spec()))
+    instance = engine.Engine(bundle_for_plan(_plan(), spec_definition=_spec()))
 
     result = instance.run(validate=validate)
 
@@ -149,9 +156,7 @@ def test_arrow_handoffs_and_validation(
     _patch_entrypoints(
         monkeypatch, {"test:read": lambda: source, "test:calculate": calculate, "test:write": write}
     )
-    result = engine.Engine(bundle_for_plan(_plan(), spec_definition=spec.Spec())).run(
-        validate=validate
-    )
+    result = engine.Engine(bundle_for_plan(_plan(), spec_definition=_spec())).run(validate=validate)
     assert not result.failures
     assert result.datasets["pump"] is output
     assert result.preview_frames["pump"].to_dicts() == output.to_pylist()
@@ -171,7 +176,7 @@ def test_arrow_validation_rejects_duplicate_identifiers(
         monkeypatch,
         {"test:read": lambda: source, "test:calculate": lambda dataset: output},
     )
-    result = engine.Engine(bundle_for_plan(_plan(), spec_definition=spec.Spec())).run(validate=True)
+    result = engine.Engine(bundle_for_plan(_plan(), spec_definition=_spec())).run(validate=True)
     assert "duplicate identifiers" in result.failures["calculate"]
 
 
@@ -217,7 +222,7 @@ def test_output_contracts_are_checked_only_when_requested(
             "test:write": lambda dataset: calls.append("write"),
         },
     )
-    instance = engine.Engine(bundle_for_plan(_plan(), spec_definition=spec.Spec()))
+    instance = engine.Engine(bundle_for_plan(_plan(), spec_definition=_spec()))
 
     result = instance.run(validate=validate)
 
@@ -247,7 +252,7 @@ def test_input_validation_precedes_sink_side_effects(
         },
     )
     instance = engine.Engine(
-        bundle_for_plan(_plan(input_features=["missing"]), spec_definition=spec.Spec())
+        bundle_for_plan(_plan(input_features=["missing"]), spec_definition=_spec())
     )
 
     result = instance.run(validate=True)
@@ -257,7 +262,7 @@ def test_input_validation_precedes_sink_side_effects(
 
 
 @pytest.mark.parametrize("validate", [False, True])
-def test_missing_semantics_fail_only_when_validation_requested(
+def test_missing_semantics_fail_before_execution(
     monkeypatch: pytest.MonkeyPatch,
     bundle_for_plan: execution_support.BundleFactory,
     validate: bool,
@@ -265,9 +270,7 @@ def test_missing_semantics_fail_only_when_validation_requested(
     saved = plan.from_dict(
         {
             "plan_version": plan.PLAN_VERSION,
-            "invocations": [
-                {"id": "write", "entrypoint": "test:write", "arguments": {}, "returns": None}
-            ],
+            "invocations": [{"id": "write", "arguments": {}, "returns": None}],
             "stages": [["write"]],
             "datasets": {},
         }
@@ -275,16 +278,10 @@ def test_missing_semantics_fail_only_when_validation_requested(
     calls: list[str] = []
     _patch_entrypoints(monkeypatch, {"test:write": lambda: calls.append("write")})
 
-    result = engine.Engine(bundle_for_plan(saved, spec_definition=spec.Spec())).run(
-        validate=validate
-    )
+    result = engine.Engine(bundle_for_plan(saved, spec_definition=_spec())).run(validate=validate)
 
-    if validate:
-        assert "missing analytical semantics" in result.failures["write"]
-        assert calls == []
-    else:
-        assert not result.failures
-        assert calls == ["write"]
+    assert "missing analytical semantics" in result.failures["write"]
+    assert calls == []
 
 
 def test_mutated_eager_input_is_detected_before_publication(
@@ -301,7 +298,7 @@ def test_mutated_eager_input_is_detected_before_publication(
         monkeypatch,
         {"test:read": lambda: source, "test:calculate": calculate, "test:write": lambda **_: None},
     )
-    instance = engine.Engine(bundle_for_plan(_plan(), spec_definition=spec.Spec()))
+    instance = engine.Engine(bundle_for_plan(_plan(), spec_definition=_spec()))
 
     result = instance.run(validate=True)
 
@@ -339,14 +336,12 @@ def test_merge_contracts_do_not_change_the_call(
             "invocations": [
                 {
                     "id": "target",
-                    "entrypoint": "test:target",
                     "arguments": {},
                     "returns": "$datasets.pump.target",
                     "semantics": _semantics("target", output_features=["input"]),
                 },
                 {
                     "id": "fragment",
-                    "entrypoint": "test:fragment",
                     "arguments": {},
                     "returns": "$fragments.pump.fragment",
                     "semantics": _semantics(
@@ -358,7 +353,6 @@ def test_merge_contracts_do_not_change_the_call(
                 },
                 {
                     "id": "merge",
-                    "entrypoint": "test:merge",
                     "arguments": {
                         "dataset": "$datasets.pump.target",
                         "fragment": "$fragments.pump.fragment",
@@ -377,9 +371,7 @@ def test_merge_contracts_do_not_change_the_call(
         }
     )
 
-    result = engine.Engine(bundle_for_plan(saved, spec_definition=spec.Spec())).run(
-        validate=validate
-    )
+    result = engine.Engine(bundle_for_plan(saved, spec_definition=_spec())).run(validate=validate)
 
     if not validate:
         assert not result.failures

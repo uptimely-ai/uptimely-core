@@ -1,52 +1,50 @@
 """Resolve and execute explicit plan calls."""
 
-import pathlib
 from collections import abc
 
-from uptimely import plan
+from uptimely import plan, spec
 from uptimely.codebase.python import entrypoint as entrypoint_module
 from uptimely.spec.model import profile as profile_module
-
-from . import bindings
-from . import state as state_module
 
 BUILTIN_MERGE_ENTRYPOINT = "uptimely.library.merge.polars:merge_by_grain"
 
 
 class InvocationExecutor:
-    """Resolve and execute one invocation without analytical dispatch."""
+    """Resolve Spec implementations and execute logical invocations."""
 
-    def __init__(
-        self,
-        entrypoints: abc.Mapping[str, entrypoint_module.Entrypoint],
-        parameters: abc.Mapping[str, object],
-        state: state_module.RuntimeState,
-        *,
-        paths: abc.Mapping[str, str] | None = None,
-        project_root: pathlib.Path | None = None,
-        invocation_locations: abc.Mapping[str, str] | None = None,
-    ) -> None:
-        """Create an executor for one plan execution."""
-        self.entrypoints = entrypoints
-        self.bindings = bindings.RuntimeBindings(state, parameters, paths, project_root)
-        self.invocation_locations = (
-            {} if invocation_locations is None else dict(invocation_locations)
-        )
+    def __init__(self, spec_definition: spec.Spec) -> None:
+        """Create an executor for implementations in the Spec."""
+        self.spec_definition = spec_definition
+        self._entrypoints: dict[str, entrypoint_module.Entrypoint] = {}
 
-    def resolve_arguments(self, invocation: plan.Invocation) -> dict[str, object]:
-        """Resolve the arguments for one invocation."""
-        return self.bindings.resolve_args(invocation)
+    def location(self, invocation: plan.Invocation) -> str:
+        """Resolve the invocation's implementation address from the Spec.
+
+        Raises:
+            ValueError: The invocation or its function has no implementation.
+        """
+        semantics = invocation.semantics
+        if semantics is None:
+            raise ValueError(f"Logical invocation {invocation.id} is missing analytical semantics")
+        function = self.spec_definition.functions.get(semantics.function_id)
+        if function is None or not function.entrypoint:
+            raise ValueError(
+                f"Missing entrypoint for function {semantics.function_id} "
+                f"used by operator {semantics.operator_id}"
+            )
+        return function.entrypoint
+
+    def entrypoint(self, invocation: plan.Invocation) -> entrypoint_module.Entrypoint:
+        """Return the parsed entrypoint for an invocation."""
+        location = self.location(invocation)
+        if location not in self._entrypoints:
+            self._entrypoints[location] = entrypoint_module.Entrypoint(location)
+        return self._entrypoints[location]
 
     def execute(self, invocation: plan.Invocation, arguments: abc.Mapping[str, object]) -> object:
         """Call the entrypoint with the resolved arguments."""
         resolved_arguments = dict(arguments)
-        location = self.invocation_locations.get(invocation.id)
-        if location is None and invocation.entrypoint:
-            location = invocation.entrypoint
-        if location is None and len(self.entrypoints) == 1:
-            location = next(iter(self.entrypoints))
-        if location is None:
-            raise ValueError(f"Logical invocation {invocation.id} is missing an entrypoint")
+        location = self.location(invocation)
         if (
             location == BUILTIN_MERGE_ENTRYPOINT
             and invocation.semantics is not None
@@ -60,4 +58,4 @@ class InvocationExecutor:
                     if key not in invocation.semantics.target_identifiers
                 ],
             )
-        return self.entrypoints[location].load()(**resolved_arguments)
+        return self.entrypoint(invocation).load()(**resolved_arguments)

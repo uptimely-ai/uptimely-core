@@ -15,9 +15,9 @@ import polars.testing as pl_testing
 import pydantic
 
 from uptimely import application, dataframes, plan
-from uptimely.codebase.python import codebase, entrypoint, imports, runtime
+from uptimely.codebase.python import entrypoint, imports, runtime
 from uptimely.dataframes import backend
-from uptimely.engine.runtime import execution, state
+from uptimely.engine.runtime import bindings, execution, state
 from uptimely.project import paths
 from uptimely.run import models as run_models
 
@@ -27,7 +27,6 @@ REPORT_PATH = paths.TEST_REPORT_FILE
 EXCLUDED_CATEGORIES = frozenset({"read", "write", "workflow"})
 JSON_VALUE = pydantic.TypeAdapter(pydantic.JsonValue)
 CASE_INPUT_PREFIX = "$"
-BUILTIN_MERGE_ENTRYPOINT = "uptimely.library.merge.polars:merge_by_grain"
 
 
 class TestRunner:
@@ -37,31 +36,6 @@ class TestRunner:
         """Bind the runner to a configured project."""
         self.app = app
         self._backend = backend.PolarsBackend()
-
-    @staticmethod
-    def _invocation_entrypoint(
-        bundle: application.BuildBundle,
-        invocation: plan.Invocation,
-    ) -> str:
-        """Resolve an invocation implementation from the saved Spec."""
-        if invocation.semantics is None:
-            if invocation.entrypoint:
-                return invocation.entrypoint
-            raise ValueError(f"Logical invocation {invocation.id} is missing analytical semantics")
-        if invocation.entrypoint:
-            return invocation.entrypoint
-        function = bundle.spec_definition.functions.get(invocation.semantics.function_id)
-        if function is not None and function.entrypoint:
-            return function.entrypoint
-        if (
-            invocation.semantics.role == "merge"
-            and invocation.semantics.function_id == "merge_by_grain"
-        ):
-            return BUILTIN_MERGE_ENTRYPOINT
-        raise ValueError(
-            f"Missing entrypoint for function {invocation.semantics.function_id} "
-            f"used by operator {invocation.semantics.operator_id}"
-        )
 
     def run(
         self,
@@ -101,13 +75,7 @@ class TestRunner:
                 cases = self._load_cases(folder, bundle)
                 if not cases:
                     raise ValueError(f"No test cases found in {folder}")
-                invocation_locations = {
-                    invocation.id: self._invocation_entrypoint(bundle, invocation)
-                    for invocation in bundle.execution_plan.invocations
-                }
-                entries = codebase.Codebase.from_locations(
-                    invocation_locations.values(), entrypoint_type=entrypoint.Entrypoint
-                ).entrypoints_index
+                executor = execution.InvocationExecutor(bundle.spec_definition)
                 with imports.PythonModuleImportManager(
                     bundle.root, bundle.source_path, reserved_modules=("uptimely",)
                 ).expose():
@@ -118,8 +86,7 @@ class TestRunner:
                             case_id,
                             invocation,
                             case,
-                            entries,
-                            invocation_locations,
+                            executor,
                         )
                         report.cases.append(result)
                         if on_case is not None:
@@ -225,8 +192,7 @@ class TestRunner:
         case_id: str,
         invocation: plan.Invocation,
         case: models.Case,
-        entries: abc.Mapping[str, entrypoint.Entrypoint],
-        invocation_locations: abc.Mapping[str, str] | None = None,
+        executor: execution.InvocationExecutor,
     ) -> tuple[models.CaseResult, pl.DataFrame | None]:
         result = models.CaseResult(
             profile=profile, operator=operator, case=case_id, status="passed", data=case
@@ -249,22 +215,14 @@ class TestRunner:
                 frame = pl.DataFrame(rows).lazy()
                 frames[id(frame)] = name
                 runtime_state.store(reference, frame)
-            executor = execution.InvocationExecutor(
-                entries,
-                self.app.config.params.root,
-                runtime_state,
-                paths={},
-                project_root=self.app.root,
-                invocation_locations=invocation_locations,
+            argument_bindings = bindings.RuntimeBindings(
+                runtime_state, self.app.config.params.root, project_root=self.app.root
             )
-            arguments = executor.resolve_arguments(invocation)
-            location = (
-                invocation_locations[invocation.id]
-                if invocation_locations is not None
-                else invocation.entrypoint or next(iter(entries))
-            )
+            arguments = argument_bindings.resolve_args(invocation)
+            location = executor.location(invocation)
             self._resolved_call(location, arguments, frames)
-            function = entries[location].load()
+            implementation = executor.entrypoint(invocation)
+            function = implementation.load()
             parameters = inspect.signature(function).parameters
             prepared = state.RuntimeState()
             for name, reference in dataframe_args.items():
@@ -277,7 +235,7 @@ class TestRunner:
                     and parameter is not None
                     and parameter.name == next(iter(parameters), None)
                 ):
-                    reference_function = entries[location].function
+                    reference_function = implementation.function
                     owner_name, separator, method_name = reference_function.name.rpartition(".")
                     if separator:
                         owner = entrypoint.Function(reference_function.module, owner_name).resolve()
@@ -297,15 +255,10 @@ class TestRunner:
                 frame = self._input_frame(case.inputs[name], annotation)
                 frames[id(frame)] = name
                 prepared.store(reference, frame)
-            executor = execution.InvocationExecutor(
-                entries,
-                self.app.config.params.root,
-                prepared,
-                paths={},
-                project_root=self.app.root,
-                invocation_locations=invocation_locations,
+            argument_bindings = bindings.RuntimeBindings(
+                prepared, self.app.config.params.root, project_root=self.app.root
             )
-            arguments = executor.resolve_arguments(invocation)
+            arguments = argument_bindings.resolve_args(invocation)
             result.call = self._resolved_call(location, arguments, frames)
             actual = executor.execute(invocation, arguments)
             frame = dataframes.StandardFrame(actual).collect().to_engineframe()

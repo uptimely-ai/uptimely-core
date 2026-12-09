@@ -7,8 +7,39 @@ from support import execution as execution_support
 
 from uptimely import engine, plan, spec
 from uptimely.codebase.python import entrypoint as entrypoint_module
+from uptimely.engine.runtime import execution
 from uptimely.engine.runtime import state as state_module
 from uptimely.library.merge import polars as merge_module
+from uptimely.spec import model as spec_model
+
+
+def _plan(payload: dict) -> plan.ExecutionPlan:
+    for invocation in payload["invocations"]:
+        result = invocation["returns"]
+        is_fragment = result is not None and result.startswith("$fragments.")
+        invocation["semantics"] = {
+            "role": "merge" if invocation["id"] == "merge" else "compute",
+            "result": "fragment" if is_fragment else "target" if result else "none",
+            "function_id": invocation["id"],
+            "operator_id": invocation["id"],
+            "profile_id": "pump",
+            **({"fragment_dimensions": "target"} if is_fragment else {}),
+            **(
+                {"target_identifiers": ["pump"], "fragment_keys": ["pump", "series"]}
+                if invocation["id"] == "merge"
+                else {}
+            ),
+        }
+    return plan.from_dict(payload)
+
+
+def _spec(**locations: str) -> spec.Spec:
+    return spec.Spec(
+        functions={
+            name: spec_model.FunctionTemplate(id=name, returns="any", entrypoint=location)
+            for name, location in locations.items()
+        }
+    )
 
 
 def _patch_entrypoints(
@@ -59,19 +90,17 @@ def test_runs_explicit_calls_in_stage_order_with_nested_references(
         monkeypatch,
         {"test:read": read, "test:none": none, "test:compute": compute, "test:write": write},
     )
-    saved = plan.from_dict(
+    saved = _plan(
         {
             "plan_version": plan.PLAN_VERSION,
             "invocations": [
                 {
                     "id": "write",
-                    "entrypoint": "test:write",
                     "arguments": {"dataset": "$dataset.pump.merge"},
                     "returns": None,
                 },
                 {
                     "id": "compute",
-                    "entrypoint": "test:compute",
                     "arguments": {
                         "data": {
                             "frames": ["$fragments.pump.read", "$datasets.pump.none"],
@@ -83,13 +112,11 @@ def test_runs_explicit_calls_in_stage_order_with_nested_references(
                 },
                 {
                     "id": "none",
-                    "entrypoint": "test:none",
                     "arguments": {},
                     "returns": "$datasets.pump.none",
                 },
                 {
                     "id": "read",
-                    "entrypoint": "test:read",
                     "arguments": {"path": "$paths.input", "label": "literal"},
                     "returns": "$fragments.pump.read",
                 },
@@ -99,7 +126,13 @@ def test_runs_explicit_calls_in_stage_order_with_nested_references(
         }
     )
     instance = engine.Engine(
-        bundle_for_plan(saved, project_root=tmp_path, spec_definition=spec.Spec()),
+        bundle_for_plan(
+            saved,
+            project_root=tmp_path,
+            spec_definition=_spec(
+                read="test:read", none="test:none", compute="test:compute", write="test:write"
+            ),
+        ),
         parameters={"limit": 7},
         paths={"input": "input.csv", "absolute": str(tmp_path / "absolute.csv")},
     )
@@ -128,30 +161,26 @@ def test_merge_receives_explicit_relation_keys(
             "uptimely.library.merge.polars:merge_by_grain": merge_module.merge_by_grain,
         },
     )
-    saved = plan.from_dict(
+    saved = _plan(
         {
             "plan_version": plan.PLAN_VERSION,
             "invocations": [
                 {
                     "id": "target",
-                    "entrypoint": "test:target",
                     "arguments": {},
                     "returns": "$datasets.pump.target",
                 },
                 {
                     "id": "fragment",
-                    "entrypoint": "test:fragment",
                     "arguments": {},
                     "returns": "$fragments.pump.capacity",
                 },
                 {
                     "id": "merge",
-                    "entrypoint": "uptimely.library.merge.polars:merge_by_grain",
                     "arguments": {
                         "dataset": "$datasets.pump.target",
                         "fragment": "$fragments.pump.capacity",
                         "dataset_identifiers": ["pump"],
-                        "key_columns": ["series"],
                     },
                     "returns": "$dataset.pump.capacity",
                 },
@@ -161,7 +190,16 @@ def test_merge_receives_explicit_relation_keys(
         }
     )
 
-    result = engine.Engine(bundle_for_plan(saved, spec_definition=spec.Spec())).run()
+    result = engine.Engine(
+        bundle_for_plan(
+            saved,
+            spec_definition=_spec(
+                target="test:target",
+                fragment="test:fragment",
+                merge="uptimely.library.merge.polars:merge_by_grain",
+            ),
+        )
+    ).run()
 
     assert not result.failures
     frame = result.datasets["pump"]
@@ -175,19 +213,17 @@ def test_merge_receives_explicit_relation_keys(
 def test_loads_real_entrypoints_and_records_dataframe_preview(
     bundle_for_plan: execution_support.BundleFactory,
 ) -> None:
-    saved = plan.from_dict(
+    saved = _plan(
         {
             "plan_version": plan.PLAN_VERSION,
             "invocations": [
                 {
                     "id": "read",
-                    "entrypoint": "support.functions:read_observation_totals",
                     "arguments": {},
                     "returns": "$datasets.pump.read",
                 },
                 {
                     "id": "calculate",
-                    "entrypoint": "support.functions:sum_observation_features",
                     "arguments": {
                         "dataset": "$datasets.pump.read",
                         "left_feature": "input_1",
@@ -202,7 +238,15 @@ def test_loads_real_entrypoints_and_records_dataframe_preview(
         }
     )
 
-    result = engine.Engine(bundle_for_plan(saved, spec_definition=spec.Spec())).run()
+    result = engine.Engine(
+        bundle_for_plan(
+            saved,
+            spec_definition=_spec(
+                read="support.functions:read_observation_totals",
+                calculate="support.functions:sum_observation_features",
+            ),
+        )
+    ).run()
 
     assert not result.failures
     preview = result.preview_frames["pump"]
@@ -226,25 +270,22 @@ def test_failure_stops_execution_and_preserves_completed_aliases(
     _patch_entrypoints(
         monkeypatch, {"test:read": lambda: 5, "test:fail": fail, "test:after": after}
     )
-    saved = plan.from_dict(
+    saved = _plan(
         {
             "plan_version": plan.PLAN_VERSION,
             "invocations": [
                 {
                     "id": "read",
-                    "entrypoint": "test:read",
                     "arguments": {},
                     "returns": "$datasets.pump.read",
                 },
                 {
                     "id": "fail",
-                    "entrypoint": "test:fail",
                     "arguments": {"value": "$datasets.pump.read"},
                     "returns": "$dataset.pump.fail",
                 },
                 {
                     "id": "after",
-                    "entrypoint": "test:after",
                     "arguments": {},
                     "returns": None,
                 },
@@ -254,13 +295,94 @@ def test_failure_stops_execution_and_preserves_completed_aliases(
         }
     )
 
-    result = engine.Engine(bundle_for_plan(saved, spec_definition=spec.Spec())).run()
+    result = engine.Engine(
+        bundle_for_plan(
+            saved, spec_definition=_spec(read="test:read", fail="test:fail", after="test:after")
+        )
+    ).run()
 
     assert calls == ["fail"]
     assert result.datasets == {"complete": 5}
     assert result.invocation_statuses == {"read": "succeeded", "fail": "failed", "after": "skipped"}
     assert result.failures == {"fail": "broken call"}
     assert "complete" in result.preview_failures
+
+
+@pytest.mark.parametrize("location", [None, "", "invalid-entrypoint", "missing_module:read"])
+def test_implementation_errors_are_reported_on_the_invocation(
+    monkeypatch: pytest.MonkeyPatch,
+    bundle_for_plan: execution_support.BundleFactory,
+    location: str | None,
+) -> None:
+    calls: list[str] = []
+    saved = _plan(
+        {
+            "plan_version": plan.PLAN_VERSION,
+            "invocations": [
+                {"id": "read", "arguments": {}, "returns": "$datasets.pump.read"},
+                {"id": "fail", "arguments": {}, "returns": None},
+                {"id": "after", "arguments": {}, "returns": None},
+            ],
+            "stages": [["read", "fail", "after"]],
+            "datasets": {"pump": "$datasets.pump.read"},
+        }
+    )
+    definition = _spec(
+        read="support.functions:read_observation_totals",
+        fail=location or "",
+        after="support.functions:read_observation_totals",
+    )
+    if location is None:
+        del definition.functions.root["fail"]
+    original = entrypoint_module.Entrypoint.load
+
+    def load(implementation: entrypoint_module.Entrypoint) -> abc.Callable[..., object]:
+        calls.append(implementation.function.name)
+        return original(implementation)
+
+    monkeypatch.setattr(entrypoint_module.Entrypoint, "load", load)
+    result = engine.Engine(bundle_for_plan(saved, spec_definition=definition)).run()
+
+    assert result.invocation_statuses == {
+        "read": "succeeded",
+        "fail": "failed",
+        "after": "skipped",
+    }
+    assert result.datasets["pump"] is not None
+    assert result.failures["fail"]
+    assert calls == ["read_observation_totals"] + (
+        ["read"] if location is not None and location.startswith("missing_") else []
+    )
+
+
+def test_executor_reuses_entrypoint_for_distinct_functions(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    saved = _plan(
+        {
+            "plan_version": plan.PLAN_VERSION,
+            "invocations": [
+                {"id": "first", "arguments": {}, "returns": None},
+                {"id": "second", "arguments": {}, "returns": None},
+            ],
+            "stages": [["first", "second"]],
+            "datasets": {},
+        }
+    )
+    constructed: list[str] = []
+
+    class TestEntrypoint:
+        def __init__(self, location: str) -> None:
+            constructed.append(location)
+
+        def load(self) -> abc.Callable[..., object]:
+            return lambda: 42
+
+    monkeypatch.setattr(entrypoint_module, "Entrypoint", TestEntrypoint)
+    executor = execution.InvocationExecutor(_spec(first="test:shared", second="test:shared"))
+
+    assert [executor.execute(invocation, {}) for invocation in saved.invocations] == [42, 42]
+    assert constructed == ["test:shared"]
 
 
 @pytest.mark.parametrize(
@@ -278,13 +400,12 @@ def test_missing_resources_fail_before_call(
 ) -> None:
     calls: list[object] = []
     _patch_entrypoints(monkeypatch, {"test:call": lambda value: calls.append(value)})
-    saved = plan.from_dict(
+    saved = _plan(
         {
             "plan_version": plan.PLAN_VERSION,
             "invocations": [
                 {
                     "id": "call",
-                    "entrypoint": "test:call",
                     "arguments": {"value": argument},
                     "returns": None,
                 }
@@ -294,7 +415,7 @@ def test_missing_resources_fail_before_call(
         }
     )
 
-    result = engine.Engine(bundle_for_plan(saved, spec_definition=spec.Spec())).run()
+    result = engine.Engine(bundle_for_plan(saved, spec_definition=_spec(call="test:call"))).run()
 
     assert calls == []
     assert result.failures == {"call": error}
@@ -313,7 +434,7 @@ def test_state_distinguishes_none_from_missing_and_prevents_overwrite() -> None:
 def test_targeted_execution_fails_before_execution(
     bundle_for_plan: execution_support.BundleFactory,
 ) -> None:
-    saved = plan.from_dict(
+    saved = _plan(
         {
             "plan_version": plan.PLAN_VERSION,
             "invocations": [],

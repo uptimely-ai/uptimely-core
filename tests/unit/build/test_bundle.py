@@ -58,7 +58,6 @@ def _write_bundle(project_root: pathlib.Path) -> pathlib.Path:
         json.dumps(
             {
                 "plan_version": plan_module.PLAN_VERSION,
-                "required_backend": "polars",
                 "invocations": [],
                 "stages": [],
                 "datasets": {},

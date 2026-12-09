@@ -3,7 +3,6 @@
   "invocations": [
     {
       "id": "invocation:read:load:telemetry:reading",
-      "entrypoint": "test:read",
       "arguments": {
         "source": "$params.source"
       },
@@ -44,7 +43,6 @@
     },
     {
       "id": "invocation:vectorize:double:telemetry:doubled",
-      "entrypoint": "test:double",
       "arguments": {
         "column": "reading",
         "dataset": "$dataset.telemetry.reading"
@@ -90,7 +88,6 @@
     },
     {
       "id": "invocation:merge:merge_by_grain:telemetry:reading",
-      "entrypoint": "uptimely.library.merge.polars:merge_by_grain",
       "arguments": {
         "dataset": null,
         "fragment": "$fragments.telemetry.reading",
@@ -132,7 +129,6 @@
     },
     {
       "id": "invocation:write:save:telemetry:doubled",
-      "entrypoint": "test:write",
       "arguments": {
         "dataset": "$dataset.telemetry.doubled",
         "features": [
