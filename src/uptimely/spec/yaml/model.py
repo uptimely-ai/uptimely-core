@@ -8,8 +8,7 @@ import typing
 
 import pydantic
 
-from uptimely.codebase.python import dataframes, entrypoint, functions, inspection
-from uptimely.inspector import bindings as binding_inspection
+from uptimely.codebase.python import dataframes, entrypoint, inspection
 from uptimely.spec import arg_types, function_contracts, selectors
 from uptimely.spec import model as spec_model
 from uptimely.spec import row_context as row_context_module
@@ -258,49 +257,28 @@ class _FunctionBinding:
                 ),
             )
         implementation = entrypoint.Entrypoint(name).load()
-        metadata = functions.declared_metadata(implementation)
         callable_address = entrypoint.Function.from_callable(implementation)
-        returns = metadata.returns
-        argument_types = metadata.args
+        returns = None
+        argument_types = None
         optional_args: frozenset[str] = frozenset()
-        if metadata.validate_signature:
-            signature = entrypoint.Signature.from_callable(implementation)
-            optional_args = frozenset(
-                parameter_name
-                for parameter_name, parameter in signature.parameters.items()
-                if parameter.default is not inspect.Parameter.empty
+        signature = entrypoint.Signature.from_callable(implementation)
+        optional_args = frozenset(
+            parameter_name
+            for parameter_name, parameter in signature.parameters.items()
+            if parameter.default is not inspect.Parameter.empty
+        )
+        dataframe_inspection = inspection.DataFrameInspection(signature, self.dataframe_classes)
+        returns = function_contracts.return_role(signature.return_annotation)
+        if returns is None and dataframe_inspection.returns_dataframe:
+            returns = function_contracts.RETURN_DATAFRAME
+        argument_types = {
+            parameter_name: (
+                arg_types.DATAFRAME
+                if parameter_name in dataframe_inspection.dataframe_arguments
+                else self._argument_type(parameter.annotation)
             )
-            dataframe_inspection = inspection.DataFrameInspection(signature, self.dataframe_classes)
-            if metadata.args is not None or metadata.returns is not None:
-                template = spec_model.FunctionTemplate(
-                    id=callable_address.name,
-                    entrypoint=name,
-                    returns=metadata.returns or function_contracts.RETURN_ANY,
-                    args={
-                        key: spec_model.Argument(id=key, type=kind)
-                        for key, kind in (metadata.args or {}).items()
-                    },
-                )
-                validator = binding_inspection.BindingInspection(
-                    template, signature, self.dataframe_classes
-                )
-                if metadata.args is not None:
-                    validator.inspect()
-                else:
-                    validator.inspect_return_annotation()
-            if returns is None:
-                returns = function_contracts.return_role(signature.return_annotation)
-                if returns is None and dataframe_inspection.returns_dataframe:
-                    returns = function_contracts.RETURN_DATAFRAME
-            if argument_types is None:
-                argument_types = {
-                    parameter_name: (
-                        arg_types.DATAFRAME
-                        if parameter_name in dataframe_inspection.dataframe_arguments
-                        else self._argument_type(parameter.annotation)
-                    )
-                    for parameter_name, parameter in signature.parameters.items()
-                }
+            for parameter_name, parameter in signature.parameters.items()
+        }
         docstring = inspect.getdoc(implementation)
         description = " ".join(docstring.split("\n\n", 1)[0].split()) if docstring else None
         return _ResolvedFunction(
@@ -311,10 +289,10 @@ class _FunctionBinding:
             ),
             returns=returns,
             args=argument_types,
-            validate_signature=metadata.validate_signature,
+            validate_signature=True,
             description=description,
-            category=metadata.category,
-            explicit_args=metadata.args is not None,
+            category=None,
+            explicit_args=False,
             optional_args=optional_args,
         )
 

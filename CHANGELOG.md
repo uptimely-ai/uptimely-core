@@ -19,8 +19,6 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 ### Changed
 
-- Move reusable function contracts and descriptive categories out of
-  `@function` decorators and into the Spec `functions` section.
 - Always compile the complete execution plan through the project build APIs.
   Feature selection remains available for `uptimely feature-graph` inspection.
 - Derive Explorer build views from individual saved artifacts instead of
@@ -32,14 +30,13 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 ### Fixed
 
-- Honor decorated function contracts and signature inspection settings when
-  inferring functions from YAML entrypoints, and report conflicts with callable
-  signatures.
 - Allow YAML bindings to omit inferred arguments with Python defaults, including
   when the same function is reused with different arguments.
 
 ### Breaking
 
+- Remove the `@uptimely.function` decorator and its callable metadata module.
+  Declare function contracts and categories in the Spec `functions` section.
 - Mark opaque YAML workflows with `is_workflow: true`. Function categories no
   longer select workflow behavior.
 - Require build format version 9 and remove build feature-scope metadata. Rebuild

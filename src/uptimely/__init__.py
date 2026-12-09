@@ -7,7 +7,6 @@ from .spec import (  # noqa: I001
     load_spec,
     write_document,
 )
-from .codebase.python.functions import function
 from .compiler import Compiler, InvocationGraph, InvocationNode
 from .plan.models import ExecutionPlan
 from .engine import Engine
@@ -15,7 +14,6 @@ from .application import Uptimely
 
 __all__ = [
     "Compiler",
-    "function",
     "ExecutionPlan",
     "load_spec",
     "write_document",

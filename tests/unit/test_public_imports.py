@@ -6,7 +6,6 @@ import uptimely.plan as execution_plan
 import uptimely.project as project
 import uptimely.spec as spec
 from uptimely.application import Params, ProjectConfig
-from uptimely.codebase.python import functions as function_metadata
 from uptimely.compiler.compiler import Compiler as CompilerImplementation
 from uptimely.compiler.graph import (
     InvocationGraph as InvocationGraphImplementation,
@@ -48,7 +47,6 @@ def test_canonical_package_exports_preserve_object_identity() -> None:
     assert spec.model.Profile is ProfileModel
     assert uptimely.load_spec is spec.load_spec
     assert uptimely.write_document is spec.write_document
-    assert uptimely.function is function_metadata.function
     assert uptimely.FeatureGraph is spec.FeatureGraph is FeatureGraph
     assert feature_graph.FeatureGraphBase is FeatureGraphBase
     assert feature_graph.FeatureGraphNodeMeta is FeatureGraphNodeMeta
