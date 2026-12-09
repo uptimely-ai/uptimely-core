@@ -42,7 +42,7 @@ class _BindingDeclaration(pydantic.BaseModel):
         if not isinstance(value, dict):
             return value
         if not isinstance(value.get("function"), str) or not value["function"]:
-            raise ValueError("function must be an entrypoint or declared function ID")
+            raise ValueError("function must be a declared function ID")
         if "args" in value and not isinstance(value["args"], dict):
             raise ValueError("args must be a mapping")
         return value
