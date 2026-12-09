@@ -15,46 +15,8 @@ FRAME_ANNOTATION_NAMES: typing.Final = frozenset({"DataFrame", "LazyFrame"})
 NONE_ANNOTATION_NAME: typing.Final = "None"
 
 
-def _annotation_names(node: ast.expr) -> set[str] | None:
-    """Resolve annotation leaves without importing or evaluating code."""
-    if isinstance(node, ast.Constant):
-        if node.value is None:
-            return {NONE_ANNOTATION_NAME}
-        if isinstance(node.value, str):
-            return _parse_annotation_names(node.value)
-    if isinstance(node, ast.Name):
-        return {node.id}
-    if isinstance(node, ast.Attribute):
-        return {node.attr}
-    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
-        left = _annotation_names(node.left)
-        right = _annotation_names(node.right)
-        return left | right if left is not None and right is not None else None
-    if isinstance(node, ast.Subscript):
-        name = _annotation_names(node.value)
-        if name == {"Annotated"}:
-            first = node.slice.elts[0] if isinstance(node.slice, ast.Tuple) else node.slice
-            return _annotation_names(first)
-        if name in ({"Union"}, {"Optional"}):
-            nodes = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
-            members = [_annotation_names(member) for member in nodes]
-            if any(member is None for member in members):
-                return None
-            result = set().union(*(member for member in members if member is not None))
-            return result | {NONE_ANNOTATION_NAME} if name == {"Optional"} else result
-        return name
-    return None
-
-
-def _parse_annotation_names(annotation: str) -> set[str] | None:
-    try:
-        return _annotation_names(ast.parse(annotation, mode="eval").body)
-    except SyntaxError:
-        return None
-
-
 class TypeAnnotation:
-    """Format Python type annotations for display."""
+    """Inspect and format Python type annotations."""
 
     @staticmethod
     def names(annotation: object) -> set[str] | None:
@@ -77,7 +39,46 @@ class TypeAnnotation:
             if origin is typing.Literal:
                 return {type(value).__name__ for value in typing.get_args(annotation)}
             return {getattr(origin or annotation, "__name__", str(origin or annotation))}
-        return _parse_annotation_names(annotation)
+        return TypeAnnotation._parse_names(annotation)
+
+    @staticmethod
+    def _parse_names(annotation: str) -> set[str] | None:
+        """Parse annotation leaves from a string without evaluating it."""
+        try:
+            return TypeAnnotation._names(ast.parse(annotation, mode="eval").body)
+        except SyntaxError:
+            return None
+
+    @staticmethod
+    def _names(node: ast.expr) -> set[str] | None:
+        """Resolve annotation leaves without importing or evaluating code."""
+        if isinstance(node, ast.Constant):
+            if node.value is None:
+                return {NONE_ANNOTATION_NAME}
+            if isinstance(node.value, str):
+                return TypeAnnotation._parse_names(node.value)
+        if isinstance(node, ast.Name):
+            return {node.id}
+        if isinstance(node, ast.Attribute):
+            return {node.attr}
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
+            left = TypeAnnotation._names(node.left)
+            right = TypeAnnotation._names(node.right)
+            return left | right if left is not None and right is not None else None
+        if isinstance(node, ast.Subscript):
+            name = TypeAnnotation._names(node.value)
+            if name == {"Annotated"}:
+                first = node.slice.elts[0] if isinstance(node.slice, ast.Tuple) else node.slice
+                return TypeAnnotation._names(first)
+            if name in ({"Union"}, {"Optional"}):
+                nodes = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
+                members = [TypeAnnotation._names(member) for member in nodes]
+                if any(member is None for member in members):
+                    return None
+                result = set().union(*(member for member in members if member is not None))
+                return result | {NONE_ANNOTATION_NAME} if name == {"Optional"} else result
+            return name
+        return None
 
     @staticmethod
     def name(annotation: object, *, include_module: bool = True) -> str:
