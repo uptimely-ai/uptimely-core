@@ -35,6 +35,8 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 ### Breaking
 
+- Inspect Spec bindings with `BindingsInspection.inspect` instead of
+  `BindingInspection.inspect_spec`. `BindingInspection` checks one function.
 - Remove the internal `uptimely.spec.function_contracts` module. Function
   return roles now live in the function model, and Python annotation parsing
   lives in codebase signatures.

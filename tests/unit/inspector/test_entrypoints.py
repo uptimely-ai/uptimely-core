@@ -6,7 +6,7 @@ from support import examples as example_support
 
 from uptimely import spec
 from uptimely.codebase.python import entrypoint as shared_entrypoint
-from uptimely.inspector import BindingInspection
+from uptimely.inspector import BindingsInspection
 
 SPEC_PATH = example_support.EXAMPLES_ROOT / "artifacts/build/spec.json"
 
@@ -27,7 +27,7 @@ def test_inspector_reports_unreadable_function_signatures() -> None:
     spec_definition.functions["pump_analytics:ratio"].entrypoint = "invalid-entrypoint"
 
     with pytest.raises(ValueError, match="Invalid entrypoint 'invalid-entrypoint'"):
-        BindingInspection.inspect_spec(spec_definition)
+        BindingsInspection.inspect(spec_definition)
 
 
 def test_inspector_still_checks_other_functions_when_a_signature_is_disabled() -> None:
@@ -40,7 +40,7 @@ def test_inspector_still_checks_other_functions_when_a_signature_is_disabled() -
     with pytest.raises(
         ValueError, match="Could not read signature.*uptimely_test_missing_dependency"
     ):
-        BindingInspection.inspect_spec(spec_definition)
+        BindingsInspection.inspect(spec_definition)
 
 
 def test_inspector_skips_disabled_return_annotation_validation(
@@ -59,11 +59,11 @@ def test_inspector_skips_disabled_return_annotation_validation(
     function.entrypoint = f"{package_name}.calculation:calculate"
     function.validate_signature = False
 
-    BindingInspection.inspect_spec(spec_definition)
+    BindingsInspection.inspect(spec_definition)
 
     function.validate_signature = True
     with pytest.raises(ValueError, match="Python return annotation is int"):
-        BindingInspection.inspect_spec(spec_definition)
+        BindingsInspection.inspect(spec_definition)
 
 
 def test_inspector_reports_unresolved_signature_annotations(
@@ -86,7 +86,7 @@ def test_inspector_reports_unresolved_signature_annotations(
     ].entrypoint = f"{package_name}.calculation:calculate"
 
     with pytest.raises(ValueError, match="Could not read signature.*MissingAnnotation"):
-        BindingInspection.inspect_spec(spec_definition)
+        BindingsInspection.inspect(spec_definition)
 
 
 def test_inspector_reports_uninspectable_signatures(
@@ -111,4 +111,4 @@ def test_inspector_reports_uninspectable_signatures(
     ].entrypoint = f"{package_name}.calculation:calculate"
 
     with pytest.raises(ValueError, match="Could not read signature"):
-        BindingInspection.inspect_spec(spec_definition)
+        BindingsInspection.inspect(spec_definition)

@@ -41,7 +41,7 @@ def test_compiler_reads_shared_entrypoint_signature_once_but_validates_each_func
     implementation.read_signature.return_value = signature
     validate = mock.Mock()
     monkeypatch.setattr(inspector.BindingInspection, "inspect", validate)
-    signatures = inspector.BindingInspection.inspect_spec(
+    signatures = inspector.BindingsInspection.inspect(
         {"first": first, "second": second},
         {"module:calculate": implementation},
     )

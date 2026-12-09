@@ -17,7 +17,7 @@ from uptimely import compiler, spec
 from uptimely.codebase import packaging
 from uptimely.codebase.python import dataframes, entrypoint
 from uptimely.codebase.python import packaging as python_packaging
-from uptimely.inspector import BindingInspection
+from uptimely.inspector import BindingsInspection
 from uptimely.inspector import models as inspection_models
 from uptimely.inspector import serialization as inspection_serialization
 from uptimely.inspector import spec as spec_inspector
@@ -198,9 +198,7 @@ class ProjectBuilder:
         """Validate the Spec and inspect its implementation bindings before compilation."""
         try:
             spec_validation.validate_spec(spec_definition)
-            return BindingInspection.inspect_spec(
-                spec_definition, dataframe_classes=dataframe_classes
-            )
+            return BindingsInspection.inspect(spec_definition, dataframe_classes=dataframe_classes)
         except _SPEC_PROCESSING_ERRORS as error:
             raise errors.ProjectBuildError("inspection", str(error)) from error
 

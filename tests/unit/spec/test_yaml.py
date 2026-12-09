@@ -79,7 +79,7 @@ profiles:
     assert function.category == "export"
     assert function.args["value"].type == "string"
     assert function.validate_signature is True
-    bindings.BindingInspection.inspect_spec(document)
+    bindings.BindingsInspection.inspect(document)
 
 
 def test_workflow_classification_is_explicit_and_independent_of_category(
@@ -218,7 +218,7 @@ profiles:
         "column": "column_name",
     }
     assert binding.args["dataset"].root == "$profiles.readings.dataset"
-    bindings.BindingInspection.inspect_spec(document, dataframe_classes=classes)
+    bindings.BindingsInspection.inspect(document, dataframe_classes=classes)
 
 
 def test_explicit_contract_reports_unknown_binding_arguments(
@@ -308,7 +308,7 @@ profiles:
     assert not template.args["columns"].required
     assert not template.args["rename"].required
     assert not template.args["schema"].required
-    signatures = bindings.BindingInspection.inspect_spec(document)
+    signatures = bindings.BindingsInspection.inspect(document)
     plan = compiler.Compiler().compile(document, signatures=signatures)
     arguments = {
         invocation.semantics.profile_id: invocation.arguments for invocation in plan.invocations
@@ -378,7 +378,7 @@ profiles:
         document.profiles["third"].operators["copy"].compute.args["dataset"].root
         == "$profiles.first.dataset"
     )
-    signatures = bindings.BindingInspection.inspect_spec(document, dataframe_classes=classes)
+    signatures = bindings.BindingsInspection.inspect(document, dataframe_classes=classes)
     plan = compiler.Compiler().compile(document, signatures=signatures)
     invocations = {item.semantics.profile_id: item for item in plan.invocations}
     assert invocations["first"].arguments == {}
@@ -419,7 +419,7 @@ profiles:
 
     document = yaml_spec.load_spec(source)
     assert not document.functions["default_argument"].args["value"].required
-    bindings.BindingInspection.inspect_spec(document)
+    bindings.BindingsInspection.inspect(document)
 
 
 def test_publish_declarations_become_profile_operators(tmp_path: pathlib.Path) -> None:

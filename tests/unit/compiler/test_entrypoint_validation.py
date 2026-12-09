@@ -10,7 +10,7 @@ from support import examples as example_support
 from uptimely import application, compiler, spec
 from uptimely import plan as plan
 from uptimely.codebase.python import entrypoint as shared_entrypoint
-from uptimely.inspector import BindingInspection
+from uptimely.inspector import BindingsInspection
 from uptimely.inspector import spec as spec_inspector
 
 SPEC_PATH = example_support.EXAMPLES_ROOT / "artifacts/build/spec.json"
@@ -208,7 +208,7 @@ def test_compiler_skips_disabled_signatures_without_changing_dependencies(
     function.entrypoint = f"{package_name}.calculation:calculate"
     function.validate_signature = False
 
-    signatures = BindingInspection.inspect_spec(spec_definition)
+    signatures = BindingsInspection.inspect(spec_definition)
     compiled = compiler.Compiler().compile(spec_definition, signatures=signatures)
 
     assert not marker.exists()
@@ -232,7 +232,7 @@ def test_compiler_skips_disabled_signatures_without_changing_dependencies(
 
     function.validate_signature = True
     with pytest.raises(ValueError) as exc_info:
-        BindingInspection.inspect_spec(spec_definition)
+        BindingsInspection.inspect(spec_definition)
     message = str(exc_info.value)
     assert "Could not read signature" in message
     assert "uptimely_test_missing_dependency" in message
@@ -313,7 +313,7 @@ def test_inspector_inspects_each_distinct_entrypoint_once(
     monkeypatch.setattr(shared_entrypoint.Signature, "read", classmethod(read))
 
     document = spec.load_spec(SPEC_PATH)
-    inspected = BindingInspection.inspect_spec(document)
+    inspected = BindingsInspection.inspect(document)
     compiled = compiler.Compiler().compile(document, signatures=inspected)
 
     assert inspected
