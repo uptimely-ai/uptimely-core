@@ -40,11 +40,9 @@ def test_stages_show_explicit_input_producers(caplog: pytest.LogCaptureFixture) 
     execution_plan = plan_module.from_dict(
         {
             "plan_version": plan_module.PLAN_VERSION,
-            "required_backend": "polars",
             "invocations": [
                 {
                     "id": "read",
-                    "entrypoint": "test:read",
                     "arguments": {},
                     "returns": "$datasets.telemetry.read",
                     "semantics": {
@@ -58,7 +56,6 @@ def test_stages_show_explicit_input_producers(caplog: pytest.LogCaptureFixture) 
                 },
                 {
                     "id": "process",
-                    "entrypoint": "test:process",
                     "arguments": {"dataset": "$datasets.telemetry.read"},
                     "returns": "$datasets.telemetry.process",
                     "semantics": {

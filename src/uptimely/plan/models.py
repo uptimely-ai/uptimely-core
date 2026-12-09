@@ -11,7 +11,7 @@ from uptimely.spec import arg_types, selectors
 from uptimely.spec import row_context as row_context_module
 from uptimely.spec.model import profile as profile_module
 
-PLAN_VERSION: typing.Final = 19
+PLAN_VERSION: typing.Final = 20
 NonEmptyString = typing.Annotated[str, pydantic.Field(min_length=1)]
 
 
@@ -170,10 +170,10 @@ type DataframeReference = typing.Annotated[
 
 
 class Invocation(_PlanModel):
-    """A function call and an optional immutable return name."""
+    """A logical function call and an optional immutable return name."""
 
     id: NonEmptyString
-    entrypoint: NonEmptyString
+    entrypoint: NonEmptyString | None = pydantic.Field(default=None, exclude=True, repr=False)
     arguments: dict[str, pydantic.JsonValue]
     returns: DataframeReference | None
     semantics: InvocationSemantics | None = None
@@ -191,8 +191,8 @@ class Invocation(_PlanModel):
 class ExecutionPlan(_PlanModel):
     """A call schedule with named results and final dataset aliases."""
 
-    plan_version: typing.Literal[19]
-    required_backend: NonEmptyString
+    plan_version: typing.Literal[20]
+    required_backend: NonEmptyString | None = pydantic.Field(default=None, exclude=True, repr=False)
     invocations: list[Invocation]
     stages: list[Stage]
     datasets: dict[NonEmptyString, DataframeReference]
@@ -262,11 +262,6 @@ class ExecutionPlan(_PlanModel):
     def execution_invocations(self) -> list[Invocation]:
         """Return invocations in stage order."""
         return [invocation for stage in self.execution_stages for invocation in stage]
-
-    @functools.cached_property
-    def entrypoints(self) -> dict[str, None]:
-        """Return distinct entrypoints in invocation declaration order."""
-        return dict.fromkeys(invocation.entrypoint for invocation in self.invocations)
 
     @functools.cached_property
     def input_invocations(self) -> dict[str, list[str]]:

@@ -133,9 +133,7 @@ def test_selected_capacity_plan_joins_on_parent_identifiers(
         if invocation.returns == series_merge.arguments["dataset"]
     )
     assert dataset_producer.id in restored.input_invocations[series_merge.id]
-    assert set(series_merge.arguments["key_columns"]) == set(reader.semantics.fragment_keys) - set(
-        reader.semantics.target_identifiers
-    )
+    assert "key_columns" not in series_merge.arguments
     paths = _configured_paths(bundle.project_root)
 
     result = engine_for_plan(

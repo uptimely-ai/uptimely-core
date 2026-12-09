@@ -242,7 +242,7 @@ def test_project_build_cli_exports_complete_bundle(
     saved_plan = json.loads((bundle / "plan.json").read_text(encoding="utf-8"))
     assert saved_plan["invocations"]
     assert all(
-        set(invocation) == {"id", "entrypoint", "arguments", "returns", "semantics"}
+        set(invocation) == {"id", "arguments", "returns", "semantics"}
         for invocation in saved_plan["invocations"]
     )
     assert not (bundle / "explorer").exists()
@@ -263,7 +263,6 @@ def test_compiled_plan_export_omits_generated_timestamp(
     assert "spec_version" not in metadata
     assert set(metadata) == {
         "plan_version",
-        "required_backend",
         "invocations",
         "stages",
         "datasets",
@@ -282,7 +281,8 @@ def test_compiled_plan_export_omits_generated_timestamp(
         if invocation["semantics"]["operator_id"] == "bearing_temperature_by_pump"
     )
     assert "entity_id" not in collapse_invocation
-    assert collapse_invocation["entrypoint"].endswith(":aggregate")
+    function_id = collapse_invocation["semantics"]["function_id"]
+    assert pump_bundle.spec_definition.functions[function_id].entrypoint.endswith(":aggregate")
     arguments = collapse_invocation["arguments"]
     assert {key: value for key, value in arguments.items() if key != "dataset"} == {
         "aggregations": {"bearing_temperature": "max"},
@@ -301,7 +301,6 @@ def test_build_plan_contains_calls_and_nested_invocation_semantics(
 
     assert set(plan_data) == {
         "plan_version",
-        "required_backend",
         "invocations",
         "stages",
         "datasets",
@@ -310,7 +309,7 @@ def test_build_plan_contains_calls_and_nested_invocation_semantics(
         stage.invocation_ids for stage in pump_bundle.execution_plan.stages
     ]
     assert all(
-        set(invocation) == {"id", "entrypoint", "arguments", "returns", "semantics"}
+        set(invocation) == {"id", "arguments", "returns", "semantics"}
         for invocation in plan_data["invocations"]
     )
     for invocation in plan_data["invocations"]:

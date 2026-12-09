@@ -6,11 +6,9 @@ from uptimely import plan as uptimely_plan
 def _sample_plan() -> uptimely_plan.ExecutionPlan:
     return uptimely_plan.ExecutionPlan(
         plan_version=uptimely_plan.PLAN_VERSION,
-        required_backend="polars",
         invocations=[
             uptimely_plan.Invocation(
                 id="opaque-read",
-                entrypoint="example.src:load",
                 arguments={},
                 returns="$datasets.pump.read",
                 semantics=uptimely_plan.InvocationSemantics(
@@ -24,7 +22,6 @@ def _sample_plan() -> uptimely_plan.ExecutionPlan:
             ),
             uptimely_plan.Invocation(
                 id="opaque-collapse",
-                entrypoint="example.src:maximum",
                 arguments={"dataset": "$datasets.pump.read"},
                 returns="$dataset.pump.maximum",
                 semantics=uptimely_plan.InvocationSemantics(
@@ -38,7 +35,6 @@ def _sample_plan() -> uptimely_plan.ExecutionPlan:
             ),
             uptimely_plan.Invocation(
                 id="opaque-write",
-                entrypoint="example.src:save",
                 arguments={"dataset": "$dataset.pump.maximum"},
                 returns=None,
                 semantics=uptimely_plan.InvocationSemantics(
@@ -68,11 +64,6 @@ def test_plan_indexes_explicit_references_and_declared_functions() -> None:
     assert plan.profile_ids == {"pump_profile"}
     assert plan.features == {"maximum": [plan.invocations[1]]}
     assert plan.calculated_features == {"maximum"}
-    assert list(plan.entrypoints) == [
-        "example.src:load",
-        "example.src:maximum",
-        "example.src:save",
-    ]
     assert plan.input_invocations == {
         "opaque-read": [],
         "opaque-collapse": ["opaque-read"],

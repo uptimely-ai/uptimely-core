@@ -13,7 +13,6 @@ from uptimely.spec.model import profile as profile_module
 from . import models
 
 JSON_VALUE = pydantic.TypeAdapter(pydantic.JsonValue)
-BUILTIN_MERGE_ENTRYPOINT = "uptimely.library.merge.polars:merge_by_grain"
 
 
 class ArgumentEncoder:
@@ -90,8 +89,6 @@ class InvocationEncoder:
             raise ValueError(f"Missing profile for invocation {invocation_id}")
         operator = self.spec_definition.profiles[profile].operators[semantics.operator_id]
         function = self.spec_definition.functions[semantics.function_id]
-        if not function.entrypoint:
-            raise ValueError(f"Missing entrypoint for function {semantics.function_id}")
         outputs = [
             feature
             for feature in operator.output_features
@@ -120,13 +117,6 @@ class InvocationEncoder:
             )
             for name, value in resolved.items()
         }
-        if (
-            semantics.role == profile_module.OperatorBindingRole.MERGE
-            and function.entrypoint == BUILTIN_MERGE_ENTRYPOINT
-        ):
-            arguments["key_columns"] = [
-                key for key in semantics.fragment_keys if key not in semantics.target_identifiers
-            ]
         if semantics.result == models.InvocationResultKind.NONE:
             result = None
         elif semantics.role == profile_module.OperatorBindingRole.MERGE:
@@ -138,7 +128,6 @@ class InvocationEncoder:
 
         invocation = models.Invocation(
             id=invocation_id,
-            entrypoint=function.entrypoint,
             arguments=arguments,
             returns=result,
             semantics=semantics,

@@ -1,6 +1,5 @@
 {
-  "plan_version": 19,
-  "required_backend": "polars",
+  "plan_version": 20,
   "invocations": [
     {
       "id": "invocation:read:load:telemetry:reading",

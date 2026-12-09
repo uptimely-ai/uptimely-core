@@ -85,7 +85,6 @@ def test_compiler_logs_feature_and_graph_checks_before_failure(
         assert "Validate dependency graph ordering" not in caplog.messages
     else:
         assert "Validate dependency graph ordering" in caplog.messages
-        assert "Parse 0 unique entrypoints" in caplog.messages
         assert caplog.messages[-1] == (
             "Validate invocation IDs, dependencies, and execution stages"
         )

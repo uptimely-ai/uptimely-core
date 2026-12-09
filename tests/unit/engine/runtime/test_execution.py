@@ -62,7 +62,6 @@ def test_runs_explicit_calls_in_stage_order_with_nested_references(
     saved = plan.from_dict(
         {
             "plan_version": plan.PLAN_VERSION,
-            "required_backend": "polars",
             "invocations": [
                 {
                     "id": "write",
@@ -132,7 +131,6 @@ def test_merge_receives_explicit_relation_keys(
     saved = plan.from_dict(
         {
             "plan_version": plan.PLAN_VERSION,
-            "required_backend": "polars",
             "invocations": [
                 {
                     "id": "target",
@@ -180,7 +178,6 @@ def test_loads_real_entrypoints_and_records_dataframe_preview(
     saved = plan.from_dict(
         {
             "plan_version": plan.PLAN_VERSION,
-            "required_backend": "polars",
             "invocations": [
                 {
                     "id": "read",
@@ -232,7 +229,6 @@ def test_failure_stops_execution_and_preserves_completed_aliases(
     saved = plan.from_dict(
         {
             "plan_version": plan.PLAN_VERSION,
-            "required_backend": "polars",
             "invocations": [
                 {
                     "id": "read",
@@ -246,7 +242,12 @@ def test_failure_stops_execution_and_preserves_completed_aliases(
                     "arguments": {"value": "$datasets.pump.read"},
                     "returns": "$dataset.pump.fail",
                 },
-                {"id": "after", "entrypoint": "test:after", "arguments": {}, "returns": None},
+                {
+                    "id": "after",
+                    "entrypoint": "test:after",
+                    "arguments": {},
+                    "returns": None,
+                },
             ],
             "stages": [["read", "fail", "after"]],
             "datasets": {"complete": "$datasets.pump.read", "incomplete": "$dataset.pump.fail"},
@@ -280,7 +281,6 @@ def test_missing_resources_fail_before_call(
     saved = plan.from_dict(
         {
             "plan_version": plan.PLAN_VERSION,
-            "required_backend": "polars",
             "invocations": [
                 {
                     "id": "call",
@@ -316,7 +316,6 @@ def test_targeted_execution_fails_before_execution(
     saved = plan.from_dict(
         {
             "plan_version": plan.PLAN_VERSION,
-            "required_backend": "polars",
             "invocations": [],
             "stages": [],
             "datasets": {},

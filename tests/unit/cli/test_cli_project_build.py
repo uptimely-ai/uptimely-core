@@ -87,10 +87,10 @@ def test_project_build_examples(
         )
         assert "Validate dependency graph ordering" in result.out
         assert "\nCompiler operator: " not in result.out
-        assert result.out.count("Validate function entrypoint declarations") == 1
+        assert "Validate function entrypoint declarations" not in result.out
         assert result.out.count("Resolve structural argument references") == 1
         assert result.out.count("Validate invocation IDs, dependencies, and execution stages") == 1
-        assert result.out.count("Parse ") == 2
+        assert result.out.count("Parse ") == 1
         assert result.out.count("Inspect callable signatures for ") == 1
         assert "\nCompiler function:" not in result.out
         assert result.out.index("Build summary\n+") > result.out.index(

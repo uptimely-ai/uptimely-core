@@ -41,7 +41,6 @@ def _plan(*, input_features: list[str] | None = None) -> plan.ExecutionPlan:
     return plan.from_dict(
         {
             "plan_version": plan.PLAN_VERSION,
-            "required_backend": "polars",
             "invocations": [
                 {
                     "id": "read",
@@ -266,7 +265,6 @@ def test_missing_semantics_fail_only_when_validation_requested(
     saved = plan.from_dict(
         {
             "plan_version": plan.PLAN_VERSION,
-            "required_backend": "polars",
             "invocations": [
                 {"id": "write", "entrypoint": "test:write", "arguments": {}, "returns": None}
             ],
@@ -338,7 +336,6 @@ def test_merge_contracts_do_not_change_the_call(
     saved = plan.from_dict(
         {
             "plan_version": plan.PLAN_VERSION,
-            "required_backend": "polars",
             "invocations": [
                 {
                     "id": "target",
@@ -411,7 +408,6 @@ def test_subset_fragment_validation(
     invocation = plan.Invocation.model_validate(
         {
             "id": "fragment",
-            "entrypoint": "test:fragment",
             "arguments": {},
             "returns": "$fragments.pump.fragment",
             "semantics": _semantics(
