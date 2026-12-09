@@ -31,6 +31,11 @@ artifacts and the bundled code.
 
 ### Build logging
 
+At the default `info` level, the build reports its major steps, including
+function inspection, plan compilation, code packaging, bundle validation, and
+publication. Use `--log-level debug` for detailed diagnostics and build
+summary counts.
+
 See [CLI log levels](../guides/logging.md#cli-log-levels)
 for controlling diagnostic output.
 

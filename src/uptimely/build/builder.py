@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime
 import importlib.metadata
 import json
+import logging
 import os
 import pathlib
 import shutil
@@ -28,6 +29,8 @@ from uptimely.project import spec_source as project_spec_source
 from uptimely.spec import validation as spec_validation
 
 from . import bundle, errors, locking, models
+
+logger = logging.getLogger(__name__)
 
 _SPEC_PROCESSING_ERRORS = (
     OSError,
@@ -115,10 +118,13 @@ class ProjectBuilder:
                 self._inspect_bindings(
                     spec_definition, code.dataframes if code is not None else None
                 )
+                logger.info("Compiling execution plan")
                 execution_plan = self._compile_plan(
                     spec_definition,
                     validate_spec=False,
                 )
+                logger.info("Execution plan compiled")
+                logger.info("Collecting function inspection metadata")
                 try:
                     inspection = spec_inspector.SpecInspector.inspect(spec_definition, self.root)
                 except _SPEC_PROCESSING_ERRORS as error:
@@ -131,12 +137,14 @@ class ProjectBuilder:
                     resolved_src_path,
                     requirements_file,
                 )
+                logger.info("Validating staged build bundle")
                 self._validate_staged_bundle(
                     staging_root,
                     spec_source.display_name,
                     code_artifacts,
                     runtime_type,
                 )
+                logger.info("Publishing build bundle")
                 self._publish_bundle(staging_root)
             finally:
                 self._cleanup_staging_root(staging_root)
@@ -196,6 +204,7 @@ class ProjectBuilder:
         """Validate the Spec and inspect its implementation bindings before compilation."""
         try:
             spec_validation.validate_spec(spec_definition)
+            logger.info("Inspecting Python function bindings")
             BindingsInspection.inspect(spec_definition, dataframe_classes=dataframe_classes)
         except _SPEC_PROCESSING_ERRORS as error:
             raise errors.ProjectBuildError("inspection", str(error)) from error
@@ -232,6 +241,7 @@ class ProjectBuilder:
             inspection_serialization.export_json(
                 inspection, staging_root / paths.BUILD_INSPECTION_FILE.name
             )
+            logger.info("Packaging project code")
             return self._code_packager.stage(
                 self.root, resolved_src_path, staging_root, requirements_file
             )
