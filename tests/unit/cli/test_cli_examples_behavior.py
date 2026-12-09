@@ -193,15 +193,6 @@ def test_console_script_registration() -> None:
     ("arguments", "command", "expected_options"),
     [
         (
-            ["build", "project", "--features", "feature", "--log-level", "debug"],
-            "build",
-            {
-                "project_root_argument": pathlib.Path("project"),
-                "features": ["feature"],
-                "log_level": "debug",
-            },
-        ),
-        (
             ["run", "project", "--preview", "3"],
             "run",
             {"project_root_argument": pathlib.Path("project"), "preview": 3, "build": False},
@@ -240,6 +231,11 @@ def test_console_script_registration() -> None:
             ["feature-graph", "project"],
             "feature-graph",
             {"project_root_argument": pathlib.Path("project")},
+        ),
+        (
+            ["feature-graph", "project", "--features", "feature"],
+            "feature-graph",
+            {"project_root_argument": pathlib.Path("project"), "features": ["feature"]},
         ),
         (
             ["export", "project", "--output", "site"],

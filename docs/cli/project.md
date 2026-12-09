@@ -6,23 +6,16 @@ Build the generated resources for an analytics project.
 uptimely build [PROJECT_ROOT] \
   [--project-root PATH] [--src-path PATH] [--config CONFIG_OR_PATH] \
   [--json-spec PATH | --yaml-spec PATH] \
-  [--features FEATURE [FEATURE ...]] [--log-level LEVEL]
+  [--log-level LEVEL]
 ```
 
 The project directory may be given positionally or with `--project-root`, but
-not both. If omitted, the current working directory is used.
+not both. If omitted, the current working directory is used. Every build
+compiles the complete execution plan.
 
 The command validates the complete source specification, compiles one execution
 plan, and records function inspection. The active build manifest tracks these
 artifacts and the bundled code.
-
-### Feature selection
-
-The spec export always contains the complete model. If `--features` is
-provided, the plan includes the selected outputs, their dependencies, and the
-associated profile sinks. Explorer displays that plan alongside the complete
-Spec model. Omit `--features` to compile all features.
-Selections must be nonempty and valid. Duplicate names are normalized.
 
 ### Options
 
@@ -34,7 +27,6 @@ Selections must be nonempty and valid. Duplicate names are normalized.
 | `--src-path PATH` | `code.src` | TOML setting if set<br>Otherwise the literal directory name `src` | Python source directory, relative to the project root or given as an absolute path. Overrides the configured value for this command. |
 | `--json-spec PATH` | `application.json_spec` | TOML setting if set<br>Otherwise discover standard sources | Select source spec JSON. Relative paths resolve from the project root. Mutually exclusive with other source options. |
 | `--yaml-spec PATH` | `application.yaml_spec` | TOML setting if set<br>Otherwise discover standard sources | Select a YAML file or directory. Relative paths resolve from the project root. Mutually exclusive with other source options. |
-| `--features FEATURE ...` | — | All features | Select one or more output features and their required dependencies. |
 | `--log-level LEVEL` | — | `info` | Set Uptimely logging to `debug`, `info`, `warning`, `error`, or `critical`. Debug includes build duration, output folder, spec source, resource counts, and plan size. |
 
 ### Build logging
@@ -47,10 +39,10 @@ for controlling diagnostic output.
 Building validates the Spec, imports Python function entrypoints for signature
 inspection, and compiles the execution plan. It does not execute workflow
 functions or sinks. Python module-level code still runs when a function module
-is imported. Build only trusted project sources. A successful full or scoped build replaces the previous
-active bundle. Source edits do not change an existing build. Rebuild explicitly
-to publish updated artifacts. If building fails, the last successful bundle
-remains active.
+is imported. Build only trusted project sources. A successful build replaces the
+previous active bundle. Source edits do not change an existing build. Rebuild
+explicitly to publish updated artifacts. If building fails, the last successful
+bundle remains active.
 Rebuilding after changing callable contracts, operator bindings, or descriptive
 function categories regenerates the plan and inspection. It does not
 execute analytical functions or sinks.
