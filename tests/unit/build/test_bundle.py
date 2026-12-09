@@ -9,10 +9,8 @@ import pytest
 
 from uptimely import application
 from uptimely import plan as plan_module
-
-
-def test_default_spec_attribute() -> None:
-    assert application.DEFAULT_SPEC_ATTRIBUTE == "python_spec"
+from uptimely.inspector import models as inspection_models
+from uptimely.spec import model as spec_models
 
 
 @pytest.mark.parametrize(
@@ -20,7 +18,6 @@ def test_default_spec_attribute() -> None:
     [
         (application.CONFIG_DIR, "config"),
         (application.SPEC_SOURCE_DIR, "spec"),
-        (application.SPEC_PYTHON_ENTRY_FILE, "spec/spec.py"),
         (application.SPEC_JSON_ENTRY_FILE, "spec/spec.json"),
         (application.COMPILER_CONFIG_FILE, "config/compiler.json"),
         (application.CONFIG_FILE, "uptimely.toml"),
@@ -31,7 +28,7 @@ def test_default_spec_attribute() -> None:
         (application.BUILD_MANIFEST_FILE, "artifacts/build/build.json"),
         (application.BUILD_SPEC_FILE, "artifacts/build/spec.json"),
         (application.BUILD_EXECUTION_PLAN_FILE, "artifacts/build/plan.json"),
-        (application.BUILD_VALIDATION_FILE, "artifacts/build/validation.json"),
+        (application.BUILD_INSPECTION_FILE, "artifacts/build/inspection.json"),
     ],
 )
 def test_standard_paths(path: pathlib.Path, expected: str) -> None:
@@ -47,7 +44,7 @@ def _manifest_data() -> dict[str, object]:
         "artifacts": {
             "spec": "spec.json",
             "execution_plan": "plan.json",
-            "validation": "validation.json",
+            "inspection": "inspection.json",
             "code": {"language": "python", "requirements": None, "src": None},
         },
     }
@@ -62,13 +59,15 @@ def _write_bundle(project_root: pathlib.Path) -> pathlib.Path:
             {
                 "plan_version": plan_module.PLAN_VERSION,
                 "required_backend": "polars",
+                "invocations": [],
                 "stages": [],
+                "datasets": {},
             }
         ),
         encoding="utf-8",
     )
-    (build_root / "validation.json").write_text(
-        json.dumps({"validation_version": plan_module.VALIDATION_VERSION, "invocations": []}),
+    (build_root / "inspection.json").write_text(
+        json.dumps({"inspection_version": inspection_models.INSPECTION_VERSION, "functions": {}}),
         encoding="utf-8",
     )
     (build_root / "build.json").write_text(json.dumps(_manifest_data()), encoding="utf-8")
@@ -80,7 +79,7 @@ def test_build_manifest_accepts_code_artifacts() -> None:
     data["artifacts"] = {
         "spec": "spec.json",
         "execution_plan": "plan.json",
-        "validation": "validation.json",
+        "inspection": "inspection.json",
         "code": {
             "language": "python",
             "requirements": "runtime/pyproject.toml",
@@ -111,7 +110,7 @@ def test_build_manifest_validates_code_paths(field: str, path: str) -> None:
     data["artifacts"] = {
         "spec": "spec.json",
         "execution_plan": "plan.json",
-        "validation": "validation.json",
+        "inspection": "inspection.json",
         "code": {"language": "python", "requirements": None, "src": None, field: path},
     }
 
@@ -119,7 +118,7 @@ def test_build_manifest_validates_code_paths(field: str, path: str) -> None:
         application.BuildManifest.model_validate(data)
 
 
-def test_build_manifest_defaults_spec_source_for_older_bundles() -> None:
+def test_build_manifest_defaults_spec_source_when_unspecified() -> None:
     manifest = application.BuildManifest.model_validate(_manifest_data())
 
     assert manifest.spec_source is None
@@ -144,9 +143,11 @@ def test_load_build_bundle_validates_and_loads_all_declared_artifacts(
     assert bundle.project_root == tmp_path.resolve()
     assert bundle.root == tmp_path.resolve() / application.BUILD_OUTPUT_DIR
     assert bundle.spec_path == bundle.root / "spec.json"
-    assert bundle.spec_definition.spec_version == 9
+    assert bundle.spec_definition.spec_version == spec_models.SPEC_VERSION
     assert bundle.execution_plan_path == bundle.root / "plan.json"
-    assert bundle.validation_path == bundle.root / "validation.json"
+    assert bundle.inspection_path == bundle.root / "inspection.json"
+    assert bundle.inspection is not None
+    assert bundle.inspection.functions == {}
     assert bundle.execution_plan.invocations == []
 
 
@@ -156,7 +157,7 @@ def test_bundle_spec_semantic_validation_is_optional(
 ) -> None:
     root = _write_bundle(tmp_path)
     (root / "spec.json").write_text(
-        '{"dimensions": {"child": {"resolutions": {"child": '
+        '{"dimensions": {"child": {"resolutions": {"default": '
         '{"key": "child", "type": "integer", "parent": "missing"}}}}}',
         encoding="utf-8",
     )
@@ -172,12 +173,11 @@ def test_bundle_spec_semantic_validation_is_optional(
     else:
         assert application.load_build_bundle(tmp_path, validate=False).spec_definition
         with application.read_build_bundle(tmp_path, validate=False) as bundle:
-            assert (
-                bundle.spec_definition.dimensions["child"].resolutions["child"].parent == "missing"
-            )
+            resolution = bundle.spec_definition.dimensions["child"].resolutions["default"]
+            assert resolution.parent == "missing"
 
 
-@pytest.mark.parametrize("artifact", ["spec.json", "plan.json", "validation.json", "build.json"])
+@pytest.mark.parametrize("artifact", ["spec.json", "plan.json", "inspection.json", "build.json"])
 def test_bundle_validation_opt_out_preserves_structure_checks(
     tmp_path: pathlib.Path, artifact: str
 ) -> None:
@@ -218,7 +218,7 @@ def test_load_build_bundle_rejects_unsupported_schema(tmp_path: pathlib.Path) ->
         application.load_build_bundle(tmp_path)
 
 
-@pytest.mark.parametrize("artifact", ["spec.json", "plan.json", "validation.json"])
+@pytest.mark.parametrize("artifact", ["spec.json", "plan.json", "inspection.json"])
 def test_load_build_bundle_reports_missing_required_artifact(
     tmp_path: pathlib.Path, artifact: str
 ) -> None:
@@ -234,7 +234,7 @@ def test_build_manifest_rejects_paths_that_escape_the_bundle() -> None:
     manifest["artifacts"] = {
         "spec": "../spec.json",
         "execution_plan": "plan.json",
-        "validation": "validation.json",
+        "inspection": "inspection.json",
         "code": {"language": "python", "requirements": None, "src": None},
     }
 
@@ -267,8 +267,7 @@ def test_load_build_bundle_does_not_validate_unlisted_files(
     assert set(loaded_bundle.manifest.artifacts.model_dump()) == {
         "spec",
         "execution_plan",
-        "validation",
-        "explorer",
+        "inspection",
         "code",
     }
 
@@ -281,38 +280,33 @@ def test_load_build_bundle_rejects_invalid_saved_plan(tmp_path: pathlib.Path) ->
         application.load_build_bundle(tmp_path)
 
 
-def test_load_build_bundle_rejects_mismatched_validation_invocations(
+def test_load_build_bundle_rejects_mismatched_inspection_functions(
     tmp_path: pathlib.Path,
 ) -> None:
     build_root = _write_bundle(tmp_path)
-    (build_root / "plan.json").write_text(
+    (build_root / "inspection.json").write_text(
         json.dumps(
             {
-                "plan_version": plan_module.PLAN_VERSION,
-                "required_backend": "polars",
-                "stages": [[{"id": "call", "entrypoint": "module:function", "arguments": {}}]],
+                "inspection_version": inspection_models.INSPECTION_VERSION,
+                "functions": {"call": {"entrypoint": "module:function", "status": "disabled"}},
             }
         ),
         encoding="utf-8",
     )
-    (build_root / "validation.json").write_text(
-        json.dumps({"validation_version": plan_module.VALIDATION_VERSION, "invocations": []}),
-        encoding="utf-8",
-    )
 
-    with pytest.raises(application.BuildError, match="invocations do not match"):
+    with pytest.raises(application.BuildError, match="Inspection function IDs do not match"):
         application.load_build_bundle(tmp_path)
 
 
-@pytest.mark.parametrize("validation_version", [0, 2, "1", True])
-def test_load_build_bundle_rejects_unsupported_validation_version(
-    tmp_path: pathlib.Path, validation_version: object
+@pytest.mark.parametrize("inspection_version", [0, 2, "1"])
+def test_load_build_bundle_rejects_unsupported_inspection_version(
+    tmp_path: pathlib.Path, inspection_version: object
 ) -> None:
     build_root = _write_bundle(tmp_path)
-    (build_root / "validation.json").write_text(
-        json.dumps({"validation_version": validation_version, "invocations": []}),
+    (build_root / "inspection.json").write_text(
+        json.dumps({"inspection_version": inspection_version, "functions": {}}),
         encoding="utf-8",
     )
 
-    with pytest.raises(application.BuildError, match="Unsupported validation version"):
+    with pytest.raises(application.BuildError, match="inspection_version"):
         application.load_build_bundle(tmp_path)

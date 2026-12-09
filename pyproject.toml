@@ -84,6 +84,8 @@ convention = "google"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Keep pytest's default exclusions except "build" so tests/unit/build is collected.
+norecursedirs = ["*.egg", ".*", "_darcs", "CVS", "dist", "node_modules", "venv", "{arch}"]
 pythonpath = ["example", "example/code/src"]
 addopts = "--strict-markers --strict-config -n 8"
 markers = [
