@@ -40,7 +40,7 @@ Provide reusable, bounded dependency queries from the existing build snapshot.
 | title | breaking | description |
 |---|---|---|
 | Build reusable browser adjacency indexes | No | Keep Python responsible for resolved, validated dependencies, stable IDs, and metadata. Build incoming and outgoing indexes once in JavaScript and reuse them for queries. |
-| Define bounded graph-query parameters | No | Define root IDs, direction, feature-dependency depth, and node budget independently of operator visibility. Keep execution build scope separate from Explorer view scope. |
+| Define bounded graph-query parameters | No | Define root IDs, direction, feature-dependency depth, and node budget independently of operator visibility. Keep graph query scope separate from Explorer view scope. |
 | Preserve static graph snapshots | No | Serve snapshots through FastAPI without recompiling on interaction and preserve behavior in static exports without a Python server. |
 
 ## Work package: Focused feature neighborhoods

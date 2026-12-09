@@ -172,7 +172,6 @@ def bundle_for_plan(
         manifest=application_module.BuildManifest(
             build_version=application_module.BUILD_VERSION,
             uptimely_version="test",
-            features=None,
             artifacts=application_module.BuildArtifactPaths(
                 spec="spec.json",
                 execution_plan="execution_plan.json",

@@ -16,7 +16,6 @@ def serve_explorer(
     project_root: pathlib.Path,
     host: str = "127.0.0.1",
     port: int = 8001,
-    scope: str = "all features",
 ) -> None:
     """Serve the packaged analytics explorer frontend for local preview.
 
@@ -24,7 +23,6 @@ def serve_explorer(
         project_root: Project root containing the generated build.
         host: Address to bind; defaults to localhost.
         port: TCP port; defaults to 8001. Zero selects an available port.
-        scope: Human-readable scope of the saved execution plan.
 
     Raises:
         NotADirectoryError: The project root does not exist or is not a directory.
@@ -32,7 +30,7 @@ def serve_explorer(
         ValueError: The port is outside the valid TCP range.
         OSError: The server cannot bind to the requested address.
     """
-    explorer_server.serve_explorer(project_root, host=host, port=port, scope=scope)
+    explorer_server.serve_explorer(project_root, host=host, port=port)
 
 
 def _port(value: str) -> int:
@@ -95,12 +93,7 @@ def run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
             app = common.create_project(project_root, args.config)
             bundle = app.build(src_path=args.src_path)
             logger.info("Build files created to %s", bundle.root)
-        bundle = application.load_build_bundle(project_root)
-        scope = (
-            "all features"
-            if bundle.manifest.features is None
-            else f"selected features: {', '.join(bundle.manifest.features)}"
-        )
-        serve_explorer(project_root, args.host, args.port, scope)
+        application.load_build_bundle(project_root)
+        serve_explorer(project_root, args.host, args.port)
     except (OSError, ValueError, RuntimeError) as error:
         common.exit_with_error(parser, error)

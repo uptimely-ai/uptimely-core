@@ -54,7 +54,6 @@ def _write_empty_build(project_root: pathlib.Path) -> pathlib.Path:
     manifest = application_module.BuildManifest(
         build_version=application_module.BUILD_VERSION,
         uptimely_version="0.2.0",
-        features=None,
         artifacts=application_module.BuildArtifactPaths(
             spec="spec.json",
             execution_plan="execution_plan.json",

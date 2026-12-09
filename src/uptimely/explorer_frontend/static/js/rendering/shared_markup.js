@@ -284,9 +284,6 @@ export function shell(data, view, context, content) {
         <h2 class="site-nav-group-title" id="nav-group-${key}">${title}</h2>
         <div class="site-subnav" role="group" aria-label="${title} sections">${sections.map(([route, label, glyph]) => `
           <a aria-label="${label}" title="${label}" href="${href(route)}"${view === route ? ' aria-current="page"' : ""}>${icon(glyph)}<span>${label}</span></a>`).join("")}</div></section>`).join("")}</div>
-      <span id="scope-badge" class="build-badge${data.scope.is_scoped ? " build-badge-partial" : ""}"
-        title="Spec: complete model. Plan and execution: ${escape(data.scope.label)}"
-        aria-label="Build coverage: ${data.scope.is_scoped ? "Partial" : "Full"} build. Spec: complete model. Plan and execution: ${escape(data.scope.label)}">${data.scope.is_scoped ? "Partial" : "Full"} build</span>
     </nav>
     ${context}</div><div class="site-content" id="content">${content}</div>`;
 }

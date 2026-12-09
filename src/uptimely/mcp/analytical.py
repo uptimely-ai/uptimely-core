@@ -43,7 +43,6 @@ class AnalyticalTools:
     def describe_spec(self) -> str:
         """Summarize the saved spec, including all declared feature counts.
 
-        Counts cover the saved source model, not just its execution scope.
         Features are profile feature declarations, excluding dimension keys.
         """
         definition = self._state.load_bundle().spec_definition
@@ -65,17 +64,12 @@ class AnalyticalTools:
         )
 
     def list_operators(self) -> str:
-        """Discover bound operators, their inputs, outputs, and saved availability.
+        """Discover bound operators, their inputs, and outputs.
 
         Use profile and operator IDs with ``execute_operator``. A function can
         have multiple usages with different bound arguments and dependencies.
         """
-        bundle = self._state.load_bundle()
-        definition = bundle.spec_definition
-        available = {
-            (invocation.semantics.profile_id, invocation.semantics.operator_id)
-            for invocation in bundle.execution_plan.invocations
-        }
+        definition = self._state.load_bundle().spec_definition
         return serialization.JsonSerializer.dumps(
             [
                 {
@@ -88,7 +82,6 @@ class AnalyticalTools:
                     "output_features": operator.output_features,
                     "execution_form": operator.execution_form,
                     "declared_returns": definition.functions[operator.compute.function].returns,
-                    "in_saved_scope": key in available,
                 }
                 for key, operator in sorted(definition.operator_items)
             ]
@@ -174,10 +167,7 @@ class AnalyticalTools:
         )
 
     def list_calculated_features(self) -> str:
-        """List calculated feature IDs declared by the saved source model.
-
-        The saved execution scope is reported by ``describe_build``.
-        """
+        """List calculated feature IDs declared by the saved source model."""
         definition = self._state.load_bundle().spec_definition
         return serialization.JsonSerializer.dumps(sorted(definition.calculated_feature_producers))
 
@@ -230,7 +220,7 @@ class AnalyticalTools:
         )
 
     def describe_build(self) -> str:
-        """Report version and execution scope from the validated saved build."""
+        """Report provenance from the validated saved build."""
         bundle = self._state.load_bundle()
         return serialization.JsonSerializer.dumps(self._build_details(bundle))
 
@@ -318,7 +308,7 @@ class AnalyticalTools:
         return self._execute(max_rows, usages[0])
 
     def reload_build(self) -> str:
-        """Refresh the validated saved bundle, spec, plan, and recorded scope."""
+        """Refresh the validated saved bundle, spec, and plan."""
         bundle = self._state.load_bundle(reload=True)
         definition = bundle.spec_definition
         functions = collections.Counter(
@@ -335,12 +325,9 @@ class AnalyticalTools:
 
     @staticmethod
     def _build_details(bundle: application.BuildBundle) -> dict[str, typing.Any]:
-        """Describe saved build scope without implying that it was recompiled."""
-        features = bundle.manifest.features
+        """Describe provenance for the saved build."""
         return {
             "uptimely_version": bundle.manifest.uptimely_version,
-            "scope": "all features" if features is None else "selected features",
-            "features": features,
         }
 
     def _execute(self, max_rows: int, operator: tuple[str, str] | None = None) -> str:

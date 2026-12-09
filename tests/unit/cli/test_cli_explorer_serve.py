@@ -331,7 +331,7 @@ def test_app_serves_packaged_frontend_and_build_sections(tmp_path: pathlib.Path)
         assert headers["cache-control"] == "no-store"
         assert isinstance(json.loads(body), dict)
     overview = json.loads(_get(app, "/api/build")[1])
-    assert set(overview) == {"project", "build", "scope"}
+    assert set(overview) == {"project", "build"}
     assert overview["project"]["name"] == "Example project"
 
 
@@ -479,12 +479,12 @@ def test_serve_explorer_uses_uvicorn_without_a_build_lock(
     monkeypatch.setattr(explorer_server.uvicorn, "run", run)
     caplog.set_level(logging.INFO, logger="uptimely.explorer.server")
 
-    explorer.serve_explorer(root, port=0, scope="selected features: pressure")
+    explorer.serve_explorer(root, port=0)
 
     assert pathlib.Path.cwd() == cwd
     assert calls == [("127.0.0.1", 0)]
     assert "http://127.0.0.1:0/" not in caplog.text
-    assert "build scope: selected features: pressure" in caplog.text
+    assert "build scope" not in caplog.text
     assert "Spec explorer server stopped." in caplog.text
 
 
