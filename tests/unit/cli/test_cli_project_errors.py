@@ -55,7 +55,7 @@ def test_project_build_help(
     assert "--json-spec" in result.out
     assert "--yaml-spec" in result.out
     assert "--project-root" in result.out
-    assert "--features FEATURE" in result.out
+    assert "--features" not in result.out
     assert "--log-level" in result.out
     assert not result.err
 
@@ -71,7 +71,7 @@ def test_project_build_help(
             "source.yaml",
         ],
         ["build", "--output", "custom"],
-        ["build", "--features"],
+        ["build", "--features", "pump_health_score"],
         ["build", "--verbose"],
         ["build", "--verbose"],
         ["feature-graph", "--verbose"],

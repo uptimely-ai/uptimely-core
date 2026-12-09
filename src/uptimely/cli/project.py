@@ -33,12 +33,6 @@ def configure_build_parser(parser: argparse.ArgumentParser) -> None:
     )
     common.configure_src_path_argument(parser)
     common.configure_project_config_argument(parser)
-    parser.add_argument(
-        "--features",
-        nargs="+",
-        metavar="FEATURE",
-        help="Select output features and their dependencies",
-    )
     common.configure_log_level_argument(parser)
 
 
@@ -144,7 +138,6 @@ def run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
             bundle = app.build(
                 json_spec=args.json_spec,
                 yaml_spec=args.yaml_spec,
-                features=args.features,
                 src_path=args.src_path,
             )
             duration = time.perf_counter() - started

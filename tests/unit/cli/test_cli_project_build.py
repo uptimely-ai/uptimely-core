@@ -469,12 +469,10 @@ def test_failed_inspection_preserves_previous_build(
     assert bundle_files(root) == before
 
 
-@pytest.mark.parametrize("scoped", [False, True])
 def test_project_build_debug_summary(
     tmp_path: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    scoped: bool,
 ) -> None:
     root = tmp_path / "project"
     source = copy_project_spec(root)
@@ -482,13 +480,11 @@ def test_project_build_debug_summary(
     profiles = list(definition.profiles.values())
     times = iter([10.0, 11.234])
     monkeypatch.setattr(cli.project.time, "perf_counter", lambda: next(times))
-    arguments = ["--features", "pump_health_score"] if scoped else []
 
-    invoke(monkeypatch, "--project-root", str(root), "--log-level", "debug", *arguments)
+    invoke(monkeypatch, "--project-root", str(root), "--log-level", "debug")
 
     result = capsys.readouterr()
     bundle = application.load_build_bundle(root)
-    scope = "pump_health_score" if scoped else "all features"
     assert not result.err
     rows = [
         [cell.strip() for cell in line.split("|")[1:-1]]
@@ -499,7 +495,7 @@ def test_project_build_debug_summary(
         ["Section", "Detail", "Value"],
         ["Build", "Duration", "1.234 s"],
         ["Build", "Output folder", str(bundle.root)],
-        ["Build", "Build scope", scope],
+        ["Build", "Build scope", "all features"],
         ["Spec", "Spec source", str(source)],
         ["Spec", "Number of functions", str(len(definition.functions))],
         ["Spec", "Number of profiles", str(len(profiles))],
