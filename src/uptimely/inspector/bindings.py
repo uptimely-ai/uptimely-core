@@ -43,52 +43,30 @@ _KNOWN_ANNOTATION_NAMES: typing.Final = frozenset(
 )
 
 
-class BindingInspection:
-    """Compare one Spec binding with its inspected Python implementation."""
+class BindingsInspection:
+    """Inspect implementations for functions referenced by a Spec."""
 
-    INSPECTION_DEPENDENCIES: dict[str, tuple[str, ...]] = {
-        "inspect_declared_arguments": (),
-        "inspect_keyword_arguments": ("inspect_declared_arguments",),
-        "inspect_argument_annotations": ("inspect_keyword_arguments",),
-        "inspect_required_parameters": ("inspect_argument_annotations",),
-        "inspect_dataframe_contract": ("inspect_required_parameters",),
-        "inspect_return_annotation": ("inspect_dataframe_contract",),
-    }
-
-    def __init__(
-        self,
-        function: spec_model.FunctionTemplate,
-        signature: entrypoint.Signature,
-        dataframe_classes: tuple[type[object], ...] | None = None,
-    ) -> None:
-        """Initialize binding inspection with its complete semantic inputs.
-
-        Args:
-            function: The declared function contract.
-            signature: The inspected implementation signature.
-            dataframe_classes: Resolved classes accepted as dataframe annotations.
-        """
-        self.function = function
-        self.signature = signature
-        self.dataframe_classes = (
-            dataframes.DataFrameClasses().resolve()
-            if dataframe_classes is None
-            else dataframe_classes
-        )
-        self.dataframe_inspection = inspection.DataFrameInspection(
-            signature, self.dataframe_classes
-        )
-
-    @classmethod
-    def inspect_spec(
-        cls,
+    @staticmethod
+    def inspect(
         spec_definition: spec_model.Spec
         | collections.abc.Mapping[str, spec_model.FunctionTemplate],
         entrypoints: collections.abc.Mapping[str, entrypoint.Entrypoint] | None = None,
         *,
         dataframe_classes: dataframes.DataFrameClasses | None = None,
     ) -> dict[str, entrypoint.Signature]:
-        """Inspect every enabled function bound by the Spec."""
+        """Inspect enabled functions and return their Python signatures.
+
+        Args:
+            spec_definition: Spec or mapping of selected function definitions.
+            entrypoints: Entrypoints keyed by location, if already available.
+            dataframe_classes: Additional dataframe classes accepted by implementations.
+
+        Returns:
+            Inspected signatures keyed by function ID.
+
+        Raises:
+            ValueError: A callable violates its function contract or cannot be inspected.
+        """
         if isinstance(spec_definition, collections.abc.Mapping):
             selected_functions = dict(spec_definition)
         else:
@@ -131,9 +109,46 @@ class BindingInspection:
             if signature is None:
                 signature = entrypoints[function.entrypoint].read_signature()
                 inspected[function.entrypoint] = signature
-            cls(function, signature, classes).inspect()
+            BindingInspection(function, signature, classes).inspect()
             signatures[function_id] = signature
         return signatures
+
+
+class BindingInspection:
+    """Compare one Spec function contract with its Python implementation."""
+
+    INSPECTION_DEPENDENCIES: dict[str, tuple[str, ...]] = {
+        "inspect_declared_arguments": (),
+        "inspect_keyword_arguments": ("inspect_declared_arguments",),
+        "inspect_argument_annotations": ("inspect_keyword_arguments",),
+        "inspect_required_parameters": ("inspect_argument_annotations",),
+        "inspect_dataframe_contract": ("inspect_required_parameters",),
+        "inspect_return_annotation": ("inspect_dataframe_contract",),
+    }
+
+    def __init__(
+        self,
+        function: spec_model.FunctionTemplate,
+        signature: entrypoint.Signature,
+        dataframe_classes: tuple[type[object], ...] | None = None,
+    ) -> None:
+        """Initialize binding inspection with its complete semantic inputs.
+
+        Args:
+            function: The declared function contract.
+            signature: The inspected implementation signature.
+            dataframe_classes: Resolved classes accepted as dataframe annotations.
+        """
+        self.function = function
+        self.signature = signature
+        self.dataframe_classes = (
+            dataframes.DataFrameClasses().resolve()
+            if dataframe_classes is None
+            else dataframe_classes
+        )
+        self.dataframe_inspection = inspection.DataFrameInspection(
+            signature, self.dataframe_classes
+        )
 
     def inspect(self) -> None:
         """Run all binding inspections in prerequisite order.

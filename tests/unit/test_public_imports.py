@@ -42,6 +42,7 @@ from uptimely.spec.model import spec as document
 
 def test_canonical_package_exports_preserve_object_identity() -> None:
     assert inspector.BindingInspection is binding_inspector.BindingInspection
+    assert inspector.BindingsInspection is binding_inspector.BindingsInspection
     assert spec.Spec is SpecModel
     assert spec.Profile is ProfileModel
     assert spec.model.Profile is ProfileModel

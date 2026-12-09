@@ -88,7 +88,7 @@ def test_compilation_preserves_the_saved_plan() -> None:
     expected_plan = serialization.from_json(SPEC_PATH.with_name("plan.json"))
     expected = serialization.to_dict(expected_plan)
     document = spec.load_spec(SPEC_PATH)
-    signatures = inspector.BindingInspection.inspect_spec(document)
+    signatures = inspector.BindingsInspection.inspect(document)
     actual = compiler_plan.to_dict(compiler.Compiler().compile(document, signatures=signatures))
 
     assert actual.keys() == expected.keys()
@@ -560,7 +560,7 @@ def test_unknown_result_annotations_do_not_constrain_compilation(
     path.write_text(json.dumps(configuration), encoding="utf-8")
 
     document = spec.load_spec(path)
-    signatures = inspector.BindingInspection.inspect_spec(document)
+    signatures = inspector.BindingsInspection.inspect(document)
     compiled = compiler.Compiler().compile(
         document,
         signatures=signatures,
