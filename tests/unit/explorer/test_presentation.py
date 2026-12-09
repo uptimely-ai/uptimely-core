@@ -206,6 +206,24 @@ def test_code_section_captures_project_source(
     )
 
 
+def test_code_section_preserves_declared_function_and_argument_descriptions(
+    pump_bundle: application.BuildBundle,
+) -> None:
+    definition = pump_bundle.spec_definition.model_copy(deep=True)
+    function = definition.functions["pump_analytics:ratio"]
+    function.description = "Stable declared function summary."
+    function.args["scale"].description = "Stable declared scale description."
+
+    assert analytics.__file__ is not None
+    root = pathlib.Path(analytics.__file__).resolve().parents[1]
+    inspection = spec_inspector.SpecInspector.inspect(definition, root)
+    data = presentation.build_code_section(definition, inspection)
+    code_function = data["functions"]["pump_analytics:ratio"]
+
+    assert code_function["description"] == "Stable declared function summary."
+    assert code_function["args"]["scale"]["description"] == "Stable declared scale description."
+
+
 def test_presentation_captures_installed_distribution_origin(
     pump_bundle: application.BuildBundle, tmp_path: pathlib.Path
 ) -> None:

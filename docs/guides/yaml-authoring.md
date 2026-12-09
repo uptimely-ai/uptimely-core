@@ -91,7 +91,8 @@ separate validation stage.
 Declare an optional argument with `required: false`; an omitted argument is not
 passed to the callable, allowing the implementation to use its default.
 Function and argument descriptions are declarative metadata and do not depend
-on Python docstrings.
+on Python docstrings. Explorer prefers declared descriptions and uses
+docstring parameter descriptions only when an argument has no declaration.
 
 Use `$input.<feature>` to refer to an input feature in an argument value or
 mapping key. A mapping key passes the feature ID to the function, as in the

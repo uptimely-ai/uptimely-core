@@ -509,8 +509,10 @@ test("feature and function type displays use matching data type icons", () => {
     },
     function_groups: { Uncategorized: { load: {
       name: "Load", returns: "dataframe", args: {
-        source: { type: "dataframe" }, path: { type: "string" },
+        source: { type: "dataframe", description: "Declared source <path>" },
+        path: { type: "string" },
       },
+      description: "Read <telemetry> & timestamps.",
       doc: { params: { source: "Input table", path: "Source location" } },
       return_type: "pandas.DataFrame",
       python_args: { source: "pyarrow.Table", path: "str" },
@@ -578,8 +580,9 @@ test("feature and function type displays use matching data type icons", () => {
   assert.match(returnMetadata, /<p class="function-return-type"><span class="data-type-label">[\s\S]*?data-lucide="table-2"[^]*?class="data-type-label-text">pandas\.DataFrame/);
   const argumentTable = functionContent.match(/<table class="ui-table function-arguments-table">[\s\S]*?<\/table>/)[0];
   assert.match(argumentTable, /<th scope="col">Argument<\/th><th scope="col">Python type<\/th><th scope="col">Description<\/th>/);
-  assert.match(argumentTable, /<code>source<\/code><\/th>\s*<td><span class="data-type-label">[\s\S]*?data-type="pyarrow.Table"[^]*?class="data-type-label-text">pyarrow.Table[\s\S]*?<td>Input table<\/td>/);
+  assert.match(argumentTable, /<code>source<\/code><\/th>\s*<td><span class="data-type-label">[\s\S]*?data-type="pyarrow.Table"[^]*?class="data-type-label-text">pyarrow.Table[\s\S]*?<td>Declared source &lt;path&gt;<\/td>/);
   assert.match(argumentTable, /<code>path<\/code><\/th>\s*<td><span class="data-type-label">[\s\S]*?data-type="str"[^]*?class="data-type-label-text">str[\s\S]*?<td>Source location<\/td>/);
+  assert.match(functionContent, /<p data-function-description[^>]*>Read &lt;telemetry&gt; &amp; timestamps\.<\/p>/);
   assert.doesNotMatch(argumentTable, />dataframe<|>string<|>data-type/);
 });
 

@@ -769,7 +769,7 @@ function functionCards(data) {
               <tbody>${Object.entries(fn.args).map(([key, arg]) => `<tr>
                 <th scope="row"><code>${escape(key)}</code></th>
                 <td>${dataTypeLabel(fn.python_args?.[key] || "unannotated")}</td>
-                <td>${escape(fn.doc?.params?.[key] || arg.comment || "—")}</td>
+                <td>${escape(arg.description || fn.doc?.params?.[key] || "—")}</td>
               </tr>`).join("")}</tbody>
             </table>
           </div>`
