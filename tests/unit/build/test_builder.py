@@ -28,17 +28,24 @@ def read(label: str, include_extra: bool = False) -> pl.LazyFrame:
     )
     (tmp_path / "spec.yaml").write_text(
         """
+functions:
+  read:
+    entrypoint: optional_argument_reader:read
+    returns: dataframe
+    args:
+      label: {type: string}
+      include_extra: {type: boolean, required: false}
 profiles:
   readings:
     assembly:
       read:
-        function: optional_argument_reader:read
+        function: read
         outputs: [reading]
         args: {label: reading}
   filtered:
     assembly:
       read:
-        function: optional_argument_reader:read
+        function: read
         outputs: [filtered, extra]
         args: {label: filtered, include_extra: true}
 """,

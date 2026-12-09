@@ -19,6 +19,7 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 ### Changed
 
+- Treat YAML function and argument descriptions as declarative metadata.
 - Always compile the complete execution plan through the project build APIs.
   Feature selection remains available for `uptimely feature-graph` inspection.
 - Derive Explorer build views from individual saved artifacts instead of
@@ -30,11 +31,15 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 ### Fixed
 
-- Allow YAML bindings to omit inferred arguments with Python defaults, including
-  when the same function is reused with different arguments.
+- Allow bindings to omit declared optional arguments independently when a
+  function is reused.
 
 ### Breaking
 
+- Require YAML function declarations to include an entrypoint, return role, and
+  complete argument contract, and require compact operators to reference them
+  by function ID.
+- Rename the function argument `comment` field to `description`.
 - Inspect Spec bindings with `BindingsInspection.inspect` instead of
   `BindingInspection.inspect_spec`. `BindingInspection` checks one function.
 - Remove the internal `uptimely.spec.function_contracts` module. Function

@@ -91,9 +91,8 @@ are built in, and configured lists add to those defaults. Classes must be
 importable during a build and cannot be registered in both categories.
 The Inspector checks annotated dataframe arguments and results against these
 classes. Missing or generic annotations and functions with signature inspection
-disabled cannot be verified. YAML function inference also uses the configured
-classes. Python functions with additional dataframe classes need an
-explicit `returns="dataframe"` contract when the return cannot be inferred.
+disabled cannot be verified. YAML function contracts are declarative and do
+not infer dataframe types from Python annotations.
 Registering a class does not itself add runtime evaluation support. The
 built-in backend evaluates Polars dataframes and PyArrow tables and record
 batches. To use PyArrow annotations, install `pyarrow` in the project

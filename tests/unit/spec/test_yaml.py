@@ -49,7 +49,74 @@ def contract_dataset_export(dataset: str) -> None:
     pass
 
 
-def test_concise_operator_uses_explicit_contract_and_infers_remaining_contract(
+_COMMON_FUNCTIONS = """functions:
+  aggregate:
+    entrypoint: cooling_pump.analytics:aggregate
+    returns: dataframe
+    args:
+      dataset: {type: dataframe}
+      aggregations: {type: "object{str: string}"}
+      dimensions: {type: "array[column_name]"}
+      rename: {type: "object{str: column_name}"}
+  select_columns:
+    entrypoint: cooling_pump.analytics:select_columns
+    returns: dataframe
+    args:
+      dataset: {type: dataframe}
+      columns: {type: "array[column_name]"}
+      rename: {type: "object{str: column_name}"}
+  extract_field:
+    entrypoint: cooling_pump.analytics:extract_field
+    returns: dataframe
+    args:
+      dataset: {type: dataframe}
+      field: {type: string}
+      column: {type: column_name}
+      output: {type: column_name}
+  read_file:
+    entrypoint: cooling_pump.io:read_file
+    returns: dataframe
+    args:
+      source: {type: string}
+      columns: {type: "array[column_name]", required: false}
+      rename: {type: "object{str: string}", required: false}
+      schema: {type: "object{str: string}", required: false}
+  write_file:
+    entrypoint: cooling_pump.io:write_file
+    returns: none
+    args:
+      dataset: {type: dataframe}
+      features: {type: "array[column_name]"}
+      output: {type: string}
+  custom_frame_transform:
+    entrypoint: test_yaml:custom_frame_transform
+    returns: dataframe
+    args:
+      dataset: {type: dataframe}
+  optional_custom_frame:
+    entrypoint: test_yaml:optional_custom_frame
+    returns: dataframe
+    args:
+      dataset: {type: dataframe, required: false}
+  default_argument:
+    entrypoint: test_yaml:default_argument
+    returns: none
+    args:
+      value: {type: string, required: false}
+  publish_custom_frame:
+    entrypoint: test_yaml:publish_custom_frame
+    returns: none
+    args:
+      dataset: {type: dataframe}
+      features: {type: "array[string]"}
+"""
+
+
+def _write_yaml(source: pathlib.Path, content: str) -> None:
+    source.write_text(f"{_COMMON_FUNCTIONS}\n{content}", encoding="utf-8")
+
+
+def test_concise_operator_uses_explicit_function_contract(
     tmp_path: pathlib.Path,
 ) -> None:
     source = tmp_path / "spec.yaml"
@@ -66,7 +133,7 @@ profiles:
   summary:
     publish:
       export:
-        function: {__name__}:contract_export
+        function: contract_export
         args: {{value: hello}}
 """,
         encoding="utf-8",
@@ -80,6 +147,56 @@ profiles:
     assert function.args["value"].type == "string"
     assert function.validate_signature is True
     bindings.BindingsInspection.inspect(document)
+
+
+def test_yaml_function_contract_and_descriptions_do_not_import_entrypoint(
+    tmp_path: pathlib.Path,
+) -> None:
+    source = tmp_path / "spec.yaml"
+    source.write_text(
+        """
+functions:
+  unavailable:
+    entrypoint: missing_project_package.analytics:calculate
+    returns: none
+    description: Stable function description.
+    args:
+      value:
+        type: string
+        description: Stable argument description.
+profiles:
+  summary:
+    publish:
+      calculate:
+        function: unavailable
+        args: {value: example}
+""",
+        encoding="utf-8",
+    )
+
+    document = yaml_spec.load_spec(source, validate=False)
+
+    assert document.functions["unavailable"].description == "Stable function description."
+    assert (
+        document.functions["unavailable"].args["value"].description
+        == "Stable argument description."
+    )
+
+
+def test_yaml_function_declaration_requires_argument_contract(tmp_path: pathlib.Path) -> None:
+    source = tmp_path / "spec.yaml"
+    source.write_text(
+        """
+functions:
+  calculate:
+    entrypoint: missing_project_package.analytics:calculate
+    returns: none
+""",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match=r"functions\.calculate must declare args"):
+        yaml_spec.load_spec(source, validate=False)
 
 
 def test_workflow_classification_is_explicit_and_independent_of_category(
@@ -111,17 +228,17 @@ profiles:
   summary:
     publish:
       implicit:
-        function: {__name__}:workflow_category
+        function: workflow_category
         args: {{value: first}}
       explicitly_false:
-        function: {__name__}:workflow_category
+        function: workflow_category
         is_workflow: false
         args: {{value: second}}
       named:
         function: named
         args: {{value: third}}
       workflow:
-        function: {__name__}:contract_export
+        function: contract_export
         is_workflow: true
         args: {{value: fourth}}
 """,
@@ -199,7 +316,7 @@ profiles:
   summary:
     assembly:
       transform:
-        function: {__name__}:contract_transform
+        function: contract_transform
         input: readings
         args: {{column: temperature}}
 """,
@@ -207,7 +324,7 @@ profiles:
     )
     classes = dataframes.DataFrameClasses(eager=[f"{__name__}.CustomFrame"])
 
-    document = yaml_spec.load_spec(source, validate=False, dataframe_classes=classes)
+    document = yaml_spec.load_spec(source, validate=False)
     function = document.functions["contract_transform"]
     binding = document.profiles["summary"].operators["transform"].compute
 
@@ -251,22 +368,21 @@ profiles:
         binding_rules.validate_arguments(document)
 
 
-def test_concise_operator_infers_registered_dataframe_class(tmp_path: pathlib.Path) -> None:
+def test_declared_dataframe_contract_binds_inferred_profile(tmp_path: pathlib.Path) -> None:
     source = tmp_path / "spec.yaml"
-    source.write_text(
-        f"""
+    _write_yaml(
+        source,
+        """
 profiles:
   summary:
     assembly:
       calculate:
-        function: {__name__}:custom_frame_transform
+        function: custom_frame_transform
         input: readings
 """,
-        encoding="utf-8",
     )
-    classes = dataframes.DataFrameClasses(eager=[f"{__name__}.CustomFrame"])
 
-    document = yaml_spec.load_spec(source, validate=False, dataframe_classes=classes)
+    document = yaml_spec.load_spec(source, validate=False)
 
     function = document.functions["custom_frame_transform"]
     assert function.returns == "dataframe"
@@ -277,29 +393,29 @@ profiles:
     )
 
 
-def test_inferred_default_arguments_work_across_reused_bindings(tmp_path: pathlib.Path) -> None:
+def test_declared_optional_arguments_work_across_reused_bindings(tmp_path: pathlib.Path) -> None:
     data = tmp_path / "input.csv"
     data.write_text("temperature,pressure\n10,20\n", encoding="utf-8")
     source = tmp_path / "spec.yaml"
-    source.write_text(
+    _write_yaml(
+        source,
         f"""
 profiles:
   readings:
     assembly:
       read:
-        function: cooling_pump.io:read_file
+        function: read_file
         outputs: [temperature]
         args: {{source: "{data}"}}
   filtered:
     assembly:
       read:
-        function: cooling_pump.io:read_file
+        function: read_file
         outputs: [pressure]
         args:
           source: "{data}"
           columns: [pressure]
 """,
-        encoding="utf-8",
     )
 
     document = yaml_spec.load_spec(source)
@@ -341,32 +457,32 @@ def test_optional_dataframe_can_be_omitted_or_explicitly_bound(
     tmp_path: pathlib.Path,
 ) -> None:
     source = tmp_path / "spec.yaml"
-    source.write_text(
-        f"""
+    _write_yaml(
+        source,
+        """
 profiles:
   first:
     assembly:
       create:
-        function: {__name__}:optional_custom_frame
+        function: optional_custom_frame
         outputs: [first_value]
   second:
     assembly:
       copy:
-        function: {__name__}:optional_custom_frame
+        function: optional_custom_frame
         input: first
         outputs: [second_value]
   third:
     assembly:
       copy:
-        function: {__name__}:optional_custom_frame
+        function: optional_custom_frame
         inputs: [first_value]
         outputs: [third_value]
 """,
-        encoding="utf-8",
     )
     classes = dataframes.DataFrameClasses(eager=[f"{__name__}.CustomFrame"])
 
-    document = yaml_spec.load_spec(source, dataframe_classes=classes)
+    document = yaml_spec.load_spec(source)
     assert not document.functions["optional_custom_frame"].args["dataset"].required
     assert document.functions["optional_custom_frame"].frame_signature == (None, 1)
     assert document.profiles["first"].operators["create"].compute.args == {}
@@ -386,35 +502,35 @@ profiles:
     assert "dataset" in invocations["second"].arguments
 
 
-def test_inferred_required_arguments_remain_required(tmp_path: pathlib.Path) -> None:
+def test_declared_required_arguments_remain_required(tmp_path: pathlib.Path) -> None:
     source = tmp_path / "spec.yaml"
-    source.write_text(
+    _write_yaml(
+        source,
         """
 profiles:
   readings:
     assembly:
       read:
-        function: cooling_pump.io:read_file
+        function: read_file
         outputs: [temperature]
 """,
-        encoding="utf-8",
     )
 
     with pytest.raises(ValueError, match="missing arguments: source"):
         yaml_spec.load_spec(source)
 
 
-def test_explicit_entrypoint_uses_callable_default(tmp_path: pathlib.Path) -> None:
+def test_declared_optional_argument_can_use_callable_default(tmp_path: pathlib.Path) -> None:
     source = tmp_path / "spec.yaml"
-    source.write_text(
-        f"""
+    _write_yaml(
+        source,
+        """
 profiles:
   summary:
     publish:
       operation:
-        function: {__name__}:default_argument
+        function: default_argument
 """,
-        encoding="utf-8",
     )
 
     document = yaml_spec.load_spec(source)
@@ -424,23 +540,21 @@ profiles:
 
 def test_publish_declarations_become_profile_operators(tmp_path: pathlib.Path) -> None:
     source = tmp_path / "spec.yaml"
-    source.write_text(
-        f"""
+    _write_yaml(
+        source,
+        """
 profiles:
   summary:
     features:
-      value: {{}}
+      value: {}
     publish:
       write_results:
-        function: {__name__}:publish_custom_frame
+        function: publish_custom_frame
         args:
           features: ["$input.value"]
 """,
-        encoding="utf-8",
     )
-    classes = dataframes.DataFrameClasses(eager=[f"{__name__}.CustomFrame"])
-
-    document = yaml_spec.load_spec(source, validate=False, dataframe_classes=classes)
+    document = yaml_spec.load_spec(source, validate=False)
 
     profile = document.profiles["summary"]
     assert list(profile.operators) == ["write_results"]
@@ -525,16 +639,19 @@ def test_recursive_yaml_alias_fails(tmp_path: pathlib.Path) -> None:
         yaml_spec.load_document(source)
 
 
-def test_concise_operator_infers_contract_and_feature_interfaces(tmp_path: pathlib.Path) -> None:
+def test_concise_operator_uses_declared_contract_and_infers_interfaces(
+    tmp_path: pathlib.Path,
+) -> None:
     source = tmp_path / "spec.yaml"
-    source.write_text(
+    _write_yaml(
+        source,
         """
 profiles:
   summary:
     grain: [machine.pump]
     assembly:
       aggregate:
-        function: cooling_pump.analytics:aggregate
+        function: aggregate
         input: readings
         merge: default
         args:
@@ -544,7 +661,6 @@ profiles:
           rename:
             temperature: "$output.maximum"
 """,
-        encoding="utf-8",
     )
     document = yaml_spec.load_spec(source, validate=False)
     profile = document.profiles["summary"]
@@ -601,7 +717,8 @@ profiles:
 
 def test_feature_metadata_reference_is_not_a_data_dependency(tmp_path: pathlib.Path) -> None:
     source = tmp_path / "spec.yaml"
-    source.write_text(
+    _write_yaml(
+        source,
         """
 profiles:
   summary:
@@ -609,13 +726,12 @@ profiles:
       temperature: {}
     assembly:
       extract:
-        function: cooling_pump.analytics:extract_field
+        function: extract_field
         args:
           column: "$input.temperature"
           field: "$features.metadata.name"
           output: "$output.value"
 """,
-        encoding="utf-8",
     )
     document = yaml_spec.load_spec(source, validate=False)
     assert document.profiles["summary"].operators["extract"].input_features == ["temperature"]
@@ -624,9 +740,9 @@ profiles:
 @pytest.mark.parametrize(
     ("body", "message"),
     [
-        ("function: builtins:len\ninput: readings", "Cannot determine the single dataframe"),
+        ("function: builtins:len\ninput: readings", "no declarative definition"),
         (
-            "function: cooling_pump.analytics:aggregate\nargs:\n  aggregations:\n"
+            "function: aggregate\nargs:\n  aggregations:\n"
             '    "$input.temperature": max\n    temperature: min',
             "Duplicate argument key",
         ),
@@ -637,15 +753,15 @@ def test_concise_operator_reports_invalid_declarations(
 ) -> None:
     source = tmp_path / "spec.yaml"
     indented = "\n".join(f"        {line}" for line in body.splitlines())
-    source.write_text(
+    _write_yaml(
+        source,
         f"profiles:\n  summary:\n    assembly:\n      calculate:\n{indented}\n",
-        encoding="utf-8",
     )
     with pytest.raises(ValueError, match=message):
         yaml_spec.load_spec(source, validate=False)
 
 
-def test_concise_operator_reports_function_id_collision(tmp_path: pathlib.Path) -> None:
+def test_function_entrypoint_is_not_an_implicit_function_id(tmp_path: pathlib.Path) -> None:
     source = tmp_path / "spec.yaml"
     source.write_text(
         """
@@ -653,6 +769,11 @@ functions:
   aggregate:
     entrypoint: cooling_pump.io:read_file
     returns: dataframe
+    args:
+      source: {type: string}
+      columns: {type: "array[column_name]", required: false}
+      rename: {type: "object{str: string}", required: false}
+      schema: {type: "object{str: string}", required: false}
 profiles:
   summary:
     assembly:
@@ -666,36 +787,38 @@ profiles:
 """,
         encoding="utf-8",
     )
-    with pytest.raises(ValueError, match=r"summary\.assembly\.calculate.*Conflicting function"):
+    with pytest.raises(
+        ValueError, match=r"summary\.assembly\.calculate.*no declarative definition"
+    ):
         yaml_spec.load_spec(source, validate=False)
 
 
 def test_dataframe_source_inference_uses_all_profile_outputs(tmp_path: pathlib.Path) -> None:
     source = tmp_path / "spec.yaml"
-    source.write_text(
+    _write_yaml(
+        source,
         """
 profiles:
   summary:
     assembly:
       select:
-        function: cooling_pump.analytics:select_columns
+        function: select_columns
         args:
           columns: ["$input.temperature"]
           rename: {temperature: "$output.maximum"}
       write:
-        function: cooling_pump.io:write_file
+        function: write_file
         args:
           features: ["$input.maximum"]
           output: result.csv
   readings:
     assembly:
       read:
-        function: cooling_pump.io:read_file
+        function: read_file
         outputs: [temperature]
         args:
           source: readings.csv
 """,
-        encoding="utf-8",
     )
     document = yaml_spec.load_spec(source, validate=False)
     operators = document.profiles["summary"].operators
@@ -706,7 +829,8 @@ profiles:
 
 def test_dataframe_source_uses_explicit_inputs_and_ignores_keys(tmp_path: pathlib.Path) -> None:
     source = tmp_path / "spec.yaml"
-    source.write_text(
+    _write_yaml(
+        source,
         """
 dimensions:
   machine:
@@ -720,13 +844,12 @@ profiles:
   summary:
     assembly:
       select:
-        function: cooling_pump.analytics:select_columns
+        function: select_columns
         inputs: [pump_id, temperature]
         args:
           columns: [pump_id, temperature]
           rename: {}
 """,
-        encoding="utf-8",
     )
     document = yaml_spec.load_spec(source, validate=False)
     binding = document.profiles["summary"].operators["select"].compute
@@ -735,27 +858,27 @@ profiles:
 
 def test_dataframe_source_uses_inferred_output_in_later_profile(tmp_path: pathlib.Path) -> None:
     source = tmp_path / "spec.yaml"
-    source.write_text(
+    _write_yaml(
+        source,
         """
 profiles:
   summary:
     assembly:
       select:
-        function: cooling_pump.analytics:select_columns
+        function: select_columns
         args:
           columns: ["$input.temperature"]
           rename: {}
   readings:
     assembly:
       select:
-        function: cooling_pump.analytics:extract_field
+        function: extract_field
         args:
           dataset: "$profiles.raw.dataset"
           column: value
           field: temperature
           output: "$output.temperature"
 """,
-        encoding="utf-8",
     )
     document = yaml_spec.load_spec(source, validate=False)
     assert (
@@ -786,18 +909,18 @@ def test_unresolved_dataframe_source_requires_explicit_binding(
     tmp_path: pathlib.Path, profiles: str, inputs: str, detail: str
 ) -> None:
     source = tmp_path / "spec.yaml"
-    source.write_text(
+    _write_yaml(
+        source,
         f"""profiles:
 {profiles}  summary:
     assembly:
       select:
-        function: cooling_pump.analytics:select_columns
+        function: select_columns
         inputs: {inputs}
         args:
           columns: []
           rename: {{}}
 """,
-        encoding="utf-8",
     )
     with pytest.raises(ValueError, match=r"profiles\.summary\.assembly\.select") as error:
         yaml_spec.load_spec(source, validate=False)
@@ -807,19 +930,19 @@ def test_unresolved_dataframe_source_requires_explicit_binding(
 
 def test_explicit_dataframe_argument_needs_no_inferred_source(tmp_path: pathlib.Path) -> None:
     source = tmp_path / "spec.yaml"
-    source.write_text(
+    _write_yaml(
+        source,
         """
 profiles:
   summary:
     assembly:
       select:
-        function: cooling_pump.analytics:select_columns
+        function: select_columns
         args:
           dataset: "$profiles.readings.dataset"
           columns: []
           rename: {}
 """,
-        encoding="utf-8",
     )
     document = yaml_spec.load_spec(source, validate=False)
     binding = document.profiles["summary"].operators["select"].compute

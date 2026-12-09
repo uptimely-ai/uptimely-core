@@ -22,7 +22,7 @@ directory without adding an `index` key.
 spec/
 ├── index.yaml
 ├── dimensions.yaml
-├── functions.yaml  # optional function contracts
+├── functions.yaml  # function contracts used by compact operators
 └── profiles/
     ├── pump.yaml
     └── pump/
@@ -82,23 +82,16 @@ full object form to declare descending order.
 
 ## Bind operators and functions
 
-The `function` value names an importable Python entrypoint in
-`module:qualified_name` form, or a function ID declared under `functions`.
-The build uses callable annotations and the declaration under `functions` to
-form the function contract. An explicit `args` mapping declares the complete
-argument contract. When signature inspection is enabled, YAML loading checks
-the declaration against the callable's
-parameters and annotations, and reports contradictions. `returns: any` permits
-any return annotation. To disable signature inspection, the metadata must include
-both `args` and `returns`. Functions with ambiguous return annotations need an
-explicit return contract. Bindings of the same function must have compatible
-contracts. A function declared under `functions` uses that declaration instead
-of callable metadata.
-
-For an inspected callable, parameters with Python defaults are optional in its
-inferred contract. Different bindings can omit or supply them independently.
-An omitted argument is not passed to the callable. Explicit function
-declarations require arguments by default and can set `required: false`.
+The `function` value names a function ID declared under the top-level
+`functions` mapping. Each function declaration provides its Python entrypoint,
+return contract, and complete argument contract. Use an empty `args: {}` for a
+function with no arguments. YAML loading uses these declarations without
+importing the entrypoint. Project builds perform signature inspection as a
+separate validation stage.
+Declare an optional argument with `required: false`; an omitted argument is not
+passed to the callable, allowing the implementation to use its default.
+Function and argument descriptions are declarative metadata and do not depend
+on Python docstrings.
 
 Use `$input.<feature>` to refer to an input feature in an argument value or
 mapping key. A mapping key passes the feature ID to the function, as in the
@@ -115,8 +108,7 @@ explicit list replaces inference for that side of the interface.
 Uptimely infers the dataframe argument from the input features' owning
 profile. Every non-key input feature must belong uniquely to the same profile.
 Inference considers features from both sections and does not depend on
-declaration order. The function must have one identifiable dataframe argument,
-based on its annotations or explicit function contract.
+declaration order. The function contract must declare one dataframe argument.
 
 Bind the dataframe explicitly in `args` if there are no non-key input features,
 their owners are missing or ambiguous, or the dataframe argument cannot be

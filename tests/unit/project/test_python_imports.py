@@ -23,11 +23,16 @@ def _write_project(root: pathlib.Path, value: int) -> None:
         encoding="utf-8",
     )
     (root / "spec/index.yaml").write_text(
+        "functions:\n"
+        "  read:\n"
+        "    entrypoint: isolated_calc.functions:read\n"
+        "    returns: dataframe\n"
+        "    args: {}\n"
         "profiles:\n"
         "  values:\n"
         "    assembly:\n"
         "      read:\n"
-        "        function: isolated_calc.functions:read\n"
+        "        function: read\n"
         "        outputs: [value]\n",
         encoding="utf-8",
     )

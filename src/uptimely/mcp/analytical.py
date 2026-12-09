@@ -153,7 +153,7 @@ class AnalyticalTools:
                     "enabled" if template.validate_signature else "disabled"
                 ),
                 "declared_args": {
-                    name: {"type": argument.type, "comment": argument.comment}
+                    name: {"type": argument.type, "description": argument.description}
                     for name, argument in template.args.items()
                 },
                 "python_signature": (

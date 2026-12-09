@@ -158,6 +158,13 @@ async def test_describe_function_reports_bindings_and_derived_operator_usage(
         id="external_audit",
         returns="any",
         entrypoint="cooling_pump.analytics:aggregate",
+        args={
+            "mode": spec_model.Argument(
+                id="mode",
+                type="string",
+                description="Audit mode.",
+            )
+        },
     )
     profile = definition.profiles["pump_telemetry"]
     profile.operators["external_audit"] = spec_model.Operator(
@@ -182,6 +189,10 @@ async def test_describe_function_reports_bindings_and_derived_operator_usage(
         "returns": "any",
     } in listing
     assert described["declared_returns"] == "any"
+    assert described["declared_args"]["mode"] == {
+        "type": "string",
+        "description": "Audit mode.",
+    }
     assert described["operator_usages"] == [
         {
             "profile": "pump_telemetry",

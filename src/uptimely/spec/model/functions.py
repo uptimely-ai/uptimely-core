@@ -24,7 +24,7 @@ class Argument(base.StrictModel):
     id: str = pydantic.Field(exclude=True)
     type: str
     required: bool = True
-    comment: str | None = None
+    description: str | None = None
 
 
 class FunctionTemplate(base.StrictModel):
