@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import typing
 
-from uptimely.codebase.python import dataframes
 from uptimely.spec import model
 
 from . import model as yaml_model
@@ -25,16 +24,29 @@ def _resolution(value: typing.Any, *, order: bool = False) -> typing.Any:
 class _DocumentAuthoring:
     """Translate a composed YAML document into the shared Spec representation."""
 
-    def __init__(
-        self, source: dict[str, typing.Any], dataframe_classes: dataframes.DataFrameClasses | None
-    ) -> None:
+    def __init__(self, source: dict[str, typing.Any]) -> None:
         self.result = dict(source)
+        self._validate_function_contracts()
         explicit = model.Spec.model_validate(
             {"functions": self.result.get("functions", {})}, context={"log_structure": False}
         ).functions
-        self.operator_authoring = yaml_model._OperatorBuilder(explicit, dataframe_classes)
+        self.operator_authoring = yaml_model._OperatorBuilder(explicit)
         self.inferred_dataframes: dict[model.OperatorKey, str] = {}
         self.operator_sections: dict[model.OperatorKey, str] = {}
+
+    def _validate_function_contracts(self) -> None:
+        functions = self.result.get("functions", {})
+        if not isinstance(functions, dict):
+            return
+        required_fields = {"entrypoint", "returns", "args"}
+        for function_id, declaration in functions.items():
+            if not isinstance(declaration, dict):
+                continue
+            missing = required_fields - declaration.keys()
+            if missing:
+                raise ValueError(
+                    f"functions.{function_id} must declare {', '.join(sorted(missing))}"
+                )
 
     def to_document(self) -> dict[str, typing.Any]:
         """Translate compact declarations and infer operator interfaces.
@@ -43,7 +55,7 @@ class _DocumentAuthoring:
             A Spec document with inferred operator interfaces and function contracts.
 
         Raises:
-            ValueError: A declaration, function reference, or inferred contract is invalid.
+            ValueError: A declaration, function reference, or function contract is invalid.
         """
         profiles = self.result.get("profiles", {})
         if not isinstance(profiles, dict):
@@ -174,18 +186,17 @@ class _DocumentAuthoring:
 
 
 def to_document(
-    source: dict[str, typing.Any], *, dataframe_classes: dataframes.DataFrameClasses | None = None
+    source: dict[str, typing.Any],
 ) -> dict[str, typing.Any]:
     """Translate concise YAML declarations into the shared Spec representation.
 
     Args:
         source: Composed YAML document.
-        dataframe_classes: Additional Python dataframe classes used for inference.
 
     Returns:
         A Spec document with inferred operator interfaces and function contracts.
 
     Raises:
-        ValueError: A declaration, function reference, or inferred contract is invalid.
+        ValueError: A declaration, function reference, or function contract is invalid.
     """
-    return _DocumentAuthoring(source, dataframe_classes).to_document()
+    return _DocumentAuthoring(source).to_document()

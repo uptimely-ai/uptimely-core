@@ -107,7 +107,6 @@ class ProjectBuilder:
                 spec_definition = project_spec_source.load_spec_source(
                     spec_source,
                     validate=False,
-                    dataframe_classes=code.dataframes if code is not None else None,
                 )
             except _SPEC_PROCESSING_ERRORS as error:
                 raise errors.ProjectBuildError("source loading", str(error)) from error

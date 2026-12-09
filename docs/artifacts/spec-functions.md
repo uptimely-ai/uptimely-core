@@ -32,8 +32,9 @@ declarations for Explorer presentation and are not stored in the Spec. See
 [Function contracts](../concepts/functions.md#functions-and-contracts) for the signature mapping,
 and the [Compiler](../concepts/compiler.md) page for validation details.
 
-YAML authoring can infer `dataframe` or `none` from unambiguous annotations.
-Otherwise, declare the return contract explicitly.
+YAML function declarations provide the entrypoint, return contract, and
+argument definitions directly. YAML loading does not import entrypoints to
+infer this metadata. Project builds inspect the entrypoints separately.
 
 ### Arguments
 
@@ -46,7 +47,7 @@ to a dataset in the operator declaration.
 | --- | --- | --- | --- | --- |
 | `type` | string | Yes | N/A | Argument type expression. |
 | `required` | boolean | No | `true` | Whether every binding must supply the argument. |
-| `comment` | string or null | No | `null` | Optional explanatory comment. |
+| `description` | string or null | No | `null` | Explanation of the argument. |
 
 Selectors not accepted as values.
 

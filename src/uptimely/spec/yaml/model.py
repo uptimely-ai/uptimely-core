@@ -3,12 +3,10 @@
 from __future__ import annotations
 
 import dataclasses
-import inspect
 import typing
 
 import pydantic
 
-from uptimely.codebase.python import dataframes, entrypoint, inspection
 from uptimely.spec import arg_types, selectors
 from uptimely.spec import model as spec_model
 from uptimely.spec import row_context as row_context_module
@@ -167,12 +165,12 @@ class _Argument:
 
 @dataclasses.dataclass(frozen=True)
 class _ResolvedFunction:
-    """Normalized implementation metadata used while translating YAML."""
+    """Declarative function metadata used while translating YAML."""
 
     name: str
     entrypoint: str
-    returns: spec_model.ReturnRole | None
-    args: dict[str, str] | None
+    returns: spec_model.ReturnRole
+    args: dict[str, str]
     validate_signature: bool
     description: str | None = None
     category: str | None = None
@@ -189,14 +187,11 @@ class _ResolvedBinding:
 
 
 class _FunctionBinding:
-    """Resolve function declarations and bind explicit or inferred datasets."""
+    """Resolve declared functions and bind explicit or inferred datasets."""
 
-    def __init__(
-        self, functions: spec_model.FunctionCatalog, dataframe_classes: dataframes.DataFrameClasses
-    ) -> None:
+    def __init__(self, functions: spec_model.FunctionCatalog) -> None:
         self.functions = functions
         self.arguments = _Argument()
-        self.dataframe_classes = dataframe_classes.resolve()
 
     def bind(
         self,
@@ -242,78 +237,23 @@ class _FunctionBinding:
 
     def _function(self, name: str) -> _ResolvedFunction:
         declared = self.functions.get(name)
-        if declared is not None:
-            return _ResolvedFunction(
-                name=name,
-                entrypoint=declared.entrypoint,
-                returns=declared.returns,
-                args={key: argument.type for key, argument in declared.args.items()},
-                category=declared.category,
-                validate_signature=declared.validate_signature,
-                description=declared.description,
-                optional_args=frozenset(
-                    key for key, argument in declared.args.items() if not argument.required
-                ),
-            )
-        implementation = entrypoint.Entrypoint(name).load()
-        callable_address = entrypoint.Function.from_callable(implementation)
-        signature = entrypoint.Signature.from_callable(implementation)
-        optional_args = frozenset(
-            parameter_name
-            for parameter_name, parameter in signature.parameters.items()
-            if parameter.default is not inspect.Parameter.empty
-        )
-        dataframe_inspection = inspection.DataFrameInspection(signature, self.dataframe_classes)
-        returns = signature.inferred_return_role
-        if returns is None and dataframe_inspection.returns_dataframe:
-            returns = spec_model.RETURN_DATAFRAME
-        argument_types = {
-            parameter_name: (
-                arg_types.DATAFRAME
-                if parameter_name in dataframe_inspection.dataframe_arguments
-                else self._argument_type(parameter.annotation)
-            )
-            for parameter_name, parameter in signature.parameters.items()
-        }
-        docstring = inspect.getdoc(implementation)
-        description = " ".join(docstring.split("\n\n", 1)[0].split()) if docstring else None
+        if declared is None:
+            raise ValueError(f"Function {name!r} has no declarative definition under 'functions'")
         return _ResolvedFunction(
-            name=callable_address.name,
-            entrypoint=entrypoint.Entrypoint.format(
-                callable_address.module.location,
-                callable_address.name,
+            name=name,
+            entrypoint=declared.entrypoint,
+            returns=declared.returns,
+            args={key: argument.type for key, argument in declared.args.items()},
+            validate_signature=declared.validate_signature,
+            description=declared.description,
+            category=declared.category,
+            optional_args=frozenset(
+                key for key, argument in declared.args.items() if not argument.required
             ),
-            returns=returns,
-            args=argument_types,
-            validate_signature=True,
-            description=description,
-            category=None,
-            optional_args=optional_args,
         )
-
-    @staticmethod
-    def _argument_type(annotation: object) -> str:
-        names = entrypoint.TypeAnnotation.names(annotation)
-        if names is None:
-            return arg_types.OBJECT
-        if names == {"None"}:
-            return arg_types.OBJECT
-        if names and names <= {"bool"}:
-            return arg_types.BOOLEAN
-        if names and names <= {"int"}:
-            return arg_types.INTEGER
-        if names and names <= {"float"}:
-            return arg_types.FLOAT
-        if names and names <= {"str"}:
-            return arg_types.STRING
-        if names and names <= {"list", "list[str]", "List"}:
-            return arg_types.array_of(arg_types.STRING)
-        return arg_types.OBJECT
 
     def _dataframe_arguments(self, reference: _ResolvedFunction) -> list[str]:
-        if reference.args is not None:
-            return [name for name, kind in reference.args.items() if arg_types.is_dataframe(kind)]
-        return []
+        return [name for name, kind in reference.args.items() if arg_types.is_dataframe(kind)]
 
     def _dataframe_argument(self, reference: _ResolvedFunction) -> str:
         candidates = self._dataframe_arguments(reference)
@@ -327,37 +267,31 @@ class _FunctionBinding:
 
 @dataclasses.dataclass(frozen=True)
 class _BuiltOperator:
-    """Document operator and inferred function templates."""
+    """Document operator and its function templates."""
 
     model: spec_model.Operator
     templates: dict[str, spec_model.FunctionTemplate]
 
 
 class _OperatorBuilder:
-    """Build operators and register their inferred function contracts."""
+    """Build operators from declared function contracts."""
 
-    def __init__(
-        self,
-        explicit_functions: spec_model.FunctionCatalog,
-        dataframe_classes: dataframes.DataFrameClasses | None = None,
-    ) -> None:
+    def __init__(self, explicit_functions: spec_model.FunctionCatalog) -> None:
         self.explicit_functions = explicit_functions
         self.functions = explicit_functions
-        self.bindings = _FunctionBinding(
-            explicit_functions, dataframe_classes or dataframes.DataFrameClasses()
-        )
+        self.bindings = _FunctionBinding(explicit_functions)
 
     def author(
         self, identifier: str, declaration: dict[str, typing.Any]
     ) -> tuple[spec_model.Operator, str | None]:
-        """Build an operator and add its inferred function contracts.
+        """Build an operator using its declared function contracts.
 
         Args:
             identifier: Operator identifier within its profile.
             declaration: Compact YAML operator declaration.
 
         Returns:
-            The declared operator, its document model, and any inferred dataframe argument name.
+            The operator model and any inferred dataframe argument name.
 
         Raises:
             ValueError: A declaration or function contract is invalid.
@@ -375,16 +309,9 @@ class _OperatorBuilder:
             if existing.entrypoint != binding.function.entrypoint:
                 raise ValueError(f"Conflicting function definition for '{function_id}'")
             return existing
-        if binding.function.returns is None:
-            raise ValueError(
-                f"Explicit returns metadata is required for absent or ambiguous "
-                f"return annotation: {binding.function.entrypoint}"
-            )
         argument_definitions = {}
-        for name, kind in (binding.function.args or {}).items():
-            argument_definitions[name] = spec_model.Argument(
-                id=name, type=kind, required=name not in binding.function.optional_args
-            )
+        for name, kind in binding.function.args.items():
+            argument_definitions[name] = spec_model.Argument(id=name, type=kind)
         return spec_model.FunctionTemplate(
             id=function_id,
             category=binding.function.category,
@@ -410,11 +337,7 @@ class _OperatorBuilder:
         if input_ids is None:
             input_ids = self._inferred_inputs(dependencies, output_ids)
 
-        function_id = (
-            declaration.function
-            if declaration.function in self.explicit_functions
-            else compute.function.name
-        )
+        function_id = declaration.function
         compute_template = self._template(function_id, compute)
         templates = {function_id: compute_template}
         merge_model = None

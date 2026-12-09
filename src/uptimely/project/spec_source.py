@@ -6,7 +6,6 @@ import dataclasses
 import pathlib
 
 from uptimely import spec
-from uptimely.codebase.python import dataframes
 from uptimely.spec import yaml as yaml_spec_module
 
 from . import paths
@@ -91,11 +90,8 @@ def load_spec_source(
     source: ResolvedSpecSource,
     *,
     validate: bool = True,
-    dataframe_classes: dataframes.DataFrameClasses | None = None,
 ) -> spec.Spec:
     """Load and convert a resolved specification source."""
     if isinstance(source, JsonSpecSource):
         return spec.load_spec(source.path, validate=validate)
-    return yaml_spec_module.load_spec(
-        source.path, validate=validate, dataframe_classes=dataframe_classes
-    )
+    return yaml_spec_module.load_spec(source.path, validate=validate)
