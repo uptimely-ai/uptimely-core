@@ -5,12 +5,14 @@ import polars as pl
 import pytest
 from support import execution as execution_support
 
-from uptimely import engine, plan, spec
+from uptimely import compiler, engine, plan, run, spec
 from uptimely.codebase.python import entrypoint as entrypoint_module
 from uptimely.engine.runtime import execution
 from uptimely.engine.runtime import state as state_module
 from uptimely.library.merge import polars as merge_module
 from uptimely.spec import model as spec_model
+
+SPEC_PATH = pathlib.Path(__file__).parents[3] / "fixtures/spec/observation_totals.json"
 
 
 def _plan(payload: dict) -> plan.ExecutionPlan:
@@ -252,6 +254,72 @@ def test_loads_real_entrypoints_and_records_dataframe_preview(
     preview = result.preview_frames["pump"]
     assert isinstance(preview, pl.DataFrame)
     assert preview["total"].to_list() == [3, 7]
+
+
+def test_executes_serialized_compiled_plan_without_inspection(
+    bundle_for_plan: execution_support.BundleFactory,
+) -> None:
+    definition = spec.load_spec(SPEC_PATH)
+    compiled = compiler.Compiler().compile(definition)
+    saved = plan.from_dict(plan.to_dict(compiled))
+    bundle = bundle_for_plan(saved, spec_definition=definition)
+    assert bundle.inspection is None
+
+    result = engine.Engine(bundle).run()
+
+    assert not result.failures
+    assert all(status == "succeeded" for status in result.invocation_statuses.values())
+    assert result.preview_frames["observations"].to_dicts() == [
+        {"id": 1, "input_1": 1, "input_2": 2, "total": 3},
+        {"id": 2, "input_1": 3, "input_2": 4, "total": 7},
+    ]
+
+
+@pytest.mark.parametrize(
+    ("function_id", "location", "message"),
+    [
+        (
+            "read_observations",
+            "uptimely_test_missing_implementation:read",
+            "Could not resolve callable uptimely_test_missing_implementation:read",
+        ),
+        (
+            "sum_features",
+            "support.functions:read_observation_totals",
+            "unexpected keyword argument",
+        ),
+    ],
+)
+def test_compiled_plan_reports_implementation_failures_without_inspection(
+    bundle_for_plan: execution_support.BundleFactory,
+    function_id: str,
+    location: str,
+    message: str,
+) -> None:
+    definition = spec.load_spec(SPEC_PATH)
+    definition.functions[function_id].entrypoint = location
+    saved = plan.from_dict(plan.to_dict(compiler.Compiler().compile(definition)))
+    bundle = bundle_for_plan(saved, spec_definition=definition)
+    assert bundle.inspection is None
+    failing = next(
+        invocation
+        for invocation in saved.execution_invocations
+        if invocation.semantics.function_id == function_id
+    )
+
+    result = engine.Engine(bundle).run()
+
+    assert message in result.failures[failing.id]
+    ordered = list(saved.execution_invocations)
+    failing_index = next(i for i, invocation in enumerate(ordered) if invocation.id == failing.id)
+    assert [result.invocation_statuses[item.id] for item in ordered] == (
+        ["succeeded"] * failing_index
+        + ["failed"]
+        + ["skipped"] * (len(ordered) - failing_index - 1)
+    )
+    manifest = run.RunStore(bundle.project_root).read_manifest()
+    assert manifest.status == "failed"
+    assert manifest.invocations[failing.id].error == result.failures[failing.id]
 
 
 def test_failure_stops_execution_and_preserves_completed_aliases(
