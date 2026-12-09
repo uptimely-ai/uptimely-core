@@ -559,7 +559,7 @@ def test_unknown_result_annotations_do_not_constrain_compilation(
     }
 
     assert all(
-        unknown_results[function_id].semantics.return_type is None
+        "return_type" not in unknown_results[function_id].semantics.model_dump()
         for function_id in (
             "returns_none",
             "returns_scalar",

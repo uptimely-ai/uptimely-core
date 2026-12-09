@@ -119,7 +119,7 @@ def _build_step(
             }
             for name, value in invocation.arguments.items()
         },
-        "returns": {"type": {"engine": invocation.semantics.return_type}},
+        "returns": {"type": {"engine": None}},
     }
 
 
