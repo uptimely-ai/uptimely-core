@@ -7,21 +7,29 @@ Uptimely inspects function signatures before compilation and loads the function
 when the engine runs. Signature inspection is performed by the independent
 [Binding inspector](inspector.md), not by the compiler.
 
-Python calculation functions can use `uptimely.function` to attach reusable
-return, argument, and category metadata. Specs that reference these functions
-are authored in YAML or JSON.
+Define reusable return, argument, and category metadata in the Spec's
+`functions` section. Specs that reference these functions are authored in YAML
+or JSON.
 
 ```python
 # example
-from uptimely import function
 from uptimely.codebase.python import entrypoint
 
 
-@function(category="calculate")
 def calculate() -> None: ...
 
 
 implementation = entrypoint.Entrypoint("my_package.calculations:calculate").load()
+```
+
+```yaml
+# example
+functions:
+  calculate:
+    category: calculate
+    returns: none
+    entrypoint: my_package.calculations:calculate
+    args: {}
 ```
 
 Loading an entrypoint imports and runs the referenced module. Only load code
@@ -44,10 +52,3 @@ signature, and provenance types documented together below.
         - Signature
         - SourceOrigin
         - TypeAnnotation
-
-::: uptimely.codebase.python.functions
-    options:
-      heading_level: 2
-      show_root_heading: true
-      members:
-        - function

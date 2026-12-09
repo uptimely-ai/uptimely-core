@@ -19,6 +19,8 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 ### Changed
 
+- Move reusable function contracts and descriptive categories out of
+  `@function` decorators and into the Spec `functions` section.
 - Always compile the complete execution plan through the project build APIs.
   Feature selection remains available for `uptimely feature-graph` inspection.
 - Derive Explorer build views from individual saved artifacts instead of

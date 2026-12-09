@@ -2,10 +2,7 @@
 
 import polars as pl
 
-from uptimely import function
 
-
-@function(category="merge")
 def merge_pump_inputs(
     dataset: pl.DataFrame | pl.LazyFrame | None,
     fragment: pl.DataFrame | pl.LazyFrame,
