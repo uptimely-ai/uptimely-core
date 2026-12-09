@@ -10,6 +10,7 @@ While the version is `0.x`, minor releases may include breaking changes.
 
 ### Added
 
+- Log major project build steps at the default info level.
 - Save inspected function signatures, docstrings, and source origins in
   `inspection.json`.
 - Document Explorer's live API through FastAPI and OpenAPI.

@@ -113,6 +113,13 @@ def test_project_build_examples(
         assert result.out == (
             "INFO     | Start spec validation\n"
             "INFO     | Spec validated\n"
+            "INFO     | Inspecting Python function bindings\n"
+            "INFO     | Compiling execution plan\n"
+            "INFO     | Execution plan compiled\n"
+            "INFO     | Collecting function inspection metadata\n"
+            "INFO     | Packaging project code\n"
+            "INFO     | Validating staged build bundle\n"
+            "INFO     | Publishing build bundle\n"
             f"{'INFO':8} | "
             f"Build files created to {root / application.BUILD_OUTPUT_DIR}\n"
         )
@@ -230,6 +237,13 @@ def test_installed_console_script_builds_example(tmp_path: pathlib.Path) -> None
     assert result.stdout == (
         "INFO     | Start spec validation\n"
         "INFO     | Spec validated\n"
+        "INFO     | Inspecting Python function bindings\n"
+        "INFO     | Compiling execution plan\n"
+        "INFO     | Execution plan compiled\n"
+        "INFO     | Collecting function inspection metadata\n"
+        "INFO     | Packaging project code\n"
+        "INFO     | Validating staged build bundle\n"
+        "INFO     | Publishing build bundle\n"
         f"{'INFO':8} | "
         f"Build files created to {root / application.BUILD_OUTPUT_DIR}\n"
     )
@@ -332,6 +346,13 @@ def test_project_build_explicit_source_does_not_execute_workflow(
         assert result.out == (
             "INFO     | Start spec validation\n"
             "INFO     | Spec validated\n"
+            "INFO     | Inspecting Python function bindings\n"
+            "INFO     | Compiling execution plan\n"
+            "INFO     | Execution plan compiled\n"
+            "INFO     | Collecting function inspection metadata\n"
+            "INFO     | Packaging project code\n"
+            "INFO     | Validating staged build bundle\n"
+            "INFO     | Publishing build bundle\n"
             f"{'INFO':8} | "
             f"Build files created to {bundle.root}\n"
         )
@@ -498,9 +519,7 @@ def test_project_build_debug_summary(
         ["Plan", "Number of stages", str(len(bundle.execution_plan.stages))],
         ["Plan", "Number of invocations", str(len(bundle.execution_plan.invocations))],
     ]
-    assert result.out.index("Build summary\n+") > result.out.index(
-        "Validate invocation IDs, dependencies, and execution stages"
-    )
+    assert result.out.index("Build summary\n+") > result.out.index("Publishing build bundle")
     assert "Compiled plan:" not in result.out
     assert result.out.index("| Plan") > result.out.index("Check spec version is an integer")
     assert result.out.endswith(f"Build files created to {bundle.root}\n")
@@ -568,7 +587,14 @@ def test_project_build_keeps_warnings_visible(
     assert result.out == (
         "INFO     | Start spec validation\n"
         "INFO     | Spec validated\n"
+        "INFO     | Inspecting Python function bindings\n"
+        "INFO     | Compiling execution plan\n"
         f"{'WARNING':8} | Build warning\n"
+        "INFO     | Execution plan compiled\n"
+        "INFO     | Collecting function inspection metadata\n"
+        "INFO     | Packaging project code\n"
+        "INFO     | Validating staged build bundle\n"
+        "INFO     | Publishing build bundle\n"
         f"{'INFO':8} | "
         f"Build files created to {root / application.BUILD_OUTPUT_DIR}\n"
     )
