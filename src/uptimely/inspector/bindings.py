@@ -10,7 +10,7 @@ import types
 import typing
 
 from uptimely.codebase.python import codebase, dataframes, entrypoint, inspection
-from uptimely.spec import arg_types, function_contracts, operator_bindings
+from uptimely.spec import arg_types, operator_bindings
 from uptimely.spec import model as spec_model
 from uptimely.spec.validation import errors
 
@@ -25,6 +25,22 @@ _ATOMIC_ANNOTATION_TYPES: typing.Final[dict[str, type[object]]] = {
 }
 _ARRAY_ANNOTATION_TYPES: typing.Final = frozenset({list, tuple, collections.abc.Sequence})
 _MAPPING_ANNOTATION_TYPES: typing.Final = frozenset({dict, collections.abc.Mapping})
+_KNOWN_ANNOTATION_NAMES: typing.Final = frozenset(
+    {
+        "DataFrame",
+        "LazyFrame",
+        "None",
+        "bool",
+        "bytes",
+        "dict",
+        "float",
+        "int",
+        "list",
+        "set",
+        "str",
+        "tuple",
+    }
+)
 
 
 class BindingInspection:
@@ -228,12 +244,12 @@ class BindingInspection:
         function = self.function
         annotation = self.signature.return_annotation
         returns = function.returns
-        if returns == function_contracts.RETURN_ANY:
+        if returns == spec_model.RETURN_ANY:
             return
         if annotation is inspect.Signature.empty:
             return
 
-        if returns == function_contracts.RETURN_DATAFRAME:
+        if returns == spec_model.RETURN_DATAFRAME:
             if not self.dataframe_inspection.accepts(annotation):
                 raise errors.SpecError(
                     f"Function {function.id} declares returns={returns}, but its Python "
@@ -253,14 +269,12 @@ class BindingInspection:
             )
 
         members = _annotation_names(annotation)
-        contradictory = members & (
-            function_contracts.KNOWN_ANNOTATION_NAMES - {function_contracts.NONE_ANNOTATION_NAME}
-        )
+        contradictory = members & (_KNOWN_ANNOTATION_NAMES - {"None"})
         if contradictory:
             raise errors.SpecError(
                 f"Function {function.id} declares returns={returns}, but its Python "
                 f"return annotation is {entrypoint.TypeAnnotation.name(annotation)}; "
-                f"expected {function_contracts.NONE_ANNOTATION_NAME}",
+                "expected None",
                 code="invalid_implementation_signature",
                 path=("functions", function.id, "returns"),
             )
@@ -268,22 +282,11 @@ class BindingInspection:
 
 def _annotation_names(annotation: object) -> set[str]:
     """Return supported leaf names for a resolved or string annotation."""
-    if isinstance(annotation, str):
-        return {part.strip().rsplit(".", 1)[-1] for part in annotation.split("|")}
     origin = typing.get_origin(annotation)
-    if origin is typing.Annotated:
-        return _annotation_names(typing.get_args(annotation)[0])
-    if origin in (typing.Union, types.UnionType):
-        return set().union(*(_annotation_names(member) for member in typing.get_args(annotation)))
     if origin is typing.Literal:
         return {type(value).__name__ for value in typing.get_args(annotation)}
-    if annotation is None or annotation is type(None):
-        return {function_contracts.NONE_ANNOTATION_NAME}
-    if annotation is typing.Any or annotation is object:
-        return {entrypoint.TypeAnnotation.name(annotation)}
-    if origin is not None:
-        return {entrypoint.TypeAnnotation.name(origin).rsplit(".", 1)[-1]}
-    return {entrypoint.TypeAnnotation.name(annotation).rsplit(".", 1)[-1]}
+    names = entrypoint.TypeAnnotation.names(annotation)
+    return names if names is not None else set()
 
 
 def _supports_argument_type(
@@ -318,20 +321,17 @@ def _supports_argument_type(
             return True
         return (
             entrypoint.TypeAnnotation.name(annotation).rsplit(".", 1)[-1]
-            not in function_contracts.KNOWN_ANNOTATION_NAMES
+            not in _KNOWN_ANNOTATION_NAMES
         )
 
     array_item = arg_types.array_item_type(declared_type)
     if array_item is not None:
         if origin is None:
             name = entrypoint.TypeAnnotation.name(annotation).rsplit(".", 1)[-1]
-            return (
-                annotation in _ARRAY_ANNOTATION_TYPES
-                or name not in function_contracts.KNOWN_ANNOTATION_NAMES
-            )
+            return annotation in _ARRAY_ANNOTATION_TYPES or name not in _KNOWN_ANNOTATION_NAMES
         if origin not in _ARRAY_ANNOTATION_TYPES:
             name = entrypoint.TypeAnnotation.name(origin).rsplit(".", 1)[-1]
-            return name not in function_contracts.KNOWN_ANNOTATION_NAMES
+            return name not in _KNOWN_ANNOTATION_NAMES
         arguments = typing.get_args(annotation)
         members = [member for member in arguments if member is not Ellipsis]
         return not members or all(
@@ -342,13 +342,10 @@ def _supports_argument_type(
     if object_value is not None:
         if origin is None:
             name = entrypoint.TypeAnnotation.name(annotation).rsplit(".", 1)[-1]
-            return (
-                annotation in _MAPPING_ANNOTATION_TYPES
-                or name not in function_contracts.KNOWN_ANNOTATION_NAMES
-            )
+            return annotation in _MAPPING_ANNOTATION_TYPES or name not in _KNOWN_ANNOTATION_NAMES
         if origin not in _MAPPING_ANNOTATION_TYPES:
             name = entrypoint.TypeAnnotation.name(origin).rsplit(".", 1)[-1]
-            return name not in function_contracts.KNOWN_ANNOTATION_NAMES
+            return name not in _KNOWN_ANNOTATION_NAMES
         arguments = typing.get_args(annotation)
         return (
             len(arguments) == 2

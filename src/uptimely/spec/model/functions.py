@@ -3,16 +3,19 @@
 from __future__ import annotations
 
 import functools
-import logging
 import typing
 
 import pydantic
 
-from uptimely.spec import arg_types, function_contracts
+from uptimely.spec import arg_types
 
 from . import base
 
-logger = logging.getLogger(__name__)
+type ReturnRole = typing.Literal["dataframe", "none", "any"]
+type FrameSignature = tuple[int | None, int | None]
+RETURN_DATAFRAME: typing.Final[typing.Literal["dataframe"]] = "dataframe"
+RETURN_NONE: typing.Final[typing.Literal["none"]] = "none"
+RETURN_ANY: typing.Final[typing.Literal["any"]] = "any"
 
 
 class Argument(base.StrictModel):
@@ -30,7 +33,7 @@ class FunctionTemplate(base.StrictModel):
     id: str = pydantic.Field(exclude=True)
     name: str | None = None
     category: str | None = None
-    returns: function_contracts.ReturnRole
+    returns: ReturnRole
     entrypoint: str
     validate_signature: bool = pydantic.Field(
         default=True,
@@ -40,9 +43,9 @@ class FunctionTemplate(base.StrictModel):
     description: str | None = None
 
     @property
-    def frame_signature(self) -> function_contracts.FrameSignature:
+    def frame_signature(self) -> FrameSignature:
         """Return dataframe input and output counts when the signature is known."""
-        if self.returns == function_contracts.RETURN_ANY:
+        if self.returns == RETURN_ANY:
             return (None, None)
         dataframe_inputs = (
             None
@@ -52,19 +55,13 @@ class FunctionTemplate(base.StrictModel):
             )
             else self.dataframe_argument_count
         )
-        dataframe_outputs = int(self.returns == function_contracts.RETURN_DATAFRAME)
+        dataframe_outputs = int(self.returns == RETURN_DATAFRAME)
         return dataframe_inputs, dataframe_outputs
 
     @property
     def dataframe_argument_count(self) -> int:
         """Return the number of declared dataframe argument slots."""
         return sum(arg_types.is_dataframe(argument.type) for argument in self.args.values())
-
-    def check_return_contract(self) -> None:
-        """Require a supported independent return contract."""
-        logger.debug("Check function return contract: %s", self.id)
-        if self.returns not in function_contracts.RETURN_ROLES:
-            raise ValueError(f"Unsupported return contract: {self.returns}")
 
     @pydantic.model_validator(mode="after")
     def generate_name(self) -> typing.Self:
