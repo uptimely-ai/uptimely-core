@@ -2,7 +2,8 @@
 
 During `uptimely build`, the Inspector compares each enabled Python function
 used by the Spec with its declared function template. This happens after Spec
-validation and before the execution plan is compiled.
+validation. Inspection metadata is stored separately and does not affect the
+invocation semantics derived during plan compilation.
 
 It checks that:
 

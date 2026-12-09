@@ -88,19 +88,11 @@ def test_compilation_preserves_the_saved_plan() -> None:
     expected_plan = serialization.from_json(SPEC_PATH.with_name("plan.json"))
     expected = serialization.to_dict(expected_plan)
     document = spec.load_spec(SPEC_PATH)
-    signatures = inspector.BindingsInspection.inspect(document)
-    actual = compiler_plan.to_dict(compiler.Compiler().compile(document, signatures=signatures))
+    actual = compiler_plan.to_dict(compiler.Compiler().compile(document))
 
     assert actual.keys() == expected.keys()
     assert actual["plan_version"] == expected["plan_version"]
     assert actual["required_backend"] == expected["required_backend"]
-    assert {
-        invocation["id"]: invocation["semantics"]["return_type"]
-        for invocation in actual["invocations"]
-    } == {
-        invocation["id"]: invocation["semantics"]["return_type"]
-        for invocation in expected["invocations"]
-    }
     assert actual["invocations"] == expected["invocations"]
     assert [set(stage) for stage in actual["stages"]] == [
         set(stage) for stage in expected["stages"]
@@ -533,6 +525,7 @@ def test_unknown_result_annotations_do_not_constrain_compilation(
     module_path = tmp_path / f"{module_name}.py"
     module_path.write_text(
         "import polars as pl\n"
+        "import uptimely_test_missing_dependency\n"
         "def returns_none() -> None:\n    raise RuntimeError('must not run')\n"
         "def returns_scalar() -> int:\n    raise RuntimeError('must not run')\n"
         "def returns_object() -> object:\n    raise RuntimeError('must not run')\n"
@@ -560,33 +553,21 @@ def test_unknown_result_annotations_do_not_constrain_compilation(
     path.write_text(json.dumps(configuration), encoding="utf-8")
 
     document = spec.load_spec(path)
-    signatures = inspector.BindingsInspection.inspect(document)
-    compiled = compiler.Compiler().compile(
-        document,
-        signatures=signatures,
-    )
+    compiled = compiler.Compiler().compile(document)
     unknown_results = {
         invocation.semantics.function_id: invocation for invocation in compiled.invocations
     }
 
-    assert {
-        function_id: invocation.semantics.return_type
-        for function_id, invocation in unknown_results.items()
-        if function_id
-        in {
+    assert all(
+        unknown_results[function_id].semantics.return_type is None
+        for function_id in (
             "returns_none",
             "returns_scalar",
             "returns_object",
             "returns_dataframe",
             "returns_unannotated",
-        }
-    } == {
-        "returns_none": "None",
-        "returns_scalar": "int",
-        "returns_object": "object",
-        "returns_dataframe": "DataFrame",
-        "returns_unannotated": None,
-    }
+        )
+    )
     assert all(
         unknown_results[function_id].semantics.output_features == []
         for function_id in (

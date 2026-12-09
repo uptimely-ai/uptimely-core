@@ -141,7 +141,7 @@ def test_build_defers_source_semantic_validation_to_compiler(tmp_path: pathlib.P
         source = project_spec_source.SpecSourceResolver(tmp_path).resolve(json_spec=json_path)
         document = project_spec_source.load_spec_source(source, validate=False)
         check.assert_not_called()
-        project_builder._compile_plan(document, None)
+        project_builder._compile_plan(document)
         check.assert_called_once_with(document)
 
 
@@ -159,7 +159,7 @@ def test_build_reports_deferred_semantic_error_at_compilation(tmp_path: pathlib.
     document = project_spec_source.load_spec_source(source, validate=False)
 
     with pytest.raises(application.ProjectBuildError, match="compilation.*unknown parent"):
-        project_builder._compile_plan(document, None)
+        project_builder._compile_plan(document)
 
 
 def test_build_reports_source_loading_errors(tmp_path: pathlib.Path) -> None:

@@ -424,8 +424,8 @@ profiles:
     assert not template.args["columns"].required
     assert not template.args["rename"].required
     assert not template.args["schema"].required
-    signatures = bindings.BindingsInspection.inspect(document)
-    plan = compiler.Compiler().compile(document, signatures=signatures)
+    bindings.BindingsInspection.inspect(document)
+    plan = compiler.Compiler().compile(document)
     arguments = {
         invocation.semantics.profile_id: invocation.arguments for invocation in plan.invocations
     }
@@ -494,8 +494,8 @@ profiles:
         document.profiles["third"].operators["copy"].compute.args["dataset"].root
         == "$profiles.first.dataset"
     )
-    signatures = bindings.BindingsInspection.inspect(document, dataframe_classes=classes)
-    plan = compiler.Compiler().compile(document, signatures=signatures)
+    bindings.BindingsInspection.inspect(document, dataframe_classes=classes)
+    plan = compiler.Compiler().compile(document)
     invocations = {item.semantics.profile_id: item for item in plan.invocations}
     assert invocations["first"].arguments == {}
     assert invocations["first"].semantics.argument_types == {}

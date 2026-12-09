@@ -209,7 +209,8 @@ def test_compiler_skips_disabled_signatures_without_changing_dependencies(
     function.validate_signature = False
 
     signatures = BindingsInspection.inspect(spec_definition)
-    compiled = compiler.Compiler().compile(spec_definition, signatures=signatures)
+    assert function.id not in signatures
+    compiled = compiler.Compiler().compile(spec_definition)
 
     assert not marker.exists()
     assert package_name not in sys.modules
@@ -224,11 +225,9 @@ def test_compiler_skips_disabled_signatures_without_changing_dependencies(
         )
         assert actual.semantics.input_features == expected.semantics.input_features
         assert actual.semantics.output_features == expected.semantics.output_features
+        assert actual.semantics.return_type is None
         if actual.semantics.function_id == function.id:
             assert actual.entrypoint == function.entrypoint
-            assert actual.semantics.return_type is None
-        else:
-            assert actual.semantics.return_type == expected.semantics.return_type
 
     function.validate_signature = True
     with pytest.raises(ValueError) as exc_info:
@@ -314,11 +313,12 @@ def test_inspector_inspects_each_distinct_entrypoint_once(
 
     document = spec.load_spec(SPEC_PATH)
     inspected = BindingsInspection.inspect(document)
-    compiled = compiler.Compiler().compile(document, signatures=inspected)
+    compiled = compiler.Compiler().compile(document)
 
     assert inspected
     assert reads
     assert all(count == 1 for count in reads.values())
+    assert all(invocation.semantics.return_type is None for invocation in compiled.invocations)
     restored = plan.from_dict(plan.to_dict(compiled))
     assert {node.entrypoint for node in restored.invocations} == {
         node.entrypoint for node in compiled.invocations
