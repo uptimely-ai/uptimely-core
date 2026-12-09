@@ -84,11 +84,10 @@ full object form to declare descending order.
 
 The `function` value names an importable Python entrypoint in
 `module:qualified_name` form, or a function ID declared under `functions`.
-The build uses callable annotations, Uptimely function metadata, and bound
-argument values to form the function contract. A callable's `@uptimely.function`
-metadata takes precedence over inferred returns and argument types. An explicit
-`args` mapping declares the complete argument contract. When signature inspection
-is enabled, YAML loading checks explicit metadata against the callable's
+The build uses callable annotations and the declaration under `functions` to
+form the function contract. An explicit `args` mapping declares the complete
+argument contract. When signature inspection is enabled, YAML loading checks
+the declaration against the callable's
 parameters and annotations, and reports contradictions. `returns: any` permits
 any return annotation. To disable signature inspection, the metadata must include
 both `args` and `returns`. Functions with ambiguous return annotations need an

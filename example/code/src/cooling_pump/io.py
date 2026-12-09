@@ -6,8 +6,6 @@ import types
 
 import polars as pl
 
-from uptimely import function
-
 EMPTY_COLUMN_RENAMES: collections.abc.Mapping[str, str] = types.MappingProxyType({})
 COLUMN_TYPES = {
     "float": pl.Float64,
@@ -17,7 +15,6 @@ COLUMN_TYPES = {
 }
 
 
-@function(category="read")
 def read_pump_telemetry(
     pump_telemetry_source: str,
     pump_source: str,
@@ -87,7 +84,6 @@ def read_pump_telemetry(
     )
 
 
-@function(category="write")
 def write_file(dataset: pl.LazyFrame, features: list[str], output: str) -> None:
     """Write the complete profile frame to a configured JSON or CSV file.
 
@@ -137,7 +133,6 @@ def write_file(dataset: pl.LazyFrame, features: list[str], output: str) -> None:
         frame.write_json(output_path)
 
 
-@function(category="read")
 def read_file(
     source: str,
     columns: list[str] | None = None,
@@ -190,7 +185,6 @@ def read_file(
     return dataset
 
 
-@function(returns="any", category="workflow")
 def process_pump_external_workflow(source: str, output: str) -> None:
     """Read cooling-pump inputs, calculate ratios, and write results internally.
 

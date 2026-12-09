@@ -8,13 +8,10 @@ import types
 import polars as pl
 from cooling_pump import util
 
-from uptimely import function
-
 SUPPORTED_AGGREGATIONS = ("max", "min", "mean", "sum")
 EMPTY_COLUMN_RENAMES: collections.abc.Mapping[str, str] = types.MappingProxyType({})
 
 
-@function(category="calculate")
 def pump_mode(
     dataset: pl.LazyFrame,
     bearing_temperature: str,
@@ -67,7 +64,6 @@ def pump_mode(
     return dataset.with_columns(mode.alias(output))
 
 
-@function(category="select")
 def filter_rows(
     dataset: pl.LazyFrame,
     feature: str,
@@ -96,7 +92,6 @@ def filter_rows(
     return dataset.filter(pl.col(feature) == value).rename(rename)
 
 
-@function(category="select")
 def select_columns(
     dataset: pl.LazyFrame,
     columns: list[str],
@@ -124,7 +119,6 @@ def select_columns(
     return dataset.select(columns).rename(rename)
 
 
-@function(category="aggregate")
 def aggregate(
     dataset: pl.LazyFrame,
     aggregations: collections.abc.Mapping[str, str],
@@ -185,7 +179,6 @@ def aggregate(
     return data_collapsed
 
 
-@function(category="calculate")
 def delta(
     dataset: pl.LazyFrame,
     feature: str,
@@ -228,7 +221,6 @@ def delta(
     return data_vectorized
 
 
-@function(category="calculate")
 def ratio(
     dataset: pl.LazyFrame,
     numerator_features: list[str],
@@ -271,7 +263,6 @@ def ratio(
     return data_vectorized
 
 
-@function(category="calculate")
 def subtract(
     dataset: pl.LazyFrame,
     feature: str,
@@ -306,7 +297,6 @@ def subtract(
     return data_vectorized
 
 
-@function(category="select")
 def extract_field(
     dataset: pl.LazyFrame,
     field: str,
@@ -341,7 +331,6 @@ def extract_field(
     return data_vectorized
 
 
-@function(category="calculate")
 def min_max_scale(
     dataset: pl.LazyFrame,
     feature: str,
@@ -394,7 +383,6 @@ def min_max_scale(
     return data_vectorized
 
 
-@function(category="estimate")
 def operation_point_optimization(
     dataset: pl.LazyFrame,
     optimization_features: list[str],
@@ -462,7 +450,6 @@ def operation_point_optimization(
     return data_vectorized
 
 
-@function(category="calculate")
 def pump_health_score(
     dataset: pl.LazyFrame, health_features: list[str], output: str
 ) -> pl.LazyFrame:
@@ -500,7 +487,6 @@ def pump_health_score(
     return data_vectorized
 
 
-@function(category="calculate")
 def first_non_null_value(dataset: pl.LazyFrame, features: list[str], output: str) -> pl.LazyFrame:
     """Choose the first non-null capacity in most-to-least-specific order.
 
