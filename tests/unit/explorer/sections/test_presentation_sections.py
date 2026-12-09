@@ -58,7 +58,6 @@ def test_stage_arguments_include_compiled_function_data_types() -> None:
     )
     invocation = execution_plan.Invocation(
         id="calculate",
-        entrypoint="example:calculate",
         arguments=arguments,
         returns="$dataset.data.calculate",
         semantics=execution_plan.InvocationSemantics(
@@ -129,7 +128,6 @@ def test_merge_invocations_expose_phase_binding_and_fragment_edge() -> None:
     merge_id = "invocation:merge:join:data:source"
     read = execution_plan.Invocation(
         id=read_id,
-        entrypoint="example:read",
         arguments={},
         returns="$fragments.data.source",
         semantics=execution_plan.InvocationSemantics(
@@ -144,7 +142,6 @@ def test_merge_invocations_expose_phase_binding_and_fragment_edge() -> None:
     )
     merge = execution_plan.Invocation(
         id=merge_id,
-        entrypoint="example:join",
         arguments={
             "dataset": "data",
             "fragment": "$fragments.data.source",
@@ -478,7 +475,6 @@ def test_main_columns_replace_outputs_in_order_without_materializing_ignored_res
     builder = data_lineage._DataLineageBuilder(definition, empty_plan)
     invocation = execution_plan.Invocation(
         id="calculate",
-        entrypoint="example:calculate",
         arguments={},
         returns="$dataset.data.calculate",
         semantics=execution_plan.InvocationSemantics(
@@ -569,7 +565,6 @@ def test_plan_and_lineage_present_roles_separately_from_grain_relationships() ->
     invocations = [
         execution_plan.Invocation(
             id=compute_id,
-            entrypoint="example:calculate",
             arguments={},
             returns="$fragments.target.calculate",
             semantics=execution_plan.InvocationSemantics(
@@ -586,7 +581,6 @@ def test_plan_and_lineage_present_roles_separately_from_grain_relationships() ->
         ),
         execution_plan.Invocation(
             id=merge_id,
-            entrypoint="example:merge",
             arguments={
                 "dataset": None,
                 "fragment": "$fragments.target.calculate",

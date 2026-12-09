@@ -71,7 +71,6 @@ def test_transfer_tables_preserve_source_grain_and_shared_keys(
     operator = definition.profiles["target"].operators["transfer"]
     invocation = execution_plan.Invocation(
         id="transfer",
-        entrypoint="example:transfer",
         arguments={},
         returns="$dataset.target.transfer",
         semantics=execution_plan.InvocationSemantics(

@@ -79,7 +79,6 @@ def test_runtime_bindings_resolve_invocation_arguments_recursively() -> None:
     frame = pl.DataFrame({"value": [1]})
     invocation = plan.Invocation(
         id="consume",
-        entrypoint="test:consume",
         arguments={"data": {"frames": ["$datasets.pump.read"], "threshold": "$params.limit"}},
         returns=None,
     )

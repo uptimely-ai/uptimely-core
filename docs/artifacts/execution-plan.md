@@ -1,8 +1,8 @@
 # Execution plan
 
 The execution plan is the versioned `plan.json` build artifact, currently
-format version `19`. It records
-function calls, their optional semantic metadata, and their execution order.
+format version `20`. It records
+logical function calls, their semantic metadata, and their execution order.
 It does not contain function implementations.
 
 The Engine executes explicit calls with optional analytical validation. Targeted
@@ -10,33 +10,32 @@ execution is not currently supported.
 
 ## Structure
 
-This example shows the call structure without optional analytical contracts:
+This example shows the call structure with minimal analytical contracts:
 
 ```json
 {
-  "plan_version": 19,
-  "required_backend": "polars",
+  "plan_version": 20,
   "invocations": [
     {
       "id": "read",
-      "entrypoint": "pump_io:read",
       "arguments": {"path": "$paths.input"},
-      "returns": "$datasets.pump.read"
+      "returns": "$datasets.pump.read",
+      "semantics": {"role": "compute", "result": "target", "function_id": "read", "operator_id": "read", "profile_id": "pump"}
     },
     {
       "id": "derive",
-      "entrypoint": "pump_io:derive",
       "arguments": {"dataset": "$datasets.pump.read"},
-      "returns": "$fragments.pump.derive"
+      "returns": "$fragments.pump.derive",
+      "semantics": {"role": "compute", "result": "fragment", "fragment_dimensions": "target", "function_id": "derive", "operator_id": "derive", "profile_id": "pump"}
     },
     {
       "id": "merge",
-      "entrypoint": "pump_io:merge",
       "arguments": {
         "dataset": "$datasets.pump.read",
         "fragment": "$fragments.pump.derive"
       },
-      "returns": "$dataset.pump.derive"
+      "returns": "$dataset.pump.derive",
+      "semantics": {"role": "merge", "result": "target", "function_id": "merge", "operator_id": "derive", "profile_id": "pump"}
     }
   ],
   "stages": [["read"], ["derive"], ["merge"]],
@@ -44,14 +43,13 @@ This example shows the call structure without optional analytical contracts:
 }
 ```
 
-Each invocation declares `id`, `entrypoint`, `arguments`, and `returns`.
-`returns` is `null` when the result is ignored. Optional `semantics` describes
-the call's analytical contract.
+Each invocation declares `id`, `arguments`, `returns`, and `semantics`.
+`returns` is `null` when the result is ignored. The Engine uses the function
+ID in `semantics` to resolve its entrypoint from the bundled Spec.
 
 | Root field | Contents |
 | --- | --- |
-| `plan_version` | Required format version, currently `19`. |
-| `required_backend` | Backend required to evaluate dataframe contracts. The built-in Engine uses `polars`. |
+| `plan_version` | Required format version, currently `20`. |
 | `invocations` | Function calls with unique IDs. |
 | `stages` | Ordered arrays of invocation IDs. |
 | `datasets` | Final profile names mapped to named results. |
@@ -90,9 +88,8 @@ referenced. The compiler orders calls, including side effects.
 Explorer topology shows compiler dependencies derived from the Spec. These can
 differ from dataframe references in invocation arguments.
 
-The optional `semantics` field carries an analytical contract for validation and
-provenance. An executor offering analytical validation must report missing
-contracts rather than silently skip validation.
+The `semantics` field carries an analytical contract for execution, validation,
+and provenance. Execution reports missing contracts as failures.
 
 Contracts identify the function, operator, profile, and binding role
 (`compute` or `merge`). They describe the result (`none`, `target`, or

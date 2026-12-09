@@ -10,10 +10,34 @@ import polars as pl
 import pytest
 from support import examples as example_support
 
-from uptimely import application, plan
+from uptimely import application, plan, spec
 from uptimely.cli import cli, test_display
 from uptimely.codebase.python import entrypoint
+from uptimely.engine.runtime import execution
+from uptimely.spec import model as spec_model
 from uptimely.test import models, runner
+
+
+def _executor(location: str = "test:calculate") -> execution.InvocationExecutor:
+    return execution.InvocationExecutor(
+        spec.Spec(
+            functions={
+                "calculate": spec_model.FunctionTemplate(
+                    id="calculate", returns="dataframe", entrypoint=location
+                )
+            }
+        )
+    )
+
+
+def _semantics() -> plan.InvocationSemantics:
+    return plan.InvocationSemantics(
+        role="compute",
+        result="none",
+        function_id="calculate",
+        operator_id="calculate",
+        profile_id="pump",
+    )
 
 
 def invoke(monkeypatch: pytest.MonkeyPatch, *arguments: str) -> None:
@@ -304,7 +328,7 @@ def test_case_saves_resolved_arguments_before_call(
     (tmp_path / "uptimely.toml").write_text("[params]\nlimit = 7\n", encoding="utf-8")
     invocation = plan.Invocation(
         id="calculate",
-        entrypoint="test:calculate",
+        semantics=_semantics(),
         arguments={
             "dataset": "$datasets.pump.read",
             "options": {
@@ -338,7 +362,7 @@ def test_case_saves_resolved_arguments_before_call(
         "basic",
         invocation,
         case,
-        {"test:calculate": entrypoint.Entrypoint("test:calculate")},
+        _executor(),
     )
 
     assert calls == [7]
@@ -364,7 +388,7 @@ def test_unresolved_arguments_do_not_record_or_execute_call(
 ) -> None:
     invocation = plan.Invocation(
         id="calculate",
-        entrypoint="test:calculate",
+        semantics=_semantics(),
         arguments={"dataset": "$datasets.pump.read", "limit": "$params.missing"},
         returns=None,
     )
@@ -378,7 +402,7 @@ def test_unresolved_arguments_do_not_record_or_execute_call(
         "basic",
         invocation,
         case,
-        {"test:calculate": entrypoint.Entrypoint("test:calculate")},
+        _executor(),
     )
 
     assert result.status == "error"
@@ -391,7 +415,7 @@ def test_case_call_marks_each_dataframe_with_its_argument_name(
 ) -> None:
     invocation = plan.Invocation(
         id="calculate",
-        entrypoint="test:calculate",
+        semantics=_semantics(),
         arguments={"left": "$datasets.a.read", "right": "$datasets.b.read"},
         returns=None,
     )
@@ -412,7 +436,7 @@ def test_case_call_marks_each_dataframe_with_its_argument_name(
         "basic",
         invocation,
         case,
-        {"test:calculate": entrypoint.Entrypoint("test:calculate")},
+        _executor(),
     )
 
     assert result.status == "passed"
@@ -442,7 +466,7 @@ def test_case_constructs_input_from_annotation(
 ) -> None:
     invocation = plan.Invocation(
         id="calculate",
-        entrypoint="test:calculate",
+        semantics=_semantics(),
         arguments={"dataset": "$datasets.pump.read"},
         returns=None,
     )
@@ -466,7 +490,7 @@ def test_case_constructs_input_from_annotation(
         "basic",
         invocation,
         case,
-        {"test:calculate": entrypoint.Entrypoint("test:calculate")},
+        _executor(),
     )
 
     assert result.status == "passed", result.message
@@ -481,7 +505,7 @@ def test_case_reports_unsupported_dataframe_class(
     )
     invocation = plan.Invocation(
         id="calculate",
-        entrypoint="test:calculate",
+        semantics=_semantics(),
         arguments={"dataset": "$datasets.pump.read"},
         returns=None,
     )
@@ -500,7 +524,7 @@ def test_case_reports_unsupported_dataframe_class(
         "basic",
         invocation,
         case,
-        {"test:calculate": entrypoint.Entrypoint("test:calculate")},
+        _executor(),
     )
 
     assert result.status == "error"
@@ -512,7 +536,7 @@ def test_case_constructs_each_input_from_its_own_annotation(
 ) -> None:
     invocation = plan.Invocation(
         id="calculate",
-        entrypoint="test:calculate",
+        semantics=_semantics(),
         arguments={"left": "$datasets.a.read", "right": "$datasets.b.read"},
         returns=None,
     )
@@ -535,7 +559,7 @@ def test_case_constructs_each_input_from_its_own_annotation(
         "basic",
         invocation,
         case,
-        {"test:calculate": entrypoint.Entrypoint("test:calculate")},
+        _executor(),
     )
 
     assert result.status == "passed", result.message
@@ -553,7 +577,7 @@ def test_case_constructs_each_input_from_its_own_annotation(
 def test_case_constructs_unannotated_method_receiver(tmp_path: pathlib.Path, location: str) -> None:
     invocation = plan.Invocation(
         id="calculate",
-        entrypoint=location,
+        semantics=_semantics(),
         arguments={"self": "$datasets.pump.read", "copy": "x"},
         returns=None,
     )
@@ -566,7 +590,7 @@ def test_case_constructs_unannotated_method_receiver(tmp_path: pathlib.Path, loc
         "basic",
         invocation,
         case,
-        {location: entrypoint.Entrypoint(location)},
+        _executor(location),
     )
 
     assert result.status == "passed", result.message
@@ -579,7 +603,7 @@ def test_case_chooses_arrow_type_from_arrow_only_union(
     arrow = pytest.importorskip("pyarrow")
     invocation = plan.Invocation(
         id="calculate",
-        entrypoint="test:calculate",
+        semantics=_semantics(),
         arguments={"dataset": "$datasets.pump.read"},
         returns=None,
     )
@@ -599,7 +623,7 @@ def test_case_chooses_arrow_type_from_arrow_only_union(
         "basic",
         invocation,
         case,
-        {"test:calculate": entrypoint.Entrypoint("test:calculate")},
+        _executor(),
     )
     assert result.status == "passed", result.message
 
@@ -613,7 +637,7 @@ def test_case_supplies_and_compares_arrow_frames(
     frame_type = getattr(arrow, kind)
     invocation = plan.Invocation(
         id="calculate",
-        entrypoint="test:calculate",
+        semantics=_semantics(),
         arguments={"dataset": "$datasets.pump.read"},
         returns=None,
     )
@@ -635,7 +659,7 @@ def test_case_supplies_and_compares_arrow_frames(
         "basic",
         invocation,
         case,
-        {"test:calculate": entrypoint.Entrypoint("test:calculate")},
+        _executor(),
     )
     assert result.status == ("passed" if expected == 1 else "failed"), result.message
     assert result.actual == [{"x": 1}]
@@ -654,7 +678,7 @@ def test_case_compares_serialized_rows_with_tolerance(
 ) -> None:
     invocation = plan.Invocation(
         id="calculate",
-        entrypoint="test:calculate",
+        semantics=_semantics(),
         arguments={"dataset": "$datasets.pump.read"},
         returns=None,
     )
@@ -676,7 +700,7 @@ def test_case_compares_serialized_rows_with_tolerance(
         "basic",
         invocation,
         case,
-        {"test:calculate": entrypoint.Entrypoint("test:calculate")},
+        _executor(),
     )
 
     assert result.status == status, result.message
@@ -692,7 +716,7 @@ def test_unserializable_arguments_report_case_error_without_execution(
     app.config.params.root["limit"] = value
     invocation = plan.Invocation(
         id="calculate",
-        entrypoint="test:calculate",
+        semantics=_semantics(),
         arguments={"dataset": "$datasets.pump.read", "limit": "$params.limit"},
         returns=None,
     )
@@ -707,7 +731,7 @@ def test_unserializable_arguments_report_case_error_without_execution(
         "basic",
         invocation,
         case,
-        {"test:calculate": entrypoint.Entrypoint("test:calculate")},
+        _executor(),
     )
 
     assert result.status == "error"

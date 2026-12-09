@@ -173,10 +173,8 @@ class InstalledImportsTest(unittest.TestCase):
         build = project / "artifacts" / "build"
         plan = json.loads((build / "plan.json").read_text(encoding="utf-8"))
         self.assertEqual(
-            {invocation["entrypoint"] for invocation in plan["invocations"]},
-            {
-                "installed_analytics.functions:Readers.values",
-            },
+            {invocation["semantics"]["function_id"] for invocation in plan["invocations"]},
+            {"read_values"},
         )
         config = project / "uptimely.toml"
         config.write_text("", encoding="utf-8")
