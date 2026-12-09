@@ -176,7 +176,6 @@ class _ResolvedFunction:
     validate_signature: bool
     description: str | None = None
     category: str | None = None
-    explicit_args: bool = False
     optional_args: frozenset[str] = frozenset()
 
 
@@ -258,9 +257,6 @@ class _FunctionBinding:
             )
         implementation = entrypoint.Entrypoint(name).load()
         callable_address = entrypoint.Function.from_callable(implementation)
-        returns = None
-        argument_types = None
-        optional_args: frozenset[str] = frozenset()
         signature = entrypoint.Signature.from_callable(implementation)
         optional_args = frozenset(
             parameter_name
@@ -292,7 +288,6 @@ class _FunctionBinding:
             validate_signature=True,
             description=description,
             category=None,
-            explicit_args=False,
             optional_args=optional_args,
         )
 
@@ -390,19 +385,6 @@ class _OperatorBuilder:
             argument_definitions[name] = spec_model.Argument(
                 id=name, type=kind, required=name not in binding.function.optional_args
             )
-        for name, value in binding.arguments.items():
-            if name not in argument_definitions and not binding.function.explicit_args:
-                kind = (
-                    arg_types.DATAFRAME
-                    if value == "$profiles.@.dataset"
-                    or (
-                        isinstance(value, str)
-                        and value.startswith("$profiles.")
-                        and value.endswith(".dataset")
-                    )
-                    else arg_types.STRING
-                )
-                argument_definitions[name] = spec_model.Argument(id=name, type=kind)
         return spec_model.FunctionTemplate(
             id=function_id,
             category=binding.function.category,
