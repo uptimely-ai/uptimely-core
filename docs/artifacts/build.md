@@ -25,13 +25,12 @@ reference for its contents.
 
 ## Build manifest
 
-`build.json` uses build format version `8`:
+`build.json` uses build format version `9`:
 
 | Field | Contents |
 | --- | --- |
-| `build_version` | Build format version. Only `8` is accepted. |
+| `build_version` | Build format version. Only `9` is accepted. |
 | `uptimely_version` | Uptimely package version that produced the build. |
-| `features` | Selected output feature IDs, or `null` for all features. |
 | `spec_source` | Original Spec source reference, or `null` when unavailable. |
 | `built_at` | Build timestamp in ISO 8601 format, or `null` when unavailable. |
 | `artifacts` | Locations of the Spec, execution plan, inspection, and code. |

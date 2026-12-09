@@ -65,7 +65,6 @@ def test_example_factories_return_independent_bundles_and_project_copies(
     assert second.spec_definition.name != first.spec_definition.name
     assert "test_only" not in second.execution_plan.invocations[0].arguments
     assert spec.load_spec(second.spec_path).name == second.spec_definition.name
-    assert copied.manifest.features is None
 
 
 def test_example_setup_reuses_artifacts_without_building_or_compiling(

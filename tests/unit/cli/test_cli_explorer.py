@@ -92,13 +92,13 @@ def test_explorer_serves_packaged_frontend_without_building(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     application.load_build_bundle(built_project)
-    served: list[tuple[pathlib.Path, str, int, str]] = []
+    served: list[tuple[pathlib.Path, str, int]] = []
 
     def fail(*args: object, **kwargs: object) -> None:
         pytest.fail("Serving the saved Explorer must not compile or load source")
 
     def serve_and_check_assets(app: ASGIApp, host: str, port: int) -> None:
-        served.append((built_project, "127.0.0.1", 0, "all features"))
+        served.append((built_project, host, port))
         static_root = explorer_frontend.static_root()
         assert app.routes[-1].app.directory == str(static_root)
         with application.build_lock(built_project, exclusive=True, wait=False):
@@ -117,22 +117,22 @@ def test_explorer_serves_packaged_frontend_without_building(
 
     cli.main()
 
-    assert served == [(built_project, "127.0.0.1", 0, "all features")]
+    assert served == [(built_project, "127.0.0.1", 0)]
 
 
-def test_explorer_reports_complete_scope(
+def test_explorer_serves_complete_build(
     tmp_path: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,
     example_project_factory: example_support.ProjectFactory,
 ) -> None:
     built_project = example_project_factory(tmp_path / "project with spaces")
     application.load_build_bundle(built_project)
-    scopes: list[str] = []
+    served: list[tuple[pathlib.Path, str, int]] = []
 
-    def record_scope(directory: pathlib.Path, host: str, port: int, scope: str) -> None:
-        scopes.append(scope)
+    def record_serve(directory: pathlib.Path, host: str, port: int) -> None:
+        served.append((directory, host, port))
 
-    monkeypatch.setattr(explorer, "serve_explorer", record_scope)
+    monkeypatch.setattr(explorer, "serve_explorer", record_serve)
     monkeypatch.setattr(
         sys,
         "argv",
@@ -141,8 +141,7 @@ def test_explorer_reports_complete_scope(
 
     cli.main()
 
-    assert scopes == ["all features"]
-    assert application.load_build_bundle(built_project).manifest.features is None
+    assert served == [(built_project, "127.0.0.1", 8001)]
 
 
 @pytest.mark.parametrize("as_zip", [False, True])

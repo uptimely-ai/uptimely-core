@@ -152,7 +152,6 @@ export function testInfoPage(test) {
     <dl class="engine-fields">
       ${field("Report version", test.version)}
       ${field("Build fingerprint", test.build?.fingerprint)}
-      ${field("Built feature scope", test.build ? test.build.manifest?.features?.join(", ") || "All features" : null)}
     </dl>
   </section>`;
   const details = `${results}${timeline}${additionalDetails}`
@@ -385,7 +384,6 @@ export function infoPage({ run }, stages = []) {
       ${field("Uptimely version", run.uptimely_version)}${field("Runtime validation", run.runtime_validation)}
       ${field("Preview row limit", run.preview_rows)}${field("Run ID", run.run_id)}
       ${field("Build fingerprint", run.build.fingerprint)}
-      ${field("Built feature scope", run.build.manifest.features?.join(", ") || "All features")}
     </dl></section>
     <div class="engine-run-error">${run.error ? `<p class="engine-error-text">${escape(run.error)}</p>` : ""}</div>`;
   return {

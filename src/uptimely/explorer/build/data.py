@@ -11,11 +11,10 @@ SECTIONS: tuple[Section, ...] = ("build", "spec", "plan", "code", "runtime")
 
 
 class BuildData(typing.TypedDict):
-    """Project identity, build metadata, and selected scope."""
+    """Project identity and build metadata."""
 
     project: dict[str, object]
     build: presentation.ExplorerBuildData
-    scope: dict[str, object]
 
 
 class SpecData(typing.TypedDict):

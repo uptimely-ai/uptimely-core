@@ -44,7 +44,6 @@ def _manifest_data() -> dict[str, object]:
     return {
         "build_version": application.BUILD_VERSION,
         "uptimely_version": "0.2.0.dev0",
-        "features": None,
         "artifacts": {
             "spec": "spec.json",
             "execution_plan": "plan.json",
@@ -74,15 +73,6 @@ def _write_bundle(project_root: pathlib.Path) -> pathlib.Path:
     )
     (build_root / "build.json").write_text(json.dumps(_manifest_data()), encoding="utf-8")
     return build_root
-
-
-def test_build_manifest_normalizes_feature_selection() -> None:
-    data = _manifest_data()
-    data["features"] = ["pressure", "temperature", "pressure"]
-
-    manifest = application.BuildManifest.model_validate(data)
-
-    assert manifest.features == ["pressure", "temperature"]
 
 
 def test_build_manifest_accepts_code_artifacts() -> None:
@@ -135,20 +125,12 @@ def test_build_manifest_defaults_spec_source_for_older_bundles() -> None:
     assert manifest.spec_source is None
 
 
-@pytest.mark.parametrize("version", [0, 2, 3, 4, 5, 7, 8, "6", True])
+@pytest.mark.parametrize("version", [0, 2, 3, 4, 5, 6, 7, 8, 10, "9", True])
 def test_build_manifest_rejects_unsupported_or_noninteger_version(version: object) -> None:
     data = _manifest_data()
     data["build_version"] = version
 
     with pytest.raises(pydantic.ValidationError, match="build_version"):
-        application.BuildManifest.model_validate(data)
-
-
-def test_build_manifest_requires_nonempty_explicit_feature_selection() -> None:
-    data = _manifest_data()
-    data["features"] = []
-
-    with pytest.raises(pydantic.ValidationError, match="nonempty list"):
         application.BuildManifest.model_validate(data)
 
 
@@ -161,7 +143,6 @@ def test_load_build_bundle_validates_and_loads_all_declared_artifacts(
 
     assert bundle.project_root == tmp_path.resolve()
     assert bundle.root == tmp_path.resolve() / application.BUILD_OUTPUT_DIR
-    assert bundle.manifest.features is None
     assert bundle.spec_path == bundle.root / "spec.json"
     assert bundle.spec_definition.spec_version == 9
     assert bundle.execution_plan_path == bundle.root / "plan.json"

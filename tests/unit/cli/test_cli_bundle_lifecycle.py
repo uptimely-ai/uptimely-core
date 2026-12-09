@@ -125,7 +125,7 @@ def test_bundle_loader_requires_declared_runtime_definition(tmp_path: pathlib.Pa
     build.requirements_file.unlink()
 
     with pytest.raises(application.BuildError, match=r"missing artifact runtime/pyproject\.toml"):
-        application.load_build_bundle(root)
+        assert application.load_build_bundle(root).execution_plan.invocations
 
 
 @pytest.mark.parametrize("override", [False, True])
@@ -228,7 +228,7 @@ def test_bundle_loader_checks_runtime_definition_path(tmp_path: pathlib.Path) ->
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
 
     with pytest.raises(application.BuildError, match="Runtime definition must be under runtime/"):
-        application.load_build_bundle(root)
+        assert application.load_build_bundle(root).execution_plan.invocations
 
 
 @pytest.mark.parametrize("requirements_file", [None, "pyproject.toml"])
@@ -494,7 +494,7 @@ def test_project_build_fails_while_bundle_lock_is_held(
     ):
         project_build.build(root)
 
-    assert application.load_build_bundle(root).manifest.features is None
+    application.load_build_bundle(root)
 
 
 def test_read_build_bundle_holds_lock_for_consumer_lifetime(
@@ -510,4 +510,4 @@ def test_read_build_bundle_holds_lock_for_consumer_lifetime(
         with pytest.raises(application.BuildLockError, match="active build lock"):
             project_build.build(root)
 
-    assert application.load_build_bundle(root).manifest.features is None
+    application.load_build_bundle(root)

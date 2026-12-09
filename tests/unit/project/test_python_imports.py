@@ -68,7 +68,6 @@ def test_build_and_run_use_configured_source_path(tmp_path: pathlib.Path) -> Non
     assert set(bundle.manifest.model_dump()) == {
         "build_version",
         "uptimely_version",
-        "features",
         "artifacts",
         "spec_source",
         "built_at",

@@ -39,9 +39,7 @@ test("build, specification, codebase and plan are separate navigation groups", a
   assert.match(html, /href="\?view=run"[^]*?icon--execution nav-icon" data-lucide="play"/);
   assert.doesNotMatch(html, /icon--home/);
   assert.match(html, /&lt;Test project&gt;/);
-  assert.match(html, /Full build/);
-  data.scope.is_scoped = true;
-  assert.match(shell(data, "home", "", ""), /build-badge-partial/);
+  assert.doesNotMatch(html, /scope-badge|build-badge/);
 });
 
 test("catalogs restore contextual browsing, overview charts and escaped item details", async () => {

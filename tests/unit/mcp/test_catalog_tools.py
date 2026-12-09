@@ -253,12 +253,12 @@ async def test_describe_feature_rejects_unknown_feature(
 
 
 @pytest.mark.anyio
-async def test_describe_build_reports_saved_scope(state: mcp_state.ServerState) -> None:
-    """describe_build reports the scope declared by the validated bundle."""
+async def test_describe_build_reports_version(state: mcp_state.ServerState) -> None:
+    """describe_build reports the producer version for the validated bundle."""
     payload = await _call(state, "describe_build")
-    assert payload["scope"] == "all features"
-    assert payload["features"] is None
     assert payload["uptimely_version"]
+    assert "scope" not in payload
+    assert "features" not in payload
 
 
 @pytest.mark.anyio
@@ -274,10 +274,9 @@ async def test_execute_build_runs_the_saved_plan_without_compiling(
     )
     payload = await _call(state, "execute_build", {"max_rows": 3})
     assert payload["status"] == "ok"
-    assert payload["features"] is None
     assert payload["datasets"] == []
     assert payload["output_summary_available"] is False
-    assert (await _call(state, "reload_build"))["features"] is None
+    assert "features" not in await _call(state, "reload_build")
 
 
 @pytest.mark.anyio
@@ -292,11 +291,11 @@ async def test_execute_build_rejects_nonpositive_row_limit(
 
 @pytest.mark.anyio
 async def test_reload_build(state: mcp_state.ServerState) -> None:
-    """reload_build refreshes the bundle, source model, and recorded scope."""
+    """reload_build refreshes the bundle and source model."""
     payload = await _call(state, "reload_build")
-    assert payload["scope"] == "all features"
-    assert payload["features"] is None
     assert payload["spec"].endswith("artifacts/build/spec.json")
+    assert "scope" not in payload
+    assert "features" not in payload
     assert payload["profiles"] == [
         "constants",
         "pump",
@@ -358,7 +357,7 @@ async def test_describe_spec_counts_all_declarations(state: mcp_state.ServerStat
 
 
 @pytest.mark.anyio
-async def test_list_operators_reports_bindings_and_scope(state: mcp_state.ServerState) -> None:
+async def test_list_operators_reports_bindings(state: mcp_state.ServerState) -> None:
     payload = await _call(state, "list_operators")
     operator_id = _operator_id_for_output(state, "pump_telemetry", "pump_health_score")
     operator = next(
@@ -379,5 +378,4 @@ async def test_list_operators_reports_bindings_and_scope(state: mcp_state.Server
         "output_features": ["pump_health_score"],
         "execution_form": "compute",
         "declared_returns": "dataframe",
-        "in_saved_scope": True,
     }

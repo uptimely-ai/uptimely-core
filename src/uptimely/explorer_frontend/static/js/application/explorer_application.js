@@ -22,7 +22,7 @@ export async function loadExplorerData(configuration, fetchData, view) {
   const overview = parts.build;
   const spec = parts.spec;
   if (!overview || !overview.project || !overview.build
-      || !overview.scope || !spec?.catalogs?.configuration || !spec.catalogs.summary || !spec.graphs
+      || !spec?.catalogs?.configuration || !spec.catalogs.summary || !spec.graphs
       || (sections.includes("plan") && (!parts.plan?.plan || !parts.plan.graphs || !Array.isArray(parts.plan.stages)
         || !Array.isArray(parts.plan.animation?.stages)))
       || (sections.includes("code") && (!parts.code?.functions || !parts.code.function_groups))

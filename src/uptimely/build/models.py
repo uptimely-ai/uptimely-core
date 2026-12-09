@@ -9,13 +9,12 @@ import typing
 
 import pydantic
 
-from uptimely.build import features as build_features
 from uptimely.codebase import packaging
 from uptimely.inspector import models as inspection_models
 from uptimely.plan import models as plan_models
 from uptimely.spec import model as spec_models
 
-BUILD_VERSION = 8
+BUILD_VERSION = 9
 
 
 class BuildArtifactPaths(pydantic.BaseModel):
@@ -98,7 +97,6 @@ class BuildManifest(pydantic.BaseModel):
 
     build_version: int
     uptimely_version: str
-    features: list[str] | None
     artifacts: BuildArtifactPaths
     spec_source: str | None = pydantic.Field(default=None, min_length=1)
     built_at: str | None = None
@@ -120,14 +118,6 @@ class BuildManifest(pydantic.BaseModel):
         if not value.strip():
             raise ValueError("uptimely_version must be nonempty")
         return value
-
-    @pydantic.field_validator("features", mode="before")
-    @classmethod
-    def normalize_features(cls, value: object) -> object:
-        """Normalize scope metadata retained in saved build manifests."""
-        if value is not None and not isinstance(value, list):
-            raise ValueError("features must be null or a nonempty list of feature names")
-        return build_features.normalize_manifest_features(value)
 
 
 @dataclasses.dataclass(frozen=True)

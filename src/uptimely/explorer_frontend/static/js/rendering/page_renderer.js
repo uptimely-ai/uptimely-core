@@ -7,8 +7,6 @@ import { UNASSIGNED_DATASET } from "../lineage/lineage_config.js";
 export function dashboard(data, { run = null, test = null } = {}) {
   const summary = data.catalogs.summary;
   const build = data.build || {};
-  const featureScope = build.features?.length
-    ? `<p>Selected features: ${escape(build.features.join(", "))}</p>` : "";
   const testCounts = (test?.cases || []).reduce((counts, item) => {
     counts[item.status] = (counts[item.status] || 0) + 1;
     return counts;
@@ -99,7 +97,6 @@ export function dashboard(data, { run = null, test = null } = {}) {
         <div class="dashboard-result-heading"><div class="dashboard-result-title">
           <h2>Build</h2>${latest(build.built_at)}</div>
           ${statusIndicator("Succeeded", "green")}</div>
-        ${featureScope}
         ${statistics(buildMetrics, "Compiled project counts")}
         ${details("build", [
           ["Uptimely version", build.uptimely_version || "—"],
@@ -180,7 +177,7 @@ export function lineage(data, topology) {
   const key = topology ? "invocation-lineage" : "feature-lineage";
   const panelId = topology ? "invocation-node-details" : "node-details";
   const graphData = topology
-    ? { ...data.graphs.invocation_lineage, is_scoped: data.scope?.is_scoped === true }
+    ? data.graphs.invocation_lineage
     : data.graphs.feature_lineage;
   const style = topology ? data.graphs.invocation_style : data.graphs.feature_style;
   const profileCount = new Set(graphData.nodes.filter(node => !node.is_operator)

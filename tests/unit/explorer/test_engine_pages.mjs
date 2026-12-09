@@ -33,7 +33,7 @@ const preview = {
 test("test info formats timestamps and summarizes outcomes in one status bar", async () => {
   const report = {
     status: "failed", version: 1, started_at: "2026-11-25T00:00:00Z", finished_at: "2026-11-25T00:01:02Z",
-    build: { fingerprint: "build-1", manifest: { features: ["temperature"] } },
+    build: { fingerprint: "build-1", manifest: {} },
     cases: [
       { profile: "first", operator: "aggregate", case: "good", status: "passed",
         data: { inputs: { dataset: [{ value: "<unsafe>" }] }, expected: { return: [{ value: 1 }] } },
@@ -47,7 +47,6 @@ test("test info formats timestamps and summarizes outcomes in one status bar", a
   const info = testInfoPage(report).content;
   assert.match(info, /<span>Test info<\/span>/);
   assert.match(info, /build-1/);
-  assert.match(info, /temperature/);
   assert.match(info, /<section class="engine-outcome-group" aria-label="Test case results">\s*<h2 class="ui-section-title">Summary<\/h2>\s*<div class="engine-outcome-summary">/);
   assert.match(info, /<span>Total cases<\/span><strong>3<\/strong>/);
   assert.match(info, /class="engine-outcome-progress" role="img" aria-label="1 passed, 1 failed, 1 error"/);
@@ -62,7 +61,8 @@ test("test info formats timestamps and summarizes outcomes in one status bar", a
   assert.match(timeline, /class="engine-timeline-label">Started<\/span><time datetime="[^"]+">\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}<\/time>/);
   assert.match(timeline, /class="engine-timeline-duration">[\s\S]*?<span>Duration<\/span><strong>62\.000 s<\/strong>/);
   assert.match(timeline, /class="engine-timeline-label">Finished<\/span><time datetime="[^"]+">\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}<\/time>/);
-  assert.match(info, /<section class="engine-details" aria-label="Details">\s*<h2 class="ui-section-title">Details<\/h2>\s*<dl class="engine-fields">[\s\S]*?Report version[\s\S]*?Build fingerprint[\s\S]*?Built feature scope[\s\S]*?<\/dl>\s*<\/section>/);
+  assert.match(info, /<section class="engine-details" aria-label="Details">\s*<h2 class="ui-section-title">Details<\/h2>\s*<dl class="engine-fields">[\s\S]*?Report version[\s\S]*?Build fingerprint[\s\S]*?<\/dl>\s*<\/section>/);
+  assert.doesNotMatch(info, /Built feature scope/);
   assert.doesNotMatch(info, /<dt>Status<\/dt>|<dt>Passed<\/dt>|<dt>Failed<\/dt>|<dt>Errors<\/dt>/);
   const engineCss = await readFile(new URL("../css/engine.css", root), "utf8");
   assert.match(engineCss, /\.engine-outcome-group\s*\{[^}]*margin:\s*20px 0 16px/);
@@ -76,7 +76,7 @@ test("test info formats timestamps and summarizes outcomes in one status bar", a
 test("test pages group cases by operator within each selectable profile", () => {
   const report = {
     status: "failed", version: 1, started_at: "2026-11-25T00:00:00Z", finished_at: null,
-    build: { fingerprint: "build-1", manifest: { features: ["temperature"] } },
+    build: { fingerprint: "build-1", manifest: {} },
     cases: [
       { profile: "first", operator: "aggregate", case: "good", status: "passed",
         data: { inputs: { dataset: [{ value: "<unsafe>" }] }, expected: { return: [{ value: 1 }] } },
@@ -442,7 +442,7 @@ test("run overview visualizes invocation outcomes, timing and run details", () =
     runtime_validation: true,
     preview_rows: 10,
     run_id: "run-1",
-    build: { fingerprint: "fingerprint", manifest: { features: null } },
+    build: { fingerprint: "fingerprint", manifest: {} },
     invocations: {
       "invocation:merge:join:data:source": {
         status: "failed", duration_seconds: 0.2, error: "Merge failed",
@@ -471,7 +471,8 @@ test("run overview visualizes invocation outcomes, timing and run details", () =
   assert.match(content, /engine-outcome-progress-failed/);
   assert.match(content, /engine-outcome-legend-skipped" aria-hidden="true"><\/i>Skipped<\/span>\s*<strong>0<\/strong>/);
   assert.match(content, /<section class="engine-timing">\s*<h2 class="ui-section-title">Timeline<\/h2>[\s\S]*?class="engine-timeline-label">Started<\/span><time datetime="[^"]+">\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}<\/time>[\s\S]*?Duration<\/span><strong>1\.000 s<\/strong>[\s\S]*?class="engine-timeline-label">Finished<\/span><time datetime="[^"]+">\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}<\/time>/);
-  assert.match(content, /<section class="engine-details" aria-label="Details">\s*<h2 class="ui-section-title">Details<\/h2>[\s\S]*?Uptimely version[\s\S]*?Runtime validation[\s\S]*?Run ID[\s\S]*?Build fingerprint[\s\S]*?Built feature scope/);
+  assert.match(content, /<section class="engine-details" aria-label="Details">\s*<h2 class="ui-section-title">Details<\/h2>[\s\S]*?Uptimely version[\s\S]*?Runtime validation[\s\S]*?Run ID[\s\S]*?Build fingerprint/);
+  assert.doesNotMatch(content, /Built feature scope/);
   assert.doesNotMatch(content, /<dt>Status<\/dt>|<dt>Started<\/dt>|<dt>Finished<\/dt>|<dt>Duration<\/dt>/);
   assert.match(content, /Invocation outcomes/);
   assert.match(content, /data-phase="compute" data-status="succeeded"/);

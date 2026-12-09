@@ -34,7 +34,7 @@ test("nested static exports navigate run pages without contacting live APIs", as
   const snapshot = {
     run: {
       run_id: "static-demo", status: "succeeded", duration_seconds: 0.1,
-      build: { fingerprint: "demo", manifest: { features: null } },
+      build: { fingerprint: "demo", manifest: {} },
       profiles: { readings: {} },
     },
     logs: [{ level: "debug", logger: "demo", message: "Saved debug event", timestamp: "" }],

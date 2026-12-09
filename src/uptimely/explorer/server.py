@@ -64,7 +64,6 @@ def serve_explorer(
     project_root: pathlib.Path,
     host: str = "127.0.0.1",
     port: int = 8001,
-    scope: str = "all features",
 ) -> None:
     """Serve the packaged Explorer frontend for local preview.
 
@@ -72,7 +71,6 @@ def serve_explorer(
         project_root: Project directory containing the generated build.
         host: Address to bind; defaults to localhost.
         port: TCP port; defaults to 8001. Zero selects an available port.
-        scope: Human-readable scope of the saved execution plan.
 
     Raises:
         NotADirectoryError: The project root does not exist or is not a directory.
@@ -86,18 +84,13 @@ def serve_explorer(
     app = create_app(project_root)
     if port:
         logger.info(
-            "Serving analytics explorer from %s at http://%s:%d/ (build scope: %s; Ctrl+C to stop)",
+            "Serving analytics explorer from %s at http://%s:%d/ (Ctrl+C to stop)",
             project_root.resolve(),
             host,
             port,
-            scope,
         )
     else:
-        logger.info(
-            "Serving analytics explorer from %s (build scope: %s; Ctrl+C to stop)",
-            project_root.resolve(),
-            scope,
-        )
+        logger.info("Serving analytics explorer from %s (Ctrl+C to stop)", project_root.resolve())
     try:
         uvicorn.run(app, host=host, port=port)
     except KeyboardInterrupt:

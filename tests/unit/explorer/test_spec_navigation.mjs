@@ -30,7 +30,7 @@ const {
 const { dashboard, lineage, planInfo } = await import(pages);
 
 test("Build info uses the Gantt chart icon in navigation and has its own page title", () => {
-  const markup = shell({ project: {}, scope: {} }, "build", "", "");
+  const markup = shell({ project: {} }, "build", "", "");
   assert.match(markup, /href="\?view=build"[^>]*>[\s\S]*?data-lucide="gantt-chart"[\s\S]*?Build/);
   const content = planInfo({
     plan: {
@@ -980,7 +980,7 @@ test("dashboard shows build, test and run summaries without an analytics journey
     project: { name: "Example", spec_version: 3 },
     build: {
       built_at: "2026-11-25T09:00:00+03:00",
-      build_version: 6, uptimely_version: "0.12.0", features: null,
+      build_version: 9, uptimely_version: "0.12.0",
       spec_source: "spec.spec:spec", code_language: "python",
     },
     catalogs: { summary: {} }, plan: { invocation_count: 2, stage_count: 1 },
@@ -1044,16 +1044,16 @@ test("topology controls use topology labels while retaining graph hooks", () => 
   assert.match(context, /id="show-full-lineage"[^>]*><i data-lucide="route" aria-hidden="true"><\/i><\/button>/);
 });
 
-test("Dataset endpoint wording and graph payload honor scoped builds", () => {
+test("Dataset endpoint wording preserves scoped graph state", () => {
   for (const scoped of [false, true]) {
-    const data = { scope: { is_scoped: scoped }, graphs: {
-      invocation_lineage: { nodes: [], links: [] }, invocation_style: {},
+    const data = { graphs: {
+      invocation_lineage: { nodes: [], links: [], is_scoped: scoped }, invocation_style: {},
     } };
     const { context, content } = lineage(data, true);
     assert.doesNotMatch(context, /Invocation flow/);
     const payload = JSON.parse(content.match(/id="graph-data"[^>]*>(.*?)<\/script>/)[1]);
     assert.equal(payload.is_scoped, scoped);
-    assert.deepEqual(data.graphs.invocation_lineage, { nodes: [], links: [] });
+    assert.deepEqual(data.graphs.invocation_lineage, { nodes: [], links: [], is_scoped: scoped });
   }
 });
 
@@ -1273,13 +1273,13 @@ test("expandable panels use shared card-style disclosures", async () => {
 });
 
 test("Spec navigation no longer links to the removed overview", () => {
-  const markup = shell({ project: {}, scope: {} }, "features", "", "");
+  const markup = shell({ project: {} }, "features", "", "");
   assert.doesNotMatch(markup, /href="\?view=spec"/);
   assert.match(markup, /aria-label="Profiles" title="Profiles" href="\?view=profiles"/);
 });
 
 test("main menu sections have headings and separator styling", async () => {
-  const markup = shell({ project: {}, scope: {} }, "build", "", "");
+  const markup = shell({ project: {} }, "build", "", "");
   for (const [key, title] of [
     ["build", "Build"], ["spec", "Specification"], ["codebase", "Codebase"],
     ["plan", "Plan"], ["test", "Test"], ["execution", "Execution"],
@@ -1302,7 +1302,7 @@ test("desktop context menu scrolls its links without an outer scrollbar", async 
 });
 
 test("main menu preserves link order and marks only the current page active", () => {
-  const markup = shell({ project: {}, scope: {} }, "preview", "", "");
+  const markup = shell({ project: {} }, "preview", "", "");
   const groups = [...markup.matchAll(/<section class="site-nav-group"[^>]*>([\s\S]*?)<\/section>/g)];
   const routes = groups.map(([, content]) => [...content.matchAll(/href="\?view=([^"]+)"/g)]
     .map(([, route]) => route));

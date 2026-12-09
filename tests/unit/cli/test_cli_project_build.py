@@ -108,8 +108,6 @@ def test_project_build_examples(
         assert result.out.endswith(
             f"Build files created to {root / application.BUILD_OUTPUT_DIR}\n"
         )
-        assert "| Build   | Build scope" in result.out
-        assert "| all features" in result.out
         assert str(root / "spec") in result.out
     else:
         assert result.out == (
@@ -119,7 +117,6 @@ def test_project_build_examples(
             f"Build files created to {root / application.BUILD_OUTPUT_DIR}\n"
         )
     bundle = application.load_build_bundle(root)
-    assert bundle.manifest.features is None
     assert spec.load_spec(bundle.spec_path).profiles
     assert bundle.execution_plan.invocations
     assert set(bundle_files(root)) == {
@@ -237,7 +234,6 @@ def test_installed_console_script_builds_example(tmp_path: pathlib.Path) -> None
         f"Build files created to {root / application.BUILD_OUTPUT_DIR}\n"
     )
     bundle = application.load_build_bundle(root)
-    assert bundle.manifest.features is None
     assert spec.load_spec(bundle.spec_path).profiles
     assert bundle.execution_plan.invocations
     assert (root / application.BUILD_INSPECTION_FILE).is_file()
@@ -495,7 +491,6 @@ def test_project_build_debug_summary(
         ["Section", "Detail", "Value"],
         ["Build", "Duration", "1.234 s"],
         ["Build", "Output folder", str(bundle.root)],
-        ["Build", "Build scope", "all features"],
         ["Spec", "Spec source", str(source)],
         ["Spec", "Number of functions", str(len(definition.functions))],
         ["Spec", "Number of profiles", str(len(profiles))],
@@ -588,7 +583,6 @@ def test_project_build_compiles_complete_plan(tmp_path: pathlib.Path) -> None:
 
     bundle = project_build.build(root)
 
-    assert bundle.manifest.features is None
     plan_invocations = bundle.execution_plan.invocations
     sinks = [invocation for invocation in plan_invocations if invocation.semantics.is_sink]
     assert sinks

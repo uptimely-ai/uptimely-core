@@ -268,7 +268,6 @@ class ProjectBuilder:
             manifest = models.BuildManifest(
                 build_version=models.BUILD_VERSION,
                 uptimely_version=importlib.metadata.version("uptimely-core"),
-                features=None,
                 spec_source=spec_source,
                 built_at=datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
                 artifacts=models.BuildArtifactPaths(

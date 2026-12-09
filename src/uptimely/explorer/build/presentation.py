@@ -25,7 +25,6 @@ class ExplorerBuildData(typing.TypedDict):
     built_at: str | None
     build_version: int
     uptimely_version: str | None
-    features: list[str] | None
     spec_source: str | None
     code_language: str | None
 
@@ -52,23 +51,14 @@ def build_overview(
     manifest: build_models.BuildManifest,
 ) -> dict[str, object]:
     """Prepare project and build provenance from the saved build."""
-    selected = manifest.features
     return {
         "project": {"name": spec_definition.name, "spec_version": spec_definition.spec_version},
         "build": {
             "built_at": manifest.built_at,
             "build_version": manifest.build_version,
             "uptimely_version": manifest.uptimely_version,
-            "features": selected,
             "spec_source": manifest.spec_source,
             "code_language": manifest.artifacts.code.language,
-        },
-        "scope": {
-            "label": (
-                "all features" if selected is None else f"selected features: {', '.join(selected)}"
-            ),
-            "features": selected,
-            "is_scoped": selected is not None,
         },
     }
 

@@ -97,13 +97,9 @@ def _log_build_details(
     """Log build details and full-spec counts alongside the compiled plan."""
     definition = bundle.spec_definition
     spec_source = bundle.manifest.spec_source or str(bundle.spec_path)
-    scope = (
-        "all features" if bundle.manifest.features is None else ", ".join(bundle.manifest.features)
-    )
     rows = [
         ("Build", "Duration", f"{duration:.3f} s"),
         ("Build", "Output folder", str(bundle.root)),
-        ("Build", "Build scope", scope),
         ("Spec", "Spec source", spec_source),
         ("Spec", "Number of functions", str(len(definition.functions))),
         ("Spec", "Number of profiles", str(len(definition.profiles))),

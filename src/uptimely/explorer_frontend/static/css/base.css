@@ -37,10 +37,6 @@ body { margin: 0; background: var(--color-background); color: var(--color-text);
   padding: 0; border: 1px solid var(--color-border); border-radius: 8px;
   background: var(--color-surface); color: var(--color-text); cursor: pointer; }
 .mobile-nav-toggle .nav-icon { width: 20px; height: 20px; }
-.build-badge { align-self: stretch; padding: 4px 10px; border: 1px solid var(--color-border);
-  border-radius: 6px; background: transparent; color: var(--color-muted);
-  font: 11px var(--font-mono); text-align: center; white-space: nowrap; }
-.build-badge-partial { border-color: #92400e; background: #451a03; color: #fde68a; }
 .ui-button { padding: 8px 12px; border: 1px solid var(--color-border); border-radius: 8px;
   background: var(--color-surface); color: var(--color-text); font: inherit; cursor: pointer; }
 .ui-button:hover { border-color: var(--color-muted); }
@@ -211,7 +207,6 @@ html.with-navigation body:has(.site-menus > .site-context) .site-content { grid-
   .site-nav.labels-hidden .site-nav-heading,
   .site-context.is-collapsed .site-nav-heading { justify-content: center; }
   .site-nav.labels-hidden a span,
-  .site-nav.labels-hidden .build-badge,
   .site-nav.labels-hidden .icon--collapse-navigation { display: none; }
   .site-nav.labels-hidden .icon--expand-navigation { display: block; }
   .site-nav.labels-hidden .site-product { display: none; }
@@ -224,7 +219,7 @@ html.with-navigation body:has(.site-menus > .site-context) .site-content { grid-
   html.with-navigation { --site-topbar-height: calc(56px + var(--mobile-context-height, 0px)); }
   html.with-navigation body { display: block; }
   html.with-navigation .site-topbar { display: flex; height: 56px; }
-  .site-nav-context, .nav-label-toggle, .build-badge { display: none; }
+  .site-nav-context, .nav-label-toggle { display: none; }
   .site-menus > .site-nav, .site-menus > .site-context {
     position: fixed; width: 100%; height: auto; box-sizing: border-box;
     display: none; padding: 12px; border-right: 0; background: var(--color-surface); }

@@ -29,8 +29,8 @@ def test_build_sections_return_json_structures(
 
     datetime.datetime.fromisoformat(overview["build"]["built_at"])
     assert overview["project"]["name"] == bundle.spec_definition.name
-    assert overview["scope"]["features"] is None
-    assert not overview["scope"]["is_scoped"]
+    assert "scope" not in overview
+    assert "features" not in overview["build"]
     assert data["catalogs"]["configuration"]
     assert data["catalogs"]["binding_contracts"] == {
         name: json.loads(json.dumps(dataclasses.asdict(contract)))
