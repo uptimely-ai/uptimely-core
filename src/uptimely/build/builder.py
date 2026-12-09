@@ -28,7 +28,6 @@ from uptimely.project import spec_source as project_spec_source
 from uptimely.spec import validation as spec_validation
 
 from . import bundle, errors, locking, models
-from . import features as feature_selection
 
 _SPEC_PROCESSING_ERRORS = (
     OSError,
@@ -66,7 +65,6 @@ class ProjectBuilder:
         *,
         json_spec: project_spec_source.JsonSourceInput = None,
         yaml_spec: project_spec_source.YamlSourceInput = None,
-        features: feature_selection.FeatureSelection = None,
         code: project_config.CodeSettings | None = None,
     ) -> models.BuildBundle:
         """Build and publish a Spec, execution plan, and inspection.
@@ -76,7 +74,6 @@ class ProjectBuilder:
                 unless absolute.
             yaml_spec: Optional YAML file or directory, relative to the project root
                 unless absolute.
-            features: Optional output features to compile with their dependencies.
             code: Project code settings. If absent, the language comes from the
                 packager or defaults to Python, the runtime definition is discovered,
                 and the source path defaults to ``src``.
@@ -88,10 +85,6 @@ class ProjectBuilder:
             BuildLockError: Another builder or active bundle reader holds the lock.
             ProjectBuildError: Loading, compilation, generation, or publication fails.
         """
-        try:
-            selected_features = feature_selection.normalize_features(features)
-        except (ValueError, TypeError) as error:
-            raise errors.ProjectBuildError("feature selection", str(error)) from error
         try:
             spec_source = project_spec_source.SpecSourceResolver(self.root).resolve(
                 json_spec=json_spec, yaml_spec=yaml_spec
@@ -125,7 +118,6 @@ class ProjectBuilder:
                 )
                 execution_plan = self._compile_plan(
                     spec_definition,
-                    selected_features,
                     signatures,
                     validate_spec=False,
                 )
@@ -143,7 +135,6 @@ class ProjectBuilder:
                 )
                 self._validate_staged_bundle(
                     staging_root,
-                    selected_features,
                     spec_source.display_name,
                     code_artifacts,
                     runtime_type,
@@ -216,7 +207,6 @@ class ProjectBuilder:
     @staticmethod
     def _compile_plan(
         spec_definition: spec.Spec,
-        selected_features: list[str] | None,
         signatures: dict[str, entrypoint.Signature] | None = None,
         validate_spec: bool = True,
     ) -> compiler.ExecutionPlan:
@@ -224,7 +214,6 @@ class ProjectBuilder:
         try:
             return compiler.Compiler().compile(
                 spec_definition,
-                features=selected_features,
                 signatures=signatures,
                 validate_spec=validate_spec,
             )
@@ -258,7 +247,6 @@ class ProjectBuilder:
     def _validate_staged_bundle(
         self,
         staging_root: pathlib.Path,
-        selected_features: list[str] | None,
         spec_source: str,
         code_artifacts: packaging.StagedCode,
         runtime_type: str | None,
@@ -280,7 +268,7 @@ class ProjectBuilder:
             manifest = models.BuildManifest(
                 build_version=models.BUILD_VERSION,
                 uptimely_version=importlib.metadata.version("uptimely-core"),
-                features=selected_features,
+                features=None,
                 spec_source=spec_source,
                 built_at=datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
                 artifacts=models.BuildArtifactPaths(
@@ -332,7 +320,6 @@ class ProjectBuilder:
 def build(
     project_root: str | pathlib.Path = defaults.DEFAULT_PROJECT_ROOT,
     json_spec: project_spec_source.JsonSourceInput = None,
-    features: feature_selection.FeatureSelection = None,
     *,
     code: project_config.CodeSettings | None = None,
     yaml_spec: project_spec_source.YamlSourceInput = None,
@@ -345,7 +332,6 @@ def build(
             unless absolute.
         yaml_spec: Optional YAML file or directory, relative to the project root
             unless absolute.
-        features: Optional output features to compile with their dependencies.
         code: Project code settings. If absent, the language comes from the
             packager or defaults to Python, the runtime definition is discovered,
             and the source path defaults to ``src``.
@@ -360,6 +346,5 @@ def build(
     return ProjectBuilder(project_root).build(
         json_spec=json_spec,
         yaml_spec=yaml_spec,
-        features=features,
         code=code,
     )

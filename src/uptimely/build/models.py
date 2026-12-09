@@ -9,7 +9,7 @@ import typing
 
 import pydantic
 
-from uptimely.build import features
+from uptimely.build import features as build_features
 from uptimely.codebase import packaging
 from uptimely.inspector import models as inspection_models
 from uptimely.plan import models as plan_models
@@ -124,10 +124,10 @@ class BuildManifest(pydantic.BaseModel):
     @pydantic.field_validator("features", mode="before")
     @classmethod
     def normalize_features(cls, value: object) -> object:
-        """Represent all features as null and normalize explicit selections."""
+        """Normalize scope metadata retained in saved build manifests."""
         if value is not None and not isinstance(value, list):
             raise ValueError("features must be null or a nonempty list of feature names")
-        return features.normalize_features(value)
+        return build_features.normalize_manifest_features(value)
 
 
 @dataclasses.dataclass(frozen=True)

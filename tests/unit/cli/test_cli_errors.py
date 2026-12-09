@@ -23,11 +23,9 @@ def invoke(monkeypatch: pytest.MonkeyPatch, *arguments: str) -> None:
 
 def _copy_pump_project(
     tmp_path: pathlib.Path,
-    monkeypatch: pytest.MonkeyPatch,
-    features: tuple[str, ...] | None = None,
 ) -> pathlib.Path:
     project_root = tmp_path / "project"
-    example_support.copy_example_project(project_root, features=features)
+    example_support.copy_example_project(project_root)
     (project_root.parent / "__init__.py").write_text("", encoding="utf-8")
     return project_root
 
@@ -168,7 +166,7 @@ def test_engine_operation_failures_are_reported(
 ) -> None:
     config = tmp_path / "config.toml"
     config.write_text("[params]\n", encoding="utf-8")
-    project_root = _copy_pump_project(tmp_path, monkeypatch, features=("health_signal_normalized",))
+    project_root = _copy_pump_project(tmp_path)
     with pytest.raises(SystemExit) as error:
         invoke(
             monkeypatch,

@@ -20,7 +20,7 @@ def example_projects() -> pathlib.Path:
 
 @pytest.fixture
 def example_bundle_factory(example_projects: pathlib.Path) -> examples.BundleFactory:
-    """Load a fresh spec and plan on each call, including scoped examples."""
+    """Load a fresh spec and complete plan on each call."""
     return examples.example_bundle
 
 
@@ -32,7 +32,7 @@ def pump_bundle(example_bundle_factory: examples.BundleFactory) -> application.B
 
 @pytest.fixture
 def example_project_factory(example_projects: pathlib.Path) -> examples.ProjectFactory:
-    """Copy prepared example builds into paths owned by the requesting test."""
+    """Copy the prepared complete example build into a test-owned path."""
     return examples.copy_example_project
 
 

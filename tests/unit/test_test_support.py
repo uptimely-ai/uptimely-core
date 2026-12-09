@@ -49,16 +49,14 @@ def test_pump_bundle_is_reused_within_test_and_not_shared_with_factory_results(
     assert "test_only" not in independent.execution_plan.invocations[0].arguments
 
 
-@pytest.mark.parametrize("features", [None, ("health_signal_normalized",)])
 def test_example_factories_return_independent_bundles_and_project_copies(
     tmp_path: pathlib.Path,
-    features: tuple[str, ...] | None,
     example_bundle_factory: example_support.BundleFactory,
     example_project_factory: example_support.ProjectFactory,
 ) -> None:
-    first = example_bundle_factory(features=features)
-    second = example_bundle_factory(features=features)
-    copied_root = example_project_factory(tmp_path / "copied project", features=features)
+    first = example_bundle_factory()
+    second = example_bundle_factory()
+    copied_root = example_project_factory(tmp_path / "copied project")
     copied = application.load_build_bundle(copied_root)
     copied.spec_path.write_text("test-only change", encoding="utf-8")
     first.spec_definition.name = "Changed bundle"
@@ -67,7 +65,7 @@ def test_example_factories_return_independent_bundles_and_project_copies(
     assert second.spec_definition.name != first.spec_definition.name
     assert "test_only" not in second.execution_plan.invocations[0].arguments
     assert spec.load_spec(second.spec_path).name == second.spec_definition.name
-    assert copied.manifest.features == (list(features) if features is not None else None)
+    assert copied.manifest.features is None
 
 
 def test_example_setup_reuses_artifacts_without_building_or_compiling(
@@ -121,37 +119,6 @@ def test_example_project_copy_excludes_mutable_run_artifacts(
     } == {"build"}
     copied = application.load_build_bundle(copied_root)
     assert copied.manifest == application.load_build_bundle(source).manifest
-
-
-def test_scoped_example_is_built_once_for_multiple_consumers(
-    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch, example_projects: pathlib.Path
-) -> None:
-    features = ("bearing_temperature_max",)
-    original_build = application.build
-    build_calls = 0
-
-    def build(
-        project_root: pathlib.Path,
-        *,
-        json_spec: pathlib.Path,
-        features: tuple[str, ...],
-        code: project_config.CodeSettings,
-    ) -> application.BuildBundle:
-        nonlocal build_calls
-        build_calls += 1
-        return original_build(project_root, json_spec=json_spec, features=features, code=code)
-
-    monkeypatch.setattr(application, "build", build)
-
-    first = example_support.example_bundle(features=features)
-    second = example_support.example_bundle(features=features)
-    copied_root = example_support.copy_example_project(
-        tmp_path / "scoped project", features=features
-    )
-
-    assert build_calls == 1
-    assert first.execution_plan is not second.execution_plan
-    assert application.load_build_bundle(copied_root).manifest.features == list(features)
 
 
 def test_shared_examples_are_built_once_under_concurrent_requests(

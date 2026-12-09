@@ -581,19 +581,14 @@ def test_project_build_keeps_warnings_visible(
     )
 
 
-def test_scoped_build_normalizes_features_and_includes_dataset_sink(
-    tmp_path: pathlib.Path,
-) -> None:
+def test_project_build_compiles_complete_plan(tmp_path: pathlib.Path) -> None:
     root = tmp_path / "project"
     source = copy_project_spec(root)
     source_spec = spec.load_spec(source)
 
-    bundle = project_build.build(
-        root,
-        features=["pump_health_score", "pump_health_score"],
-    )
+    bundle = project_build.build(root)
 
-    assert bundle.manifest.features == ["pump_health_score"]
+    assert bundle.manifest.features is None
     plan_invocations = bundle.execution_plan.invocations
     sinks = [invocation for invocation in plan_invocations if invocation.semantics.is_sink]
     assert sinks
@@ -606,9 +601,7 @@ def test_scoped_build_normalizes_features_and_includes_dataset_sink(
     for sink in sinks:
         assert set(sink.semantics.input_features) <= produced_features | dimensions
     full_plan = example_support.example_bundle().execution_plan
-    assert len(bundle.execution_plan.invocations) <= len(full_plan.invocations)
+    assert len(bundle.execution_plan.invocations) == len(full_plan.invocations)
     assert len({invocation.id for invocation in bundle.execution_plan.invocations}) == len(
         bundle.execution_plan.invocations
     )
-    full_bundle = project_build.build(root)
-    assert full_bundle.manifest.features is None
