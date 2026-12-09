@@ -75,7 +75,7 @@ automation, pytest, and Explorer.
 | Add the `uptimely test` command | No | Follow project-root, configuration, and logging conventions. Default to interface fixtures and support build, profile/operator/case filters, and explicit external-I/O opt-in. |
 | Define test command exit behavior | No | Require a valid saved build. Return 0 for successful nonempty runs, 1 for assertion/user-function failures, and 2 for invalid setup or no selected cases. |
 | Verify and document test invocation | No | Test the installed CLI and example project. Document the public Python runner. |
-| Save normalized suites and provenance | No | Atomically write `artifacts/tests/test.json` with normalized suite data, source provenance, run ID, UTC timestamps, and build identity/scope. |
+| Save normalized suites and provenance | No | Atomically write `artifacts/tests/test.json` with normalized suite data, source provenance, run ID, UTC timestamps, and build identity. |
 | Save case outcomes and diagnostics | No | Record case/assertion counts, statuses, durations, bounded differences, and preparation diagnostics. Mark interrupted runs incomplete and retain available failures. |
 | Prevent unsafe fallback reports | No | Never write success-shaped fallback reports. Exclude secrets and unrestricted actual datasets. |
 
@@ -89,7 +89,7 @@ Report selected and executed test coverage against the saved build.
 |---|---|---|
 | Define saved-build coverage denominators | No | Count profiles, operators, compute/merge bindings, and output features against identified saved-build denominators. |
 | Report coverage states and uncovered resources | No | Distinguish declared, selected, executed, and passing coverage. Preserve denominators under filters and list uncovered IDs. |
-| Explain coverage scope and verify reports | No | Explain scoped builds, excluded side-effecting operators, and how Spec coverage differs from Python statement coverage. Verify report content, exit codes, failures, and case/assertion totals. |
+| Explain coverage scope and verify reports | No | Explain test filters, excluded side-effecting operators, and how Spec coverage differs from Python statement coverage. Verify report content, exit codes, failures, and case/assertion totals. |
 
 ## Work package: Parallel fixture cases
 
