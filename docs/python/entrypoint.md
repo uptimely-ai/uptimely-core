@@ -3,9 +3,10 @@
 An entrypoint identifies a function with `"module.path:function_name"`.
 The function can come from bundled project source or an installed package.
 Its dependencies must be available in both the build and runtime environments.
-Uptimely inspects function signatures before compilation and loads the function
-when the engine runs. Signature inspection is performed by the independent
-[Binding inspector](inspector.md), not by the compiler.
+During project builds, the [Binding inspector](inspector.md) checks function
+signatures and the engine loads the function when it runs. The compiler does
+not inspect implementations or use their signatures to derive invocation
+semantics.
 
 Define reusable return, argument, and category metadata in the Spec's
 `functions` section. Specs that reference these functions are authored in YAML

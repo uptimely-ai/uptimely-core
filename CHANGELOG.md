@@ -24,6 +24,8 @@ While the version is `0.x`, minor releases may include breaking changes.
   Feature selection remains available for `uptimely feature-graph` inspection.
 - Derive Explorer build views from individual saved artifacts instead of
   publishing `explorer.json`. Static exports contain separate build sections.
+- Derive invocation semantics from Spec declarations instead of inspected
+  callable return annotations.
 - Use `operators` for all executable entries in Spec JSON, matching the
   Python model and YAML authoring terminology.
 - Show dataframe input and output counts instead of semantic function labels in
@@ -45,6 +47,8 @@ While the version is `0.x`, minor releases may include breaking changes.
 - Remove the internal `uptimely.spec.function_contracts` module. Function
   return roles now live in the function model, and Python annotation parsing
   lives in codebase signatures.
+- Remove the `signatures` input to `Compiler.compile`. Callable metadata remains
+  available in inspection artifacts.
 - Remove the `@uptimely.function` decorator and its callable metadata module.
   Declare function contracts and categories in the Spec `functions` section.
 - Mark opaque YAML workflows with `is_workflow: true`. Function categories no

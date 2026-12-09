@@ -59,7 +59,6 @@ class Compiler:
         spec_definition: spec.Spec,
         features: abc.Collection[str] | None = None,
         *,
-        signatures: abc.Mapping[str, entrypoint.Signature] | None = None,
         validate_spec: bool = True,
     ) -> plan.ExecutionPlan:
         """Compile a Spec by creating, selecting, scheduling, and serializing its invocations.
@@ -71,7 +70,6 @@ class Compiler:
         Args:
             spec_definition: The Spec document to compile.
             features: Optional collection of output feature identifiers.
-            signatures: Optional return signatures inspected before compilation.
             validate_spec: Whether to validate the Spec during compilation. If false,
                 the caller must provide an already validated Spec.
 
@@ -79,11 +77,10 @@ class Compiler:
             A portable execution plan for the selected invocation graph.
 
         Raises:
-            ValueError: The Spec, feature selection, or implementation contract is invalid.
+            ValueError: The Spec, feature selection, or entrypoint declaration is invalid.
         """
         if validate_spec:
             spec_validation.validate_spec(spec_definition)
-        signatures = dict(signatures or {})
         graph = self.invocation_graph(spec_definition, features)
 
         logger.debug("Validate dependency graph ordering")
@@ -104,11 +101,6 @@ class Compiler:
             encoder.encode(
                 node.node_id,
                 node.semantics,
-                return_type=(
-                    signatures[node.semantics.function_id].return_annotation_name
-                    if node.semantics.function_id in signatures
-                    else None
-                ),
             )
             for stage in execution_stages
             for node in stage

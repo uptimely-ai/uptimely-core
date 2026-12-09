@@ -56,14 +56,12 @@ def test_project_build_compiles_and_saves_the_plan_once(
         spec_definition: spec.Spec,
         features: abc.Collection[str] | None = None,
         *,
-        signatures: abc.Mapping[str, project_build.entrypoint.Signature] | None = None,
         validate_spec: bool = True,
     ) -> plan_module.ExecutionPlan:
         compiled_plan = original_compile(
             self,
             spec_definition,
             features,
-            signatures=signatures,
             validate_spec=validate_spec,
         )
         compiled.append(compiled_plan)

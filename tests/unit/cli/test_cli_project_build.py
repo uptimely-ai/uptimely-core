@@ -549,7 +549,6 @@ def test_project_build_keeps_warnings_visible(
         spec_definition: spec.Spec,
         features: abc.Collection[str] | None = None,
         *,
-        signatures: abc.Mapping[str, object] | None = None,
         validate_spec: bool = True,
     ) -> plan_module.ExecutionPlan:
         compiler_module.logger.warning("Build warning")
@@ -557,7 +556,6 @@ def test_project_build_keeps_warnings_visible(
             self,
             spec_definition,
             features,
-            signatures=signatures,
             validate_spec=validate_spec,
         )
 

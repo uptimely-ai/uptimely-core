@@ -72,15 +72,12 @@ class InvocationEncoder:
         self,
         invocation_id: str,
         semantics: models.InvocationSemantics,
-        *,
-        return_type: str | None = None,
     ) -> models.Invocation:
         """Encode one scheduled invocation.
 
         Args:
             invocation_id: Identifier assigned by the compiler.
             semantics: Invocation contract derived from the Spec.
-            return_type: Inspected Python return annotation, if available.
 
         Returns:
             A portable invocation with encoded arguments and return name.
@@ -144,7 +141,7 @@ class InvocationEncoder:
             entrypoint=function.entrypoint,
             arguments=arguments,
             returns=result,
-            semantics=semantics.__replace__(return_type=return_type),
+            semantics=semantics,
         )
         if semantics.result == models.InvocationResultKind.TARGET and result is not None:
             self.datasets[profile] = result

@@ -10,7 +10,8 @@ the Engine, and external frameworks can consume.
 2. Run Spec semantic validation.
 3. Inspect enabled function bindings and validate implementation signatures
    against their declarative function templates.
-4. Compile the validated Spec and inspected metadata into an execution plan.
+4. Compile the validated Spec into an execution plan. Save inspected metadata
+   separately.
 5. Package the implementation and publish the build artifacts.
 
 ## Build manifest
@@ -29,8 +30,8 @@ Specs are loaded directly. The build bundle stores the resulting JSON document.
 ## Operator compilation to invocations
 
 The build invokes the compiler after Spec validation and binding inspection.
-The compiler converts operator declarations into physical invocations and does
-not perform implementation inspection.
+The compiler derives invocations from Spec declarations and does not use
+implementation signatures as inputs.
 
 ## Explorer data
 
