@@ -114,8 +114,8 @@ project directory or `--project-root` selects it. If neither is given,
 Uptimely uses the current working directory. The root is needed to locate the
 configuration file in the first place.
 
-Feature selection, build-before-run, log level, and analytical runtime validation
-are command-specific options rather than project settings.
+Feature graph selection, build-before-run, log level, and analytical runtime
+validation are command-specific options rather than project settings.
 
 ### Test settings
 

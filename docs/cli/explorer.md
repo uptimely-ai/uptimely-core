@@ -47,9 +47,7 @@ uptimely explore example --build
 If the build is missing or invalid, the command reports the problem and the
 `uptimely build --project-root ...` recovery command. A missing or
 invalid artifact is reported by the relevant data API with the same recovery
-instruction. Scoped builds are identified in the server output and frontend.
-Catalogs cover the full spec while the plan and animation reflect the selected
-outputs and their dependencies.
+instruction. Catalogs, the plan, and animation reflect the complete project build.
 
 The Explorer also reads the latest saved run and test results. Serving it does
 not execute the plan or rerun tests.

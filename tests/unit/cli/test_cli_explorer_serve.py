@@ -16,7 +16,6 @@ from support import examples as example_support
 
 from uptimely import application, engine, spec
 from uptimely import plan as execution_plan
-from uptimely.cli import explorer
 from uptimely.codebase.python import inspection as python_inspection
 from uptimely.explorer import server as explorer_server
 from uptimely.run import store as run_store
@@ -479,7 +478,7 @@ def test_serve_explorer_uses_uvicorn_without_a_build_lock(
     monkeypatch.setattr(explorer_server.uvicorn, "run", run)
     caplog.set_level(logging.INFO, logger="uptimely.explorer.server")
 
-    explorer.serve_explorer(root, port=0)
+    explorer_server.serve_explorer(root, port=0)
 
     assert pathlib.Path.cwd() == cwd
     assert calls == [("127.0.0.1", 0)]
@@ -499,4 +498,4 @@ def test_serve_explorer_propagates_server_errors(
     monkeypatch.setattr(explorer_server.uvicorn, "run", fail)
 
     with pytest.raises(OSError, match="address already in use"):
-        explorer.serve_explorer(tmp_path, port=8001)
+        explorer_server.serve_explorer(tmp_path, port=8001)

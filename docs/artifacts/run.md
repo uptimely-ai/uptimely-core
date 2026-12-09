@@ -22,7 +22,7 @@ previous run unchanged.
 The manifest records:
 
 - UTC timestamps, execution duration, and overall status
-- Build fingerprint and scope, engine settings, and runtime-validation mode
+- Build fingerprint, engine settings, and runtime-validation mode
 - Per-invocation statuses, timings, and errors
 - Profile statistics and preview paths
 

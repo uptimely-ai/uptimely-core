@@ -1,11 +1,9 @@
 """Expose saved-spec introspection and analytical execution tools."""
 
 import collections
-import typing
 
 import fastmcp
 
-from uptimely import application
 from uptimely.codebase.python import entrypoint
 
 from . import results, serialization, state
@@ -222,7 +220,9 @@ class AnalyticalTools:
     def describe_build(self) -> str:
         """Report provenance from the validated saved build."""
         bundle = self._state.load_bundle()
-        return serialization.JsonSerializer.dumps(self._build_details(bundle))
+        return serialization.JsonSerializer.dumps(
+            {"uptimely_version": bundle.manifest.uptimely_version}
+        )
 
     def execute_build(self, max_rows: int = 50) -> str:
         """Execute the saved plan as-is and return dimension-keyed calculated rows.
@@ -316,19 +316,12 @@ class AnalyticalTools:
         )
         return serialization.JsonSerializer.dumps(
             {
-                **self._build_details(bundle),
+                "uptimely_version": bundle.manifest.uptimely_version,
                 "spec": str(bundle.spec_path),
                 "profiles": sorted(definition.profiles),
                 "functions": dict(sorted(functions.items())),
             }
         )
-
-    @staticmethod
-    def _build_details(bundle: application.BuildBundle) -> dict[str, typing.Any]:
-        """Describe provenance for the saved build."""
-        return {
-            "uptimely_version": bundle.manifest.uptimely_version,
-        }
 
     def _execute(self, max_rows: int, operator: tuple[str, str] | None = None) -> str:
         """Execute saved artifacts and serialize dimension-keyed results."""
@@ -338,7 +331,7 @@ class AnalyticalTools:
         runtime = self._state.app.create_engine(bundle)
         result = runtime.run(operator=operator, preview_rows=max_rows)
         payload = {
-            **self._build_details(bundle),
+            "uptimely_version": bundle.manifest.uptimely_version,
             **results.ExecutionResponse.format(bundle, result, operator),
         }
         return serialization.JsonSerializer.dumps(payload)
