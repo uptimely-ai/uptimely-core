@@ -32,14 +32,23 @@ class TypeAnnotation:
             if origin is typing.Annotated:
                 return TypeAnnotation.names(typing.get_args(annotation)[0])
             if origin in (typing.Union, types.UnionType):
-                members = [TypeAnnotation.names(member) for member in typing.get_args(annotation)]
-                if any(member is None for member in members):
-                    return None
-                return set().union(*(member for member in members if member is not None))
+                return TypeAnnotation._merge_names(
+                    [TypeAnnotation.names(member) for member in typing.get_args(annotation)]
+                )
             if origin is typing.Literal:
                 return {type(value).__name__ for value in typing.get_args(annotation)}
             return {getattr(origin or annotation, "__name__", str(origin or annotation))}
         return TypeAnnotation._parse_names(annotation)
+
+    @staticmethod
+    def _merge_names(members: list[set[str] | None]) -> set[str] | None:
+        """Combine member names when all members are understood."""
+        names: set[str] = set()
+        for member in members:
+            if member is None:
+                return None
+            names.update(member)
+        return names
 
     @staticmethod
     def _parse_names(annotation: str) -> set[str] | None:
@@ -72,10 +81,11 @@ class TypeAnnotation:
                 return TypeAnnotation._names(first)
             if name in ({"Union"}, {"Optional"}):
                 nodes = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
-                members = [TypeAnnotation._names(member) for member in nodes]
-                if any(member is None for member in members):
+                result = TypeAnnotation._merge_names(
+                    [TypeAnnotation._names(member) for member in nodes]
+                )
+                if result is None:
                     return None
-                result = set().union(*(member for member in members if member is not None))
                 return result | {NONE_ANNOTATION_NAME} if name == {"Optional"} else result
             return name
         return None
