@@ -192,9 +192,7 @@ class BindingInspection:
             supported = (
                 arg_types.is_dataframe(argument.type)
                 or not self.dataframe_inspection.recognizes(parameter.annotation, allow_none=True)
-            ) and _supports_argument_type(
-                parameter.annotation, argument.type, self.dataframe_inspection
-            )
+            ) and self._supports_argument_type(parameter.annotation, argument.type)
             if not supported:
                 raise errors.SpecError(
                     f"Implementation parameter {argument_name!r} is annotated as "
@@ -268,9 +266,8 @@ class BindingInspection:
                 path=("functions", function.id, "returns"),
             )
 
-        members = _annotation_names(annotation)
-        contradictory = members & (_KNOWN_ANNOTATION_NAMES - {"None"})
-        if contradictory:
+        members = entrypoint.TypeAnnotation.names(annotation)
+        if members is not None and members & (_KNOWN_ANNOTATION_NAMES - {"None"}):
             raise errors.SpecError(
                 f"Function {function.id} declares returns={returns}, but its Python "
                 f"return annotation is {entrypoint.TypeAnnotation.name(annotation)}; "
@@ -279,78 +276,66 @@ class BindingInspection:
                 path=("functions", function.id, "returns"),
             )
 
-
-def _annotation_names(annotation: object) -> set[str]:
-    """Return supported leaf names for a resolved or string annotation."""
-    origin = typing.get_origin(annotation)
-    if origin is typing.Literal:
-        return {type(value).__name__ for value in typing.get_args(annotation)}
-    names = entrypoint.TypeAnnotation.names(annotation)
-    return names if names is not None else set()
-
-
-def _supports_argument_type(
-    annotation: object, declared_type: str, dataframe_inspection: inspection.DataFrameInspection
-) -> bool:
-    """Return whether a supported annotation accepts the declared argument type."""
-    if annotation in (typing.Any, object):
-        return True
-    if arg_types.is_dataframe(declared_type):
-        return dataframe_inspection.accepts(
-            annotation, nullable=declared_type == arg_types.OPTIONAL_DATAFRAME, allow_none=True
-        )
-    origin = typing.get_origin(annotation)
-    if origin is typing.Annotated:
-        return _supports_argument_type(
-            typing.get_args(annotation)[0], declared_type, dataframe_inspection
-        )
-    if origin in (typing.Union, types.UnionType):
-        return any(
-            _supports_argument_type(member, declared_type, dataframe_inspection)
-            for member in typing.get_args(annotation)
-        )
-    if origin is typing.Literal:
-        return all(
-            _supports_argument_type(type(type_member), declared_type, dataframe_inspection)
-            for type_member in typing.get_args(annotation)
-        )
-
-    expected = _ATOMIC_ANNOTATION_TYPES.get(declared_type)
-    if expected is not None:
-        if annotation is expected:
+    def _supports_argument_type(self, annotation: object, declared_type: str) -> bool:
+        """Return whether a supported annotation accepts the declared argument type."""
+        if annotation in (typing.Any, object):
             return True
-        return (
-            entrypoint.TypeAnnotation.name(annotation).rsplit(".", 1)[-1]
-            not in _KNOWN_ANNOTATION_NAMES
-        )
+        if arg_types.is_dataframe(declared_type):
+            return self.dataframe_inspection.accepts(
+                annotation, nullable=declared_type == arg_types.OPTIONAL_DATAFRAME, allow_none=True
+            )
+        origin = typing.get_origin(annotation)
+        if origin is typing.Annotated:
+            return self._supports_argument_type(typing.get_args(annotation)[0], declared_type)
+        if origin in (typing.Union, types.UnionType):
+            return any(
+                self._supports_argument_type(member, declared_type)
+                for member in typing.get_args(annotation)
+            )
+        if origin is typing.Literal:
+            return all(
+                self._supports_argument_type(type(type_member), declared_type)
+                for type_member in typing.get_args(annotation)
+            )
 
-    array_item = arg_types.array_item_type(declared_type)
-    if array_item is not None:
-        if origin is None:
-            name = entrypoint.TypeAnnotation.name(annotation).rsplit(".", 1)[-1]
-            return annotation in _ARRAY_ANNOTATION_TYPES or name not in _KNOWN_ANNOTATION_NAMES
-        if origin not in _ARRAY_ANNOTATION_TYPES:
-            name = entrypoint.TypeAnnotation.name(origin).rsplit(".", 1)[-1]
-            return name not in _KNOWN_ANNOTATION_NAMES
-        arguments = typing.get_args(annotation)
-        members = [member for member in arguments if member is not Ellipsis]
-        return not members or all(
-            _supports_argument_type(member, array_item, dataframe_inspection) for member in members
-        )
+        expected = _ATOMIC_ANNOTATION_TYPES.get(declared_type)
+        if expected is not None:
+            if annotation is expected:
+                return True
+            return (
+                entrypoint.TypeAnnotation.name(annotation).rsplit(".", 1)[-1]
+                not in _KNOWN_ANNOTATION_NAMES
+            )
 
-    object_value = arg_types.object_value_type(declared_type)
-    if object_value is not None:
-        if origin is None:
-            name = entrypoint.TypeAnnotation.name(annotation).rsplit(".", 1)[-1]
-            return annotation in _MAPPING_ANNOTATION_TYPES or name not in _KNOWN_ANNOTATION_NAMES
-        if origin not in _MAPPING_ANNOTATION_TYPES:
-            name = entrypoint.TypeAnnotation.name(origin).rsplit(".", 1)[-1]
-            return name not in _KNOWN_ANNOTATION_NAMES
-        arguments = typing.get_args(annotation)
-        return (
-            len(arguments) == 2
-            and arguments[0] is str
-            and _supports_argument_type(arguments[1], object_value, dataframe_inspection)
-        )
+        array_item = arg_types.array_item_type(declared_type)
+        if array_item is not None:
+            if origin is None:
+                name = entrypoint.TypeAnnotation.name(annotation).rsplit(".", 1)[-1]
+                return annotation in _ARRAY_ANNOTATION_TYPES or name not in _KNOWN_ANNOTATION_NAMES
+            if origin not in _ARRAY_ANNOTATION_TYPES:
+                name = entrypoint.TypeAnnotation.name(origin).rsplit(".", 1)[-1]
+                return name not in _KNOWN_ANNOTATION_NAMES
+            arguments = typing.get_args(annotation)
+            members = [member for member in arguments if member is not Ellipsis]
+            return not members or all(
+                self._supports_argument_type(member, array_item) for member in members
+            )
 
-    return True
+        object_value = arg_types.object_value_type(declared_type)
+        if object_value is not None:
+            if origin is None:
+                name = entrypoint.TypeAnnotation.name(annotation).rsplit(".", 1)[-1]
+                return (
+                    annotation in _MAPPING_ANNOTATION_TYPES or name not in _KNOWN_ANNOTATION_NAMES
+                )
+            if origin not in _MAPPING_ANNOTATION_TYPES:
+                name = entrypoint.TypeAnnotation.name(origin).rsplit(".", 1)[-1]
+                return name not in _KNOWN_ANNOTATION_NAMES
+            arguments = typing.get_args(annotation)
+            return (
+                len(arguments) == 2
+                and arguments[0] is str
+                and self._supports_argument_type(arguments[1], object_value)
+            )
+
+        return True
