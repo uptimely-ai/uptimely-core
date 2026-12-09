@@ -43,7 +43,6 @@ def _write_empty_build(project_root: pathlib.Path) -> pathlib.Path:
         json.dumps(
             {
                 "plan_version": execution_plan.PLAN_VERSION,
-                "required_backend": "polars",
                 "invocations": [],
                 "stages": [],
                 "datasets": {},

@@ -27,6 +27,7 @@ REPORT_PATH = paths.TEST_REPORT_FILE
 EXCLUDED_CATEGORIES = frozenset({"read", "write", "workflow"})
 JSON_VALUE = pydantic.TypeAdapter(pydantic.JsonValue)
 CASE_INPUT_PREFIX = "$"
+BUILTIN_MERGE_ENTRYPOINT = "uptimely.library.merge.polars:merge_by_grain"
 
 
 class TestRunner:
@@ -36,6 +37,31 @@ class TestRunner:
         """Bind the runner to a configured project."""
         self.app = app
         self._backend = backend.PolarsBackend()
+
+    @staticmethod
+    def _invocation_entrypoint(
+        bundle: application.BuildBundle,
+        invocation: plan.Invocation,
+    ) -> str:
+        """Resolve an invocation implementation from the saved Spec."""
+        if invocation.semantics is None:
+            if invocation.entrypoint:
+                return invocation.entrypoint
+            raise ValueError(f"Logical invocation {invocation.id} is missing analytical semantics")
+        if invocation.entrypoint:
+            return invocation.entrypoint
+        function = bundle.spec_definition.functions.get(invocation.semantics.function_id)
+        if function is not None and function.entrypoint:
+            return function.entrypoint
+        if (
+            invocation.semantics.role == "merge"
+            and invocation.semantics.function_id == "merge_by_grain"
+        ):
+            return BUILTIN_MERGE_ENTRYPOINT
+        raise ValueError(
+            f"Missing entrypoint for function {invocation.semantics.function_id} "
+            f"used by operator {invocation.semantics.operator_id}"
+        )
 
     def run(
         self,
@@ -75,15 +101,25 @@ class TestRunner:
                 cases = self._load_cases(folder, bundle)
                 if not cases:
                     raise ValueError(f"No test cases found in {folder}")
+                invocation_locations = {
+                    invocation.id: self._invocation_entrypoint(bundle, invocation)
+                    for invocation in bundle.execution_plan.invocations
+                }
                 entries = codebase.Codebase.from_locations(
-                    bundle.execution_plan.entrypoints, entrypoint_type=entrypoint.Entrypoint
+                    invocation_locations.values(), entrypoint_type=entrypoint.Entrypoint
                 ).entrypoints_index
                 with imports.PythonModuleImportManager(
                     bundle.root, bundle.source_path, reserved_modules=("uptimely",)
                 ).expose():
                     for profile, operator, case_id, invocation, case in cases:
                         result, actual = self._run_case(
-                            profile, operator, case_id, invocation, case, entries
+                            profile,
+                            operator,
+                            case_id,
+                            invocation,
+                            case,
+                            entries,
+                            invocation_locations,
                         )
                         report.cases.append(result)
                         if on_case is not None:
@@ -190,6 +226,7 @@ class TestRunner:
         invocation: plan.Invocation,
         case: models.Case,
         entries: abc.Mapping[str, entrypoint.Entrypoint],
+        invocation_locations: abc.Mapping[str, str] | None = None,
     ) -> tuple[models.CaseResult, pl.DataFrame | None]:
         result = models.CaseResult(
             profile=profile, operator=operator, case=case_id, status="passed", data=case
@@ -218,10 +255,16 @@ class TestRunner:
                 runtime_state,
                 paths={},
                 project_root=self.app.root,
+                invocation_locations=invocation_locations,
             )
             arguments = executor.resolve_arguments(invocation)
-            self._resolved_call(invocation.entrypoint, arguments, frames)
-            function = entries[invocation.entrypoint].load()
+            location = (
+                invocation_locations[invocation.id]
+                if invocation_locations is not None
+                else invocation.entrypoint or next(iter(entries))
+            )
+            self._resolved_call(location, arguments, frames)
+            function = entries[location].load()
             parameters = inspect.signature(function).parameters
             prepared = state.RuntimeState()
             for name, reference in dataframe_args.items():
@@ -234,7 +277,7 @@ class TestRunner:
                     and parameter is not None
                     and parameter.name == next(iter(parameters), None)
                 ):
-                    reference_function = entries[invocation.entrypoint].function
+                    reference_function = entries[location].function
                     owner_name, separator, method_name = reference_function.name.rpartition(".")
                     if separator:
                         owner = entrypoint.Function(reference_function.module, owner_name).resolve()
@@ -260,9 +303,10 @@ class TestRunner:
                 prepared,
                 paths={},
                 project_root=self.app.root,
+                invocation_locations=invocation_locations,
             )
             arguments = executor.resolve_arguments(invocation)
-            result.call = self._resolved_call(invocation.entrypoint, arguments, frames)
+            result.call = self._resolved_call(location, arguments, frames)
             actual = executor.execute(invocation, arguments)
             frame = dataframes.StandardFrame(actual).collect().to_engineframe()
             assert isinstance(frame, pl.DataFrame)

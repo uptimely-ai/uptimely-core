@@ -7,10 +7,8 @@ import logging
 from collections import abc
 
 from uptimely import plan, spec
-from uptimely.codebase.python import entrypoint
 from uptimely.plan import encoding as plan_encoding
 from uptimely.spec import arg_types
-from uptimely.spec import model as spec_model
 from uptimely.spec import validation as spec_validation
 from uptimely.spec.model import profile as profile_module
 
@@ -77,7 +75,7 @@ class Compiler:
             A portable execution plan for the selected invocation graph.
 
         Raises:
-            ValueError: The Spec, feature selection, or entrypoint declaration is invalid.
+            ValueError: The Spec or feature selection is invalid.
         """
         if validate_spec:
             spec_validation.validate_spec(spec_definition)
@@ -88,13 +86,6 @@ class Compiler:
         nodes = graph.invocations
 
         logger.debug("Validating %d invocations", len(nodes))
-        selected_functions = self._collect_selected_functions(spec_definition, nodes)
-        locations = dict.fromkeys(
-            function.entrypoint for function in selected_functions.values() if function.entrypoint
-        )
-        logger.debug("Parse %d unique entrypoints", len(locations))
-        for location in locations:
-            entrypoint.Entrypoint(location)
         logger.debug("Resolve structural argument references")
         encoder = plan_encoding.InvocationEncoder(spec_definition)
         invocations = [
@@ -110,7 +101,6 @@ class Compiler:
         logger.debug("Validate invocation IDs, dependencies, and execution stages")
         return plan.ExecutionPlan(
             plan_version=plan.PLAN_VERSION,
-            required_backend="polars",
             invocations=invocations,
             stages=[plan.Stage(stage) for stage in stages],
             datasets=encoder.datasets,
@@ -305,24 +295,3 @@ class Compiler:
             and node.semantics.profile_id in selected_profiles
         )
         return selected
-
-    @staticmethod
-    def _collect_selected_functions(
-        spec_definition: spec.Spec,
-        nodes: list[invocation_graph.InvocationNode],
-    ) -> dict[str, spec_model.FunctionTemplate]:
-        """Validate entrypoints and collect each selected function once."""
-        logger.debug("Validate function entrypoint declarations")
-        logger.debug("Select unique functions for implementation checks")
-        selected_functions: dict[str, spec_model.FunctionTemplate] = {}
-        for node in nodes:
-            semantics = node.semantics
-            function_id = semantics.function_id
-            function = spec_definition.functions.get(function_id)
-            if function is None or not function.entrypoint:
-                raise ValueError(
-                    f"Missing entrypoint for function {function_id} "
-                    f"used by operator {semantics.operator_id}"
-                )
-            selected_functions.setdefault(function_id, function)
-        return selected_functions

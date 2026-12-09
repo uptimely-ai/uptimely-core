@@ -72,7 +72,6 @@ def test_stage_arguments_include_compiled_function_data_types() -> None:
     )
     compiled = execution_plan.ExecutionPlan(
         plan_version=execution_plan.PLAN_VERSION,
-        required_backend="polars",
         invocations=[invocation],
         stages=[["calculate"]],
         datasets={"data": "$dataset.data.calculate"},
@@ -162,7 +161,6 @@ def test_merge_invocations_expose_phase_binding_and_fragment_edge() -> None:
     )
     compiled = execution_plan.ExecutionPlan(
         plan_version=execution_plan.PLAN_VERSION,
-        required_backend="polars",
         invocations=[read, merge],
         stages=[[read_id], [merge_id]],
         datasets={"data": "$dataset.data.source"},
@@ -465,7 +463,6 @@ def test_feature_payload_preserves_graph_metadata_and_excludes_external_edges() 
 def test_main_columns_replace_outputs_in_order_without_materializing_ignored_results() -> None:
     empty_plan = execution_plan.ExecutionPlan(
         plan_version=execution_plan.PLAN_VERSION,
-        required_backend="polars",
         invocations=[],
         stages=[],
         datasets={},
@@ -607,7 +604,6 @@ def test_plan_and_lineage_present_roles_separately_from_grain_relationships() ->
     ]
     compiled = execution_plan.ExecutionPlan(
         plan_version=execution_plan.PLAN_VERSION,
-        required_backend="polars",
         invocations=invocations,
         stages=[[compute_id], [merge_id]],
         datasets={"target": "$dataset.target.calculate"},

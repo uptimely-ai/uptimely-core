@@ -8,17 +8,14 @@ from uptimely import plan
 def _payload() -> dict[str, object]:
     return {
         "plan_version": plan.PLAN_VERSION,
-        "required_backend": "polars",
         "invocations": [
             {
                 "id": "read",
-                "entrypoint": "example:read",
                 "arguments": {},
                 "returns": "$datasets.pump.read",
             },
             {
                 "id": "compute",
-                "entrypoint": "example:compute",
                 "arguments": {"dataset": "$datasets.pump.read"},
                 "returns": "$dataset.pump.result",
             },

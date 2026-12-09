@@ -93,7 +93,6 @@ def test_compilation_preserves_the_saved_plan() -> None:
 
     assert actual.keys() == expected.keys()
     assert actual["plan_version"] == expected["plan_version"]
-    assert actual["required_backend"] == expected["required_backend"]
     assert actual["invocations"] == expected["invocations"]
     assert [set(stage) for stage in actual["stages"]] == [
         set(stage) for stage in expected["stages"]
@@ -621,7 +620,10 @@ def test_compiler_builds_static_plan_from_spec_without_importing_entrypoints(
     ]
 
     assert module_name not in sys.modules
-    assert invocation.entrypoint == f"{module_name}:calculate"
+    assert all(
+        "entrypoint" not in invocation
+        for invocation in compiler_plan.to_dict(compiled)["invocations"]
+    )
     assert invocation.arguments == {"scale": 2.5}
     assert invocation.semantics.output_features == [output_feature]
     assert input_publishers

@@ -11,17 +11,14 @@ from uptimely.spec import model as spec_model
 def _payload() -> dict:
     return {
         "plan_version": plan.PLAN_VERSION,
-        "required_backend": "polars",
         "invocations": [
             {
                 "id": "read",
-                "entrypoint": "example:read",
                 "arguments": {"path": "$paths.input", "label": "pressure"},
                 "returns": "$fragments.pump.read",
             },
             {
                 "id": "merge",
-                "entrypoint": "example:merge",
                 "arguments": {
                     "data": {
                         "frames": ["$fragments.pump.read", None],
@@ -32,7 +29,6 @@ def _payload() -> dict:
             },
             {
                 "id": "write",
-                "entrypoint": "example:write",
                 "arguments": {"data": "$dataset.pump.merge"},
                 "returns": None,
             },
@@ -47,6 +43,9 @@ def test_round_trips_explicit_arguments_and_returns() -> None:
     restored = plan.from_dict(plan.to_dict(original))
 
     assert restored == original
+    serialized = plan.to_dict(restored)
+    assert "required_backend" not in serialized
+    assert all("entrypoint" not in invocation for invocation in serialized["invocations"])
     assert restored.invocations[0].arguments == {"path": "$paths.input", "label": "pressure"}
     assert restored.invocations[1].arguments["data"] == {
         "frames": ["$fragments.pump.read", None],

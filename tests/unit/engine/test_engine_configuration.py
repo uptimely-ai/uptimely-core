@@ -10,7 +10,6 @@ from support import execution as execution_support
 from uptimely import application as application_module
 from uptimely import engine as uptimely_engine
 from uptimely import plan as uptimely_plan
-from uptimely import spec
 from uptimely.codebase.python import entrypoint as entrypoint_module
 from uptimely.library.merge import polars as merge_module
 
@@ -65,11 +64,14 @@ def _patch_callables(monkeypatch: pytest.MonkeyPatch, callables: dict[str, objec
     monkeypatch.setattr(entrypoint_module, "Entrypoint", _TestEntrypoint)
 
 
-def test_engine_validates_plan_backend(engine_for_plan: execution_support.EngineFactory) -> None:
+def test_engine_uses_polars_without_saved_backend_metadata(
+    engine_for_plan: execution_support.EngineFactory,
+) -> None:
     plan = _plan()
 
-    with pytest.raises(ValueError, match="Unsupported plan backend"):
-        engine_for_plan(copy.replace(plan, required_backend="pandas"))
+    engine = engine_for_plan(plan)
+
+    assert engine.backend.name == "polars"
 
 
 def test_engine_execution_uses_only_saved_invocation_metadata(
@@ -92,7 +94,7 @@ def test_engine_execution_uses_only_saved_invocation_metadata(
     )
     bundle = bundle_for_plan(_plan())
     restored = uptimely_plan.from_dict(uptimely_plan.to_dict(bundle.execution_plan))
-    bundle = copy.replace(bundle, execution_plan=restored, spec_definition=spec.Spec())
+    bundle = copy.replace(bundle, execution_plan=restored)
     engine = uptimely_engine.Engine(
         bundle, uptimely_engine.EngineConfig(), {"source": "input.json"}
     )

@@ -135,7 +135,7 @@ def test_compiler_lowers_merge_bindings_to_publication_invocations() -> None:
     ("category", "function_id"),
     [("vectorize", "pump_analytics:ratio"), ("collapse", "pump_analytics:aggregate")],
 )
-def test_compiler_rejects_missing_function_entrypoints(
+def test_compiler_allows_missing_function_entrypoints(
     category: str, function_id: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     spec_definition = spec.load_spec(SPEC_PATH)
@@ -145,13 +145,10 @@ def test_compiler_rejects_missing_function_entrypoints(
     )
     caplog.set_level(logging.DEBUG, logger="uptimely.compiler")
 
-    with pytest.raises(
-        ValueError, match=f"Missing entrypoint for function {function_id} used by operator "
-    ):
-        compiler.Compiler().compile(spec_definition)
+    compiled = compiler.Compiler().compile(spec_definition)
 
+    assert compiled.invocations
     assert f"Validating {expected_invocations} invocations" in caplog.messages
-    assert caplog.messages.count("Validate function entrypoint declarations") == 1
     assert not any(message.startswith("\nCompiler operator:") for message in caplog.messages)
 
 
@@ -167,11 +164,6 @@ def test_compiler_summarizes_invocation_checks_once(
     assert summaries == (
         [f"Validating {len(compiled.invocations)} invocations"] if level == logging.DEBUG else []
     )
-    for check in (
-        "Validate function entrypoint declarations",
-        "Select unique functions for implementation checks",
-    ):
-        assert caplog.messages.count(check) == (1 if level == logging.DEBUG else 0)
     assert not any(message.startswith("\nCompiler operator:") for message in caplog.messages)
     assert all("\n" not in message and message == message.lstrip() for message in caplog.messages)
     assert not any(message.startswith("\nCompiler function:") for message in caplog.messages)
@@ -225,8 +217,6 @@ def test_compiler_skips_disabled_signatures_without_changing_dependencies(
         )
         assert actual.semantics.input_features == expected.semantics.input_features
         assert actual.semantics.output_features == expected.semantics.output_features
-        if actual.semantics.function_id == function.id:
-            assert actual.entrypoint == function.entrypoint
 
     function.validate_signature = True
     with pytest.raises(ValueError) as exc_info:
@@ -281,7 +271,7 @@ def test_invocation_graph_rejects_string_feature_selection() -> None:
 
 
 @pytest.mark.parametrize("validate_signature", [False, True])
-def test_compiler_checks_entrypoint_syntax_when_signature_validation_is_disabled(
+def test_compiler_does_not_check_entrypoint_syntax(
     validate_signature: bool,
 ) -> None:
     spec_definition = spec.load_spec(SPEC_PATH)
@@ -289,11 +279,9 @@ def test_compiler_checks_entrypoint_syntax_when_signature_validation_is_disabled
     function.entrypoint = "invalid-entrypoint"
     function.validate_signature = validate_signature
 
-    with pytest.raises(
-        ValueError,
-        match="Invalid entrypoint 'invalid-entrypoint'",
-    ):
-        compiler.Compiler().compile(spec_definition)
+    compiled = compiler.Compiler().compile(spec_definition)
+
+    assert compiled.invocations
 
 
 def test_inspector_inspects_each_distinct_entrypoint_once(
@@ -322,6 +310,4 @@ def test_inspector_inspects_each_distinct_entrypoint_once(
         for invocation in compiled.invocations
     )
     restored = plan.from_dict(plan.to_dict(compiled))
-    assert {node.entrypoint for node in restored.invocations} == {
-        node.entrypoint for node in compiled.invocations
-    }
+    assert restored == compiled

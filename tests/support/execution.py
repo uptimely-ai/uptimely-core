@@ -77,7 +77,16 @@ def spec_for_plan(execution_plan: execution_plan.ExecutionPlan) -> spec_model.Sp
             "returns",
             _return_contract_from_invocation(invocation),
         )
-        function.setdefault("entrypoint", invocation.entrypoint)
+        entrypoint = (
+            "uptimely.library.merge.polars:merge_by_grain"
+            if invocation.semantics.role == "merge"
+            else "test:read"
+            if invocation.semantics.function_id == "load"
+            else "test:write"
+            if invocation.semantics.function_id == "save"
+            else f"test:{invocation.semantics.function_id}"
+        )
+        function.setdefault("entrypoint", entrypoint)
         function.setdefault(
             "args",
             {

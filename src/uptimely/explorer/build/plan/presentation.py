@@ -70,7 +70,7 @@ def _build_step(
         "function_returns": function.returns,
         "title": function_name,
         "function_label": function_name,
-        "entrypoint": invocation.entrypoint,
+        "entrypoint": function.entrypoint,
         "profile": invocation.semantics.profile_id,
         "dataset": invocation.semantics.profile_id,
         "dataset_label": dataset.name,
