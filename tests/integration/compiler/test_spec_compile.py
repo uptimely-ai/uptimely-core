@@ -1,5 +1,6 @@
 import json
 import pathlib
+import sys
 
 import pytest
 from support import examples as example_support
@@ -578,6 +579,56 @@ def test_unknown_result_annotations_do_not_constrain_compilation(
             "returns_unannotated",
         )
     )
+
+
+def test_compiler_builds_static_plan_from_spec_without_importing_entrypoints(
+    tmp_path: pathlib.Path,
+) -> None:
+    module_name = f"static_build_missing_{tmp_path.name.replace('-', '_')}"
+    function_id = "static_compile"
+    output_feature = "static_compile_output"
+    configuration = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
+    profile = configuration["profiles"]["pump_telemetry"]
+    profile["features"][output_feature] = {"type": "float"}
+    _add_unknown_result_operator(
+        configuration,
+        function_id,
+        function_id,
+        ["bearing_temperature"],
+        f"{module_name}:calculate",
+        [output_feature],
+    )
+    configuration["functions"][function_id]["args"] = {"scale": {"type": "float"}}
+    profile["operators"][function_id]["compute"]["args"] = {"scale": 2.5}
+
+    path = tmp_path / "static_spec.json"
+    path.write_text(json.dumps(configuration), encoding="utf-8")
+    document = spec.load_spec(path)
+
+    compiled = compiler.Compiler().compile(document)
+    invocation = next(
+        item for item in compiled.invocations if item.semantics.function_id == function_id
+    )
+    stage_positions = {
+        invocation_id: index
+        for index, stage in enumerate(compiled.stages)
+        for invocation_id in stage
+    }
+    input_publishers = [
+        item
+        for item in compiled.invocations
+        if "bearing_temperature" in item.semantics.output_features
+    ]
+
+    assert module_name not in sys.modules
+    assert invocation.entrypoint == f"{module_name}:calculate"
+    assert invocation.arguments == {"scale": 2.5}
+    assert invocation.semantics.output_features == [output_feature]
+    assert input_publishers
+    assert all(
+        stage_positions[item.id] < stage_positions[invocation.id] for item in input_publishers
+    )
+    assert compiled == compiler.Compiler().compile(document)
 
 
 def test_controlled_function_return_annotations_remain_validated() -> None:
