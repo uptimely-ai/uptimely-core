@@ -96,31 +96,3 @@ def return_role(annotation: object) -> ReturnRole | None:
     if names == {NONE_ANNOTATION_NAME}:
         return RETURN_NONE
     return None
-
-
-def check_return_annotation(role: ReturnRole, annotation: object) -> None:
-    """Reject annotations that exclude or contradict the declared return role.
-
-    An explicit ``any`` contract ignores the result. Opaque annotations may
-    describe either result role and therefore need explicit metadata.
-    """
-    names = annotation_names(annotation)
-    if role == RETURN_ANY or names is None:
-        return
-    allowed = (
-        FRAME_ANNOTATION_NAMES if role == RETURN_DATAFRAME else frozenset({NONE_ANNOTATION_NAME})
-    )
-    if (names & KNOWN_ANNOTATION_NAMES) - allowed - _OPAQUE_NAMES:
-        raise ValueError(f"Declared returns={role} contradicts return annotation {annotation}")
-
-
-def validate_metadata(returns: ReturnRole | None, args: dict[str, str] | None) -> None:
-    """Validate explicit return and argument metadata."""
-    if returns is not None and returns not in RETURN_ROLES:
-        raise ValueError(f"Unsupported return contract: {returns}")
-    if args is not None and (
-        not isinstance(args, dict)
-        or any(not isinstance(name, str) or not name.isidentifier() for name in args)
-        or any(not isinstance(value, str) or not value for value in args.values())
-    ):
-        raise TypeError("Function args must map argument names to nonempty type strings")

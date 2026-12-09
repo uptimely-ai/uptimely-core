@@ -65,10 +65,10 @@ def test_source_origin_without_project_root_does_not_import_module() -> None:
     assert "unavailable_origin_fixture" not in sys.modules
 
 
-def test_source_origin_follows_decorated_reexport(
+def test_source_origin_follows_reexport(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    (tmp_path / "origin_decorated_fixture.py").write_text(
+    (tmp_path / "origin_reexport_fixture.py").write_text(
         "import functools\n"
         "import polars\n"
         "@functools.wraps(polars.thread_pool_size)\n"
@@ -78,7 +78,7 @@ def test_source_origin_follows_decorated_reexport(
     )
     monkeypatch.syspath_prepend(str(tmp_path))
 
-    origin = shared_entrypoint.Entrypoint("origin_decorated_fixture:wrapped").read_source_origin(
+    origin = shared_entrypoint.Entrypoint("origin_reexport_fixture:wrapped").read_source_origin(
         tmp_path
     )
 

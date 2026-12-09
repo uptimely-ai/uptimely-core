@@ -60,7 +60,7 @@ def _sample_plan() -> uptimely_plan.ExecutionPlan:
     )
 
 
-def test_plan_indexes_explicit_references_and_declared_metadata() -> None:
+def test_plan_indexes_explicit_references_and_declared_functions() -> None:
     plan = _sample_plan()
 
     assert list(plan.invocations_by_id) == ["opaque-read", "opaque-collapse", "opaque-write"]

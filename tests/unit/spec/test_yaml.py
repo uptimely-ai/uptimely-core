@@ -29,47 +29,23 @@ def optional_custom_frame(dataset: CustomFrame | None = None) -> CustomFrame:
     return dataset if dataset is not None else CustomFrame()
 
 
-def decorated_export(value: str) -> None:
+def contract_export(value: str) -> None:
     pass
 
 
-def decorated_workflow_category(value: str) -> None:
+def workflow_category(value: str) -> None:
     pass
 
 
-def decorated_transform(dataset: CustomFrame, column: str, optional: str = "") -> CustomFrame:
+def contract_transform(dataset: CustomFrame, column: str, optional: str = "") -> CustomFrame:
     return dataset
 
 
-def decorated_wrong_argument(value: str) -> None:
+def default_argument(value: str = "default") -> None:
     pass
 
 
-def decorated_missing_argument(value: str) -> None:
-    pass
-
-
-def decorated_unknown_argument() -> None:
-    pass
-
-
-def decorated_wrong_return() -> None:
-    pass
-
-
-def decorated_union_argument(value: str | int) -> None:
-    pass
-
-
-def decorated_default_argument(value: str = "default") -> None:
-    pass
-
-
-def decorated_incompatible_union(value: int | float) -> None:
-    pass
-
-
-def uninspectable_export(dataset: str) -> None:
+def contract_dataset_export(dataset: str) -> None:
     pass
 
 
@@ -80,8 +56,8 @@ def test_concise_operator_uses_explicit_contract_and_infers_remaining_contract(
     source.write_text(
         f"""
 functions:
-  decorated_export:
-    entrypoint: {__name__}:decorated_export
+  contract_export:
+    entrypoint: {__name__}:contract_export
     category: export
     returns: any
     args:
@@ -90,14 +66,14 @@ profiles:
   summary:
     publish:
       export:
-        function: {__name__}:decorated_export
+        function: {__name__}:contract_export
         args: {{value: hello}}
 """,
         encoding="utf-8",
     )
 
     document = yaml_spec.load_spec(source, validate=False)
-    function = document.functions["decorated_export"]
+    function = document.functions["contract_export"]
 
     assert function.returns == "any"
     assert function.category == "export"
@@ -113,20 +89,20 @@ def test_workflow_classification_is_explicit_and_independent_of_category(
     source.write_text(
         f"""
 functions:
-  decorated_workflow_category:
-    entrypoint: {__name__}:decorated_workflow_category
+  workflow_category:
+    entrypoint: {__name__}:workflow_category
     category: workflow
     returns: any
     args:
       value: {{type: string}}
-  decorated_export:
-    entrypoint: {__name__}:decorated_export
+  contract_export:
+    entrypoint: {__name__}:contract_export
     category: export
     returns: any
     args:
       value: {{type: string}}
   named:
-    entrypoint: {__name__}:decorated_workflow_category
+    entrypoint: {__name__}:workflow_category
     category: workflow
     returns: any
     args:
@@ -135,17 +111,17 @@ profiles:
   summary:
     publish:
       implicit:
-        function: {__name__}:decorated_workflow_category
+        function: {__name__}:workflow_category
         args: {{value: first}}
       explicitly_false:
-        function: {__name__}:decorated_workflow_category
+        function: {__name__}:workflow_category
         is_workflow: false
         args: {{value: second}}
       named:
         function: named
         args: {{value: third}}
       workflow:
-        function: {__name__}:decorated_export
+        function: {__name__}:contract_export
         is_workflow: true
         args: {{value: fourth}}
 """,
@@ -154,9 +130,9 @@ profiles:
 
     document = yaml_spec.load_spec(source)
     operators = document.profiles["summary"].operators
-    assert document.functions["decorated_workflow_category"].category == "workflow"
+    assert document.functions["workflow_category"].category == "workflow"
     assert document.functions["named"].category == "workflow"
-    assert document.functions["decorated_export"].category == "export"
+    assert document.functions["contract_export"].category == "export"
     assert not operators["implicit"].is_workflow
     assert not operators["explicitly_false"].is_workflow
     assert not operators["named"].is_workflow
@@ -212,8 +188,8 @@ def test_concise_operator_uses_explicit_argument_contract(
     source.write_text(
         f"""
 functions:
-  decorated_transform:
-    entrypoint: {__name__}:decorated_transform
+  contract_transform:
+    entrypoint: {__name__}:contract_transform
     category: transform
     returns: dataframe
     args:
@@ -223,7 +199,7 @@ profiles:
   summary:
     assembly:
       transform:
-        function: {__name__}:decorated_transform
+        function: {__name__}:contract_transform
         input: readings
         args: {{column: temperature}}
 """,
@@ -232,7 +208,7 @@ profiles:
     classes = dataframes.DataFrameClasses(eager=[f"{__name__}.CustomFrame"])
 
     document = yaml_spec.load_spec(source, validate=False, dataframe_classes=classes)
-    function = document.functions["decorated_transform"]
+    function = document.functions["contract_transform"]
     binding = document.profiles["summary"].operators["transform"].compute
 
     assert function.returns == "dataframe"
@@ -252,8 +228,8 @@ def test_explicit_contract_reports_unknown_binding_arguments(
     source.write_text(
         f"""
 functions:
-  uninspectable_export:
-    entrypoint: {__name__}:uninspectable_export
+  contract_dataset_export:
+    entrypoint: {__name__}:contract_dataset_export
     returns: none
     validate_signature: false
     args:
@@ -262,7 +238,7 @@ profiles:
   summary:
     publish:
       export:
-        function: uninspectable_export
+        function: contract_dataset_export
         input: '@'
         args: {{unexpected: value}}
 """,
@@ -436,13 +412,13 @@ profiles:
   summary:
     publish:
       operation:
-        function: {__name__}:decorated_default_argument
+        function: {__name__}:default_argument
 """,
         encoding="utf-8",
     )
 
     document = yaml_spec.load_spec(source)
-    assert not document.functions["decorated_default_argument"].args["value"].required
+    assert not document.functions["default_argument"].args["value"].required
     bindings.BindingInspection.inspect_spec(document)
 
 
